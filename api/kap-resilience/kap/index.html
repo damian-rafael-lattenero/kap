@@ -38,7 +38,7 @@
             </a>        <button class="navigation-controls--btn navigation-controls--btn_toc ui-kit_mobile-only" id="toc-toggle" type="button">Toggle table of contents
         </button>
         <div class="navigation-controls--break ui-kit_mobile-only"></div>
-        <div class="library-version" id="library-version">5.5.0
+        <div class="library-version" id="library-version">5.6.0
         </div>
         <div class="navigation-controls">
         <ul class="filter-section filter-section_loading" id="filter-section" aria-label="Target filter">
@@ -219,6 +219,21 @@
               </div>
             </div>
           </div>
+<a data-name="1295231422%2FClasslikes%2F-865208273" anchor-label="RateLimiter" id="1295231422%2FClasslikes%2F-865208273" data-filterable-set=":kap-resilience/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":kap-resilience/commonMain" data-filterable-set=":kap-resilience/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-rate-limiter/index.html"><span>Rate</span><wbr><span><span>Limiter</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1295231422%2FClasslikes%2F-865208273"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kap-resilience/commonMain"><div class="symbol monospace"><span class="token keyword">sealed </span><span class="token keyword">interface </span><a href="-rate-limiter/index.html">RateLimiter</a></div><div class="brief "><p class="paragraph">A <a href="-rate-limiter/index.html">RateLimiter</a> answers one question: "may THIS caller proceed now, and if not, how long must it wait?" It is the bot-shaped sibling of <a href="-schedule/index.html">Schedule</a> (which composes retries): where a Schedule decides the cadence of an effect's FAILURES, a RateLimiter decides the cadence of its ADMISSIONS — the outbound side that keeps a Telegram/LLM API from answering 429.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
 <a data-name="1777387214%2FClasslikes%2F-865208273" anchor-label="Resource" id="1777387214%2FClasslikes%2F-865208273" data-filterable-set=":kap-resilience/commonMain"></a>
           <div class="table-row table-row_content" data-filterable-current=":kap-resilience/commonMain" data-filterable-set=":kap-resilience/commonMain">
             <div class="main-subrow keyValue ">
@@ -384,6 +399,21 @@
               </div>
             </div>
           </div>
+<a data-name="1356804076%2FClasslikes%2F-865208273" anchor-label="Window" id="1356804076%2FClasslikes%2F-865208273" data-filterable-set=":kap-resilience/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":kap-resilience/commonMain" data-filterable-set=":kap-resilience/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-window/index.html"><span><span>Window</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1356804076%2FClasslikes%2F-865208273"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kap-resilience/commonMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="-window/index.html">Window</a> : <a href="-rate-limiter/index.html">RateLimiter</a></div><div class="brief "><p class="paragraph">At most <span data-unresolved-link="kap/Window//#kotlin.Int#kotlin.time.Duration#kotlin.time.TimeSource#kotlin.coroutines.SuspendFunction1[kotlin.time.Duration,kotlin.Unit]/PointingToCallableParameters(0)/">permits</span> admissions in any window of <span data-unresolved-link="kap/Window//#kotlin.Int#kotlin.time.Duration#kotlin.time.TimeSource#kotlin.coroutines.SuspendFunction1[kotlin.time.Duration,kotlin.Unit]/PointingToCallableParameters(1)/">per</span> — the sliding-window log: the deque of recent admission marks; a caller is admitted when the log holds fewer than <span data-unresolved-link="kap/Window//#kotlin.Int#kotlin.time.Duration#kotlin.time.TimeSource#kotlin.coroutines.SuspendFunction1[kotlin.time.Duration,kotlin.Unit]/PointingToCallableParameters(0)/">permits</span> live marks, otherwise it waits exactly the time until the oldest mark leaves the window.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
       <div data-togglable="FUNCTION">
@@ -504,6 +534,36 @@
               <div>
                 <div class="title">
                   <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kap-resilience/commonMain"><div class="symbol monospace"><span class="token keyword">fun </span><span class="token operator">&lt;</span><a href="race-quorum.html">A</a><span class="token operator">&gt; </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-iterable/index.html">Iterable</a><span class="token operator">&lt;</span><a href="../../kap-core/kap/-kap/index.html">Kap</a><span class="token operator">&lt;</span><a href="race-quorum.html">A</a><span class="token operator">&gt;</span><span class="token operator">&gt;</span><span class="token punctuation">.</span><a href="race-quorum.html"><span class="token function">raceQuorum</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">required<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="../../kap-core/kap/-kap/index.html">Kap</a><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-list/index.html">List</a><span class="token operator">&lt;</span><a href="race-quorum.html">A</a><span class="token operator">&gt;</span><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Quorum race from a collection — runs all computations concurrently and succeeds when <a href="race-quorum.html">required</a> of them succeed.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-166445629%2FFunctions%2F-865208273" anchor-label="rateLimited" id="-166445629%2FFunctions%2F-865208273" data-filterable-set=":kap-resilience/commonMain"></a>
+          <div class="table-row table-row_content" data-togglable="EXTENSION_FUNCTION" data-filterable-current=":kap-resilience/commonMain" data-filterable-set=":kap-resilience/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="rate-limited.html"><span>rate</span><wbr><span><span>Limited</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-166445629%2FFunctions%2F-865208273"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kap-resilience/commonMain"><div class="symbol monospace"><span class="token keyword">fun </span><span class="token operator">&lt;</span><a href="rate-limited.html">A</a><span class="token operator">&gt; </span><a href="../../kap-core/kap/-kap/index.html">Kap</a><span class="token operator">&lt;</span><a href="rate-limited.html">A</a><span class="token operator">&gt;</span><span class="token punctuation">.</span><a href="rate-limited.html"><span class="token function">rateLimited</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">limiter<span class="token operator">: </span><a href="-rate-limiter/index.html">RateLimiter</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="../../kap-core/kap/-kap/index.html">Kap</a><span class="token operator">&lt;</span><a href="rate-limited.html">A</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Gates this computation behind <a href="rate-limited.html">limiter</a>: one token is consumed BEFORE the operand runs — a retried call burns a token per attempt, the honest accounting for API protection.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-526467378%2FFunctions%2F-865208273" anchor-label="RateLimiter" id="-526467378%2FFunctions%2F-865208273" data-filterable-set=":kap-resilience/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":kap-resilience/commonMain" data-filterable-set=":kap-resilience/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-rate-limiter.html"><span>Rate</span><wbr><span><span>Limiter</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-526467378%2FFunctions%2F-865208273"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kap-resilience/commonMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="-rate-limiter.html"><span class="token function">RateLimiter</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">permits<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a><span class="token punctuation">, </span></span><span class="parameter ">per<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.time/-duration/index.html">Duration</a><span class="token punctuation">, </span></span><span class="parameter ">timeSource<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.time/-time-source/index.html">TimeSource</a><span class="token operator"> = </span>TimeSource.Monotonic<span class="token punctuation">, </span></span><span class="parameter ">waitFn<span class="token operator">: </span><span class="token keyword">suspend </span><span class="token punctuation">(</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.time/-duration/index.html">Duration</a><span class="token punctuation">)</span><span class="token operator"> -&gt; </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-unit/index.html">Unit</a><span class="token operator"> = </span>{ delay(it) }</span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-rate-limiter/index.html">RateLimiter</a></div><div class="brief "><p class="paragraph">At most <a href="-rate-limiter.html">permits</a> admissions in any window of <a href="-rate-limiter.html">per</a>. <a href="-rate-limiter.html">timeSource</a> and <a href="-rate-limiter.html">waitFn</a> are the injected clock and wait edges (see <a href="-window/index.html">Window</a>).</p></div></div></div>
                 </div>
               </div>
             </div>
