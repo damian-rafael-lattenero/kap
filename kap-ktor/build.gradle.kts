@@ -19,6 +19,8 @@ dependencies {
     compileOnly(libs.arrow.core)
 
     api(libs.ktor.server.core)
+    api(libs.ktor.client.core)
+    api(libs.ktor.client.cio)
     implementation(libs.coroutines.core)
     implementation(libs.ktor.server.status.pages)  // 4.1.0: kapExceptionHandlers() works out of the box
 
@@ -29,6 +31,7 @@ dependencies {
     testImplementation(libs.ktor.serialization.json)
     testImplementation(libs.ktor.server.status.pages)
     testImplementation(libs.ktor.client.content.negotiation)
+    testImplementation(libs.ktor.client.mock)
     testImplementation(libs.serialization.json)
     testImplementation(project(":kap-arrow"))
     testImplementation(libs.arrow.core)
