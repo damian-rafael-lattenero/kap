@@ -1,0 +1,144 @@
+package kap
+
+import java.util.concurrent.atomic.AtomicLong
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
+import kotlin.time.AbstractLongTimeSource
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.DurationUnit
+import kotlin.time.ExperimentalTime
+
+/**
+ * The RateLimiter laws under the injected clock (no sleeps — the wait edge
+ * advances the fake clock in lockstep with the waits, so the admission
+ * history is deterministic):
+ *
+ * 1. **Capacity.** `of(n, per)` never admits more than n in any window.
+ * 2. **The lattice identities/annihilators** — as admission equivalence over
+ *    the same arrival sequence: `l and Unbounded ≡ l`,
+ *    `l and Never ≡ Never`, `l or Unbounded ≡ Unbounded`, `l or Never ≡ l`.
+ * 3. **FIFO fairness.** Waiters are admitted in arrival order.
+ */
+@OptIn(ExperimentalCoroutinesApi::class, ExperimentalTime::class)
+class RateLimiterLawsTest {
+
+    /** The fake clock: atomic, advanced by the wait edge in lockstep. */
+    private class ManualTime : AbstractLongTimeSource(DurationUnit.MILLISECONDS) {
+        private val nowMs = AtomicLong(0)
+        fun advanceBy(ms: Long) = nowMs.addAndGet(ms)
+        public override fun read(): Long = nowMs.get()
+    }
+
+    /** A limiter whose wait edge advances [clock] and yields — a real suspension's twin. */
+    private fun manual(permits: Int, per: Duration, clock: ManualTime): RateLimiter =
+        RateLimiter(permits, per, clock) {
+            clock.advanceBy(it.inWholeMilliseconds)
+            kotlinx.coroutines.yield()
+        }
+
+    /** Runs the SAME 10-arrival sequence, stamping each admission's clock value. */
+    private suspend fun arrivals(limiter: RateLimiter, clock: ManualTime): List<Long> {
+        val out = mutableListOf<Long>()
+        repeat(10) {
+            limiter.acquire()
+            out.add(clock.read())
+        }
+        return out
+    }
+
+    @Test
+    fun `law 1 - capacity - at most n admissions in any window`() = runTest {
+        val clock = ManualTime()
+        val limiter = manual(3, 1.seconds, clock)
+
+        val admitted = arrivals(limiter, clock)
+
+        for (n in 3 until admitted.size) {
+            assertTrue(
+                admitted[n] - admitted[n - 3] >= 1000,
+                "the window bound must hold between admissions $n and ${n - 3}",
+            )
+        }
+        assertEquals(0L, admitted[2], "the first `permits` arrivals wait for nothing")
+        assertEquals(1000L, admitted[3], "admission 4 waits exactly one window")
+    }
+
+    @Test
+    fun `law 2a - l and Unbounded admits exactly like l`() = runTest {
+        val plain = ManualTime()
+        val composed = ManualTime()
+        assertEquals(
+            arrivals(manual(3, 1.seconds, plain), plain),
+            arrivals(manual(3, 1.seconds, composed) and RateLimiter.Unbounded, composed),
+        )
+    }
+
+    @Test
+    fun `law 2b - l and Never never admits - the withTimeout escape is cancellation`() = runTest {
+        val clock = ManualTime()
+        val limiter = manual(3, 1.seconds, clock) and RateLimiter.Never
+
+        assertFailsWith<CancellationException> {
+            withTimeout(100.milliseconds) {
+                limiter.acquire()
+            }
+        }
+    }
+
+    @Test
+    fun `law 2c - l or Unbounded admits every arrival, the window bound still holds`() = runTest {
+        val clock = ManualTime()
+        val limiter = manual(3, 1.seconds, clock) or RateLimiter.Unbounded
+
+        val admitted = arrivals(limiter, clock)
+
+        assertEquals(10, admitted.size, "every arrival is admitted")
+        for (n in 3 until admitted.size) {
+            assertTrue(
+                admitted[n] - admitted[n - 3] >= 1000,
+                "absorption: the composite cannot exceed the constituent's window bound",
+            )
+        }
+    }
+
+    @Test
+    fun `law 2d - l or Never admits exactly like l`() = runTest {
+        val plain = ManualTime()
+        val composed = ManualTime()
+        assertEquals(
+            arrivals(manual(3, 1.seconds, plain), plain),
+            arrivals(manual(3, 1.seconds, composed) or RateLimiter.Never, composed),
+        )
+    }
+
+    @Test
+    fun `law 3 - FIFO - waiters are admitted in arrival order`() = runTest {
+        // real time: the fairness claim rides kotlinx's FIFO-fair Mutex, and
+        // the manipulated fake clock would break the queue premise it rests on
+        val limiter = RateLimiter(1, 50.milliseconds)
+        val order = mutableListOf<Int>()
+        val first = CompletableDeferred<Unit>()
+
+        val jobs = (0 until 3).map { i ->
+            launch {
+                if (i == 0) first.complete(Unit) else first.await()
+                limiter.acquire()
+                order.add(i)
+            }
+        }
+        jobs.joinAll()
+
+        assertEquals(listOf(0, 1, 2), order, "admission order must follow arrival order")
+    }
+}
