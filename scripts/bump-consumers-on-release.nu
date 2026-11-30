@@ -47,7 +47,7 @@ def watch-run [run_id: int, what: string]: nothing -> bool {
 
 # Latest CI run on master: returns {id, conclusion} (conclusion null while running).
 def latest-ci-run []: nothing -> record {
-    let rows: list<record> = (gh run list --workflow CI --branch master --limit 1 --json databaseId,conclusion | from json)
+    let rows: list<record> = (gh run list --workflow CI --branch master --limit 1 --json databaseId,conclusion | ansi strip | from json)
     {id: ($rows | first | get databaseId), conclusion: ($rows | first | get conclusion)}
 }
 
@@ -64,7 +64,7 @@ def ensure-release [tag: string]: nothing -> nothing {
 # Publish workflow run for the release tag (runs triggered by a release carry
 # the tag as their headBranch).
 def latest-publish-run [tag: string]: nothing -> record {
-    let rows: list<record> = (gh run list --workflow publish.yml --limit 10 --json databaseId,conclusion,headBranch | from json)
+    let rows: list<record> = (gh run list --workflow publish.yml --limit 10 --json databaseId,conclusion,headBranch | ansi strip | from json)
     let rows: list<record> = ($rows | where headBranch == $tag)
     if ($rows | is-empty) {
         error make {msg: $"no publish workflow run for ($tag) — was the release actually published?"}
@@ -97,8 +97,14 @@ def bump-repo [repo: string, from_v: string, to_v: string]: nothing -> string {
     if $pulled.exit_code != 0 {
         return $"($repo) :: REFUSED — pull --ff-only failed: ($pulled.stderr | str trim)"
     }
-    let pattern = $"^kap = \"($from_v)\""
-    sed -i '' $pattern $"kap = \"($to_v)\"" $cat
+    let pattern: string = $"^kap = \"($from_v)\""
+    # pure nu: BSD sed takes the s/// SCRIPT, not the pattern (the old
+    # `sed -i '' $pattern ...` died with "invalid command code ^")
+    let new_pin: string = $"kap = \"($to_v)\""
+    let updated: list<string> = (open --raw $cat | lines | each {|line|
+        if ($line =~ $pattern) { $new_pin } else { $line }
+    })
+    (($updated | str join "\n") + "\n") | save --force $cat
     let after = (open --raw $cat | lines | where {|line| $line =~ '^kap = '} | first)
     if not ($after | str contains $to_v) {
         return $"($repo) :: FAILED — the pin did not land: ($after)"
