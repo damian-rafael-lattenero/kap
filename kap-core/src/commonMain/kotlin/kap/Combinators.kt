@@ -96,6 +96,38 @@ inline fun <A> Kap<A>.recoverWith(crossinline f: suspend (Throwable) -> Kap<A>):
     }
 }
 
+// ── best-effort ──────────────────────────────────────────────────────────
+
+/**
+ * Runs this computation for its effect: a failure is reported to
+ * [onSwallowed] and swallowed — the outcome is `null` instead of [A].
+ *
+ * The one combinator for the `runCatching { … }.onFailure { … }` calls that
+ * lace heartbeat files, cursor persists and best-effort sends: it swallows by
+ * construction EXCEPT [CancellationException], which always rethrows —
+ * structured cancellation can never be laundered through it. kap's detekt
+ * rule `RunCatchingInSuspend` flags the hand-rolled form.
+ *
+ * The operand runs in its own [kotlinx.coroutines.coroutineScope] (the
+ * Isolation law): a failing parallel child is observed as an ordinary
+ * failure; the operator is not cancelled and external siblings are
+ * unaffected.
+ *
+ * ```
+ * Kap { persistOffset(offset) }.bestEffort { log.warn("offset persist failed", it) }
+ * ```
+ */
+fun <A> Kap<A>.bestEffort(onSwallowed: (Throwable) -> Unit = {}): Kap<A?> = Kap {
+    try {
+        this@bestEffort.executeIsolated()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Throwable) {
+        onSwallowed(e)
+        null
+    }
+}
+
 // ── fallback ─────────────────────────────────────────────────────────────
 
 /**

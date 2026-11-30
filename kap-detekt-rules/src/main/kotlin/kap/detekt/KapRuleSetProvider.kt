@@ -17,6 +17,11 @@ class KapRuleSetProvider : RuleSetProvider {
     override fun instance(): RuleSet =
         RuleSet(
             ruleSetId,
-            listOf(::ManualWaitLoop, ::CancellationArmBeforeCatchAll, ::VolatileReadModifyWrite),
+            listOf(
+                ::ManualWaitLoop,
+                ::CancellationArmBeforeCatchAll,
+                ::VolatileReadModifyWrite,
+                ::RunCatchingInSuspend,
+            ),
         )
 }

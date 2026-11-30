@@ -186,7 +186,12 @@ class ManualWaitLoopTest {
 
         assertEquals("kap", provider.ruleSetId.value)
         assertEquals(
-            setOf("ManualWaitLoop", "CancellationArmBeforeCatchAll", "VolatileReadModifyWrite"),
+            setOf(
+                "ManualWaitLoop",
+                "CancellationArmBeforeCatchAll",
+                "VolatileReadModifyWrite",
+                "RunCatchingInSuspend",
+            ),
             provider.instance().rules.keys.map { it.value }.toSet(),
         )
     }

@@ -9,3 +9,5 @@ kap:
     active: true
   VolatileReadModifyWrite:
     active: true
+  RunCatchingInSuspend:
+    active: true
