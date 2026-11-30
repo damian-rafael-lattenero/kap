@@ -110,7 +110,10 @@ def bump-repo [repo: string, from_v: string, to_v: string]: nothing -> string {
         return $"($repo) :: FAILED — the pin did not land: ($after)"
     }
     git -C $dir add gradle/libs.versions.toml
-    let committed: record = (git -C $dir commit -m $"build(deps): kap ($from_v) → ($to_v)" | complete)
+    # prose parens inside $"…" are CODE — the interpolation evaluates them
+    # ("build(deps)" once tried to run a command named deps)
+    let msg: string = ('build(deps): kap ' + $from_v + ' → ' + $to_v)
+    let committed: record = (git -C $dir commit -m $msg | complete)
     if $committed.exit_code != 0 {
         return $"($repo) :: FAILED — commit: ($committed.stderr | str trim)"
     }
@@ -118,7 +121,7 @@ def bump-repo [repo: string, from_v: string, to_v: string]: nothing -> string {
     if $pushed.exit_code != 0 {
         return $"($repo) :: FAILED — push: ($pushed.stderr | str trim)"
     }
-    $"($repo) :: BUMPED ($from_v) → ($to_v) (committed + pushed)"
+    $"($repo) :: BUMPED ($from_v) → ($to_v) — committed and pushed"
 }
 
 def main [
