@@ -40,12 +40,9 @@ class RateLimiterLawsTest {
         public override fun read(): Long = nowMs.get()
     }
 
-    /** A limiter whose wait edge advances [clock] and yields — a real suspension's twin. */
+    /** A limiter whose wait edge advances [clock] — no yield: the mutex serializes every waiter's clock math. */
     private fun manual(permits: Int, per: Duration, clock: ManualTime): RateLimiter =
-        RateLimiter(permits, per, clock) {
-            clock.advanceBy(it.inWholeMilliseconds)
-            kotlinx.coroutines.yield()
-        }
+        RateLimiter(permits, per, clock) { clock.advanceBy(it.inWholeMilliseconds) }
 
     /** Runs the SAME 10-arrival sequence, stamping each admission's clock value. */
     private suspend fun arrivals(limiter: RateLimiter, clock: ManualTime): List<Long> {
@@ -124,9 +121,14 @@ class RateLimiterLawsTest {
 
     @Test
     fun `law 3 - FIFO - waiters are admitted in arrival order`() = runTest {
-        // real time: the fairness claim rides kotlinx's FIFO-fair Mutex, and
-        // the manipulated fake clock would break the queue premise it rests on
-        val limiter = RateLimiter(1, 50.milliseconds)
+        // the injected clock makes the pile-up deterministic: every waiter's
+        // clock math serializes on the FIFO mutex, and the wait edge never
+        // yields — nobody's advance can jump the queue. (The real-time
+        // 50 ms version mixed runTest's virtual delay with the real clock:
+        // a spin loop whose admit order was scheduling-dependent — it
+        // inverted on a loaded CI runner.)
+        val clock = ManualTime()
+        val limiter = manual(1, 1.seconds, clock)
         val order = mutableListOf<Int>()
         val first = CompletableDeferred<Unit>()
 
