@@ -141,6 +141,43 @@ public final class kap/RaceQuorumKt {
 	public static final fun raceQuorum (Ljava/lang/Iterable;I)Lkap/Kap;
 }
 
+public abstract interface class kap/RateLimiter {
+	public abstract fun acquire (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun and (Lkap/RateLimiter;)Lkap/RateLimiter;
+	public fun or (Lkap/RateLimiter;)Lkap/RateLimiter;
+}
+
+public final class kap/RateLimiter$DefaultImpls {
+	public static fun and (Lkap/RateLimiter;Lkap/RateLimiter;)Lkap/RateLimiter;
+	public static fun or (Lkap/RateLimiter;Lkap/RateLimiter;)Lkap/RateLimiter;
+}
+
+public final class kap/RateLimiter$Never : kap/RateLimiter {
+	public static final field INSTANCE Lkap/RateLimiter$Never;
+	public fun acquire (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun and (Lkap/RateLimiter;)Lkap/RateLimiter;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun or (Lkap/RateLimiter;)Lkap/RateLimiter;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class kap/RateLimiter$Unbounded : kap/RateLimiter {
+	public static final field INSTANCE Lkap/RateLimiter$Unbounded;
+	public fun acquire (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun and (Lkap/RateLimiter;)Lkap/RateLimiter;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun or (Lkap/RateLimiter;)Lkap/RateLimiter;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class kap/RateLimiterKt {
+	public static final fun RateLimiter-dWUq8MI (IJLkotlin/time/TimeSource;Lkotlin/jvm/functions/Function2;)Lkap/RateLimiter;
+	public static synthetic fun RateLimiter-dWUq8MI$default (IJLkotlin/time/TimeSource;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)Lkap/RateLimiter;
+	public static final fun rateLimited (Lkap/Kap;Lkap/RateLimiter;)Lkap/Kap;
+}
+
 public final class kap/ResilienceCombinatorsKt {
 	public static final fun awaitUntil-jKevqZI (Lkap/Kap$Companion;JJLkotlin/time/TimeSource;Lkotlin/jvm/functions/Function1;)Lkap/Kap;
 	public static synthetic fun awaitUntil-jKevqZI$default (Lkap/Kap$Companion;JJLkotlin/time/TimeSource;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lkap/Kap;
@@ -332,5 +369,13 @@ public abstract interface class kap/SupervisorHandle {
 
 public final class kap/SupervisorStoppedException : java/lang/RuntimeException {
 	public fun <init> ()V
+}
+
+public final class kap/Window : kap/RateLimiter {
+	public synthetic fun <init> (IJLkotlin/time/TimeSource;Lkotlin/jvm/functions/Function2;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun acquire (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun and (Lkap/RateLimiter;)Lkap/RateLimiter;
+	public final fun getPermits ()I
+	public fun or (Lkap/RateLimiter;)Lkap/RateLimiter;
 }
 

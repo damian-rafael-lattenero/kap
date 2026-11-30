@@ -43,6 +43,10 @@ public final class kap/Raised : kap/ControlFlowException {
 	public final fun getError ()Ljava/lang/Object;
 }
 
+public final class kap/RecoverKindsKt {
+	public static final fun recoverKinds (Lkap/Kap;Lkotlin/jvm/functions/Function1;)Lkap/Kap;
+}
+
 public final class kap/ValidatedKt {
 	public static final fun accumulate (Lkotlin/jvm/functions/Function2;)Lkap/Kap;
 	public static final fun andThenV (Lkap/Kap;Lkotlin/jvm/functions/Function1;)Lkap/Kap;

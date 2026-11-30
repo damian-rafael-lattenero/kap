@@ -36,6 +36,9 @@ import kotlinx.coroutines.CancellationException
  * }.evalGraph()
  * ```
  */
+// The total classifier IS a catch-all by design: every non-cancellation
+// failure must reach the caller's sealed error ADT.
+@Suppress("TooGenericExceptionCaught")
 fun <E, A> Kap<A>.recoverKinds(classify: (Throwable) -> E): Kap<Either<E, A>> = Kap {
     try {
         Either.Right(with(this@recoverKinds.isolated()) { execute() })

@@ -16,6 +16,8 @@ public final class kap/CollectionsKt {
 }
 
 public final class kap/CombinatorsKt {
+	public static final fun bestEffort (Lkap/Kap;Lkotlin/jvm/functions/Function1;)Lkap/Kap;
+	public static synthetic fun bestEffort$default (Lkap/Kap;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lkap/Kap;
 	public static final fun ensure (Lkap/Kap;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)Lkap/Kap;
 	public static final fun ensureNotNull (Lkap/Kap;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)Lkap/Kap;
 	public static final fun exponential-LRDsOJo (J)Lkotlin/jvm/functions/Function1;

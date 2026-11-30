@@ -1,13 +1,31 @@
 package kap.kotest
 
 import kap.*
+import kotlinx.coroutines.CancellationException
+
+/**
+ * The matchers' [Result] view of a graph's outcome — the one lawful
+ * catch-all: cancellation rethrows FIRST (a test's timeout kill must never
+ * become an assertion failure), every other failure becomes the value the
+ * matcher asserts on.
+ */
+@PublishedApi
+@Suppress("TooGenericExceptionCaught")
+internal suspend inline fun <A> evalAsResult(kap: Kap<A>): Result<A> =
+    try {
+        Result.success(kap.evalGraph())
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Throwable) {
+        Result.failure(e)
+    }
 
 /**
  * Assert that a Kap computation succeeds with the expected value.
  */
 @Suppress("RedundantSuspendModifier") // detekt TR cannot see through inline lambdas; suspend is required
 suspend inline fun <reified A> Kap<A>.shouldSucceedWith(expected: A) {
-    val result = runCatching { this@shouldSucceedWith.evalGraph() }
+    val result = evalAsResult(this@shouldSucceedWith)
     assert(result.isSuccess) {
         "Expected success with $expected but got failure: ${result.exceptionOrNull()}"
     }
@@ -21,7 +39,7 @@ suspend inline fun <reified A> Kap<A>.shouldSucceedWith(expected: A) {
  */
 @Suppress("RedundantSuspendModifier") // detekt TR cannot see through inline lambdas; suspend is required
 suspend inline fun <reified A> Kap<A>.shouldSucceed(): A {
-    val result = runCatching { this@shouldSucceed.evalGraph() }
+    val result = evalAsResult(this@shouldSucceed)
     assert(result.isSuccess) {
         "Expected success but got failure: ${result.exceptionOrNull()}"
     }
@@ -33,7 +51,7 @@ suspend inline fun <reified A> Kap<A>.shouldSucceed(): A {
  */
 @Suppress("RedundantSuspendModifier") // detekt TR cannot see through inline lambdas; suspend is required
 suspend inline fun <reified E : Throwable> Kap<*>.shouldFailWith(): E {
-    val result = runCatching { this@shouldFailWith.evalGraph() }
+    val result = evalAsResult(this@shouldFailWith)
     assert(result.isFailure) {
         "Expected failure with ${E::class.simpleName} but got success: ${result.getOrNull()}"
     }
@@ -49,7 +67,7 @@ suspend inline fun <reified E : Throwable> Kap<*>.shouldFailWith(): E {
  */
 @Suppress("RedundantSuspendModifier") // detekt TR cannot see through inline lambdas; suspend is required
 suspend fun Kap<*>.shouldFailWithMessage(expected: String) {
-    val result = runCatching { this@shouldFailWithMessage.evalGraph() }
+    val result = evalAsResult(this@shouldFailWithMessage)
     assert(result.isFailure) {
         "Expected failure with message '$expected' but got success: ${result.getOrNull()}"
     }

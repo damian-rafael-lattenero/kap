@@ -354,6 +354,67 @@ Enforced by [`RaiseTest.kt`](kap-arrow/src/test/kotlin/kap/RaiseTest.kt).
 The `validated { }` builder from 5.3 (Kap world, NonEmptyList channel) is the
 accumulation counterpart; `Raise` is the single-error value-world shape.
 
+## Error envelope laws (`bestEffort`, `recoverKinds`)
+
+The two lawful ways out of a failure, one per direction:
+
+1. **`bestEffort` never swallows cancellation** — a `CancellationException`
+   rethrows untouched for arbitrary timeouts and work durations; every
+   ordinary failure is reported to `onSwallowed` exactly once and the outcome
+   is `null`.
+2. **`recoverKinds` is exhaustive by construction** — the classifier is
+   total (returns `E`, never `E?`), so every non-cancellation failure lands
+   in `Either.Left` with its kind and success in `Either.Right`.
+3. **Cancellation never reaches the classifier** — a timeout kill is never
+   a `Timeout` kind; the CE passes through before classification.
+4. **Isolation holds for both** — a failing parallel child of the operand is
+   observed as an ordinary failure at the operator; the operator is not
+   cancelled and external siblings are unaffected.
+
+Enforced by [`BestEffortLawsTest.kt`](kap-core/src/jvmTest/kotlin/kap/BestEffortLawsTest.kt)
+and [`RecoverKindsLawsTest.kt`](kap-arrow/src/test/kotlin/kap/RecoverKindsLawsTest.kt).
+The detekt rule `RunCatchingInSuspend` flags the hand-rolled form at every
+fleet write.
+
+## RateLimiter laws
+
+A `RateLimiter` admits at most `permits` calls in any window of `per` — the
+Schedule lattice read backwards (`Unbounded` = identity of `and`,
+`Never` = annihilator of `and` and identity of `or`):
+
+| Law | Property |
+|---|---|
+| Capacity | `of(n, per)` never admits more than n in any window of `per` |
+| and-identity | `l and Unbounded` admits exactly like `l` |
+| and-annihilator | `l and Never` never admits (the only escape is cancellation) |
+| or-identity | `l or Never` admits exactly like `l` |
+| or-absorption | `l or Unbounded` admits every arrival, and the window bound still holds |
+| FIFO | waiters are admitted in arrival order (the fair Mutex) |
+| Token at grant | a retried call burns a token per attempt — admission consumes, cancellation never |
+
+Enforced by [`RateLimiterLawsTest.kt`](kap-resilience/src/jvmTest/kotlin/kap/RateLimiterLawsTest.kt)
+(capacity, the identities as admission equivalence over identical arrival
+sequences, FIFO on the real fair Mutex — the injected clock advances in
+lockstep, no sleeps).
+
+## kap-fs laws (the durable file-state edges)
+
+1. **`AtomicFile` never tears** — every generation of the file is the old
+   one or the new one (pid-suffixed tmp + fsync + `ATOMIC_MOVE`); a
+   completed write leaves no tmp litter.
+2. **`Heartbeat` never raises** — a failed beat is silent-by-design (the
+   missed beat IS the healer's signal); staleness is decided against an
+   injected `nowMillis`, never a sleep.
+3. **`Flock` is mutual exclusion with a bounded wait** — only the busy
+   signal retries (a block failure rethrows immediately and releases the
+   lock); the deadline verdict is `FlockTimeoutException`, never a freeze;
+   the per-process Mutex keeps the channel lock a cross-process concern.
+
+Enforced by [`AtomicFileTest.kt`](kap-fs/src/test/kotlin/kap/fs/AtomicFileTest.kt),
+[`HeartbeatTest.kt`](kap-fs/src/test/kotlin/kap/fs/HeartbeatTest.kt) and
+[`FlockTest.kt`](kap-fs/src/test/kotlin/kap/fs/FlockTest.kt) (real file
+locks under virtual time).
+
 ## Arrow Integration
 
 Arrow's `NonEmptyList` is used natively in `kap-arrow` — no custom reimplementation. All validated operations produce standard `Either<NonEmptyList<E>, A>` values.
@@ -362,4 +423,4 @@ Arrow's `NonEmptyList` is used natively in `kap-arrow` — no custom reimplement
 
 All laws are verified in [`ApplicativeLawsTest.kt`](kap-core/src/jvmTest/kotlin/kap/ApplicativeLawsTest.kt) using Kotest property-based testing with random inputs.
 
-**1314 tests across 102 suites in 8 modules + benchmarks. All passing.** *(Numbers verified on every push by `scripts/verify-claims.nu`.)*
+**1339 tests across 109 suites in 9 modules + benchmarks. All passing.** *(Numbers verified on every push by `scripts/verify-claims.nu`.)*

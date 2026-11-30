@@ -1,0 +1,27 @@
+public final class kap/fs/AtomicFile {
+	public static final field INSTANCE Lkap/fs/AtomicFile;
+	public final fun write (Ljava/io/File;[B)V
+	public final fun writeText (Ljava/io/File;Ljava/lang/String;)V
+}
+
+public final class kap/fs/Flock {
+	public fun <init> (Ljava/io/File;Lkotlin/time/TimeSource;)V
+	public synthetic fun <init> (Ljava/io/File;Lkotlin/time/TimeSource;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun withLock-O4J4VbY (JJLkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun withLock-O4J4VbY$default (Lkap/fs/Flock;JJLkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class kap/fs/FlockTimeoutException : java/io/IOException {
+	public synthetic fun <init> (Ljava/io/File;JLjava/lang/Throwable;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getDeadline-UwyO8pc ()J
+	public final fun getPath ()Ljava/io/File;
+}
+
+public final class kap/fs/Heartbeat {
+	public fun <init> (Ljava/io/File;)V
+	public final fun beat ()V
+	public final fun isStale-VtjQ1oo (JJ)Z
+	public static synthetic fun isStale-VtjQ1oo$default (Lkap/fs/Heartbeat;JJILjava/lang/Object;)Z
+	public final fun lastBeatMillis ()Ljava/lang/Long;
+}
+

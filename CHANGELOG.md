@@ -4,6 +4,57 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.6.0] - 2026-11-29
+
+### Added
+
+- **The error envelope — `bestEffort` + `recoverKinds`** (kap-core, kap-arrow).
+  `Kap<A>.bestEffort(onSwallowed)` is the lawful swallow: every ordinary
+  failure is reported then dropped (outcome `null`), cancellation rethrows by
+  construction — the replacement for the `runCatching { }.onFailure { }`
+  laces on heartbeats, cursor persists and best-effort sends.
+  `Kap<A>.recoverKinds(classify)` classifies every failure into the caller's
+  TOTAL sealed error ADT as `Either.Left` — the one combinator for the
+  CE-rethrow-then-redact catch ladders every edge service hand-rolls. Both
+  isolate their operand (the Isolation law); laws in `BestEffortLawsTest.kt`
+  and `RecoverKindsLawsTest.kt` (cancellation never swallowed, never
+  classified).
+- **Fourth detekt rule `RunCatchingInSuspend`**: flags `runCatching` inside
+  suspend code — the laundering trap ("runCatching used to launder it", the
+  fleet audit's words). It caught four real sites in kap's own
+  `KapMatchers.kt` on its first self-applied run; all converted to an
+  explicit CE-armed `evalAsResult`.
+- **`kap-fs`, a new JVM module of the fleet's durable file-state edges.**
+  `AtomicFile` (pid-suffixed tmp + fsync + `ATOMIC_MOVE` — the tg-offset
+  cursor and outbox shape that ended the truncated-write replays),
+  `Heartbeat` (the mtime IS the clock — the hb-* family, silent-by-design
+  beats, staleness against an injected now), `Flock` (cross-process
+  tryLock whose WAIT is schedule algebra — `doWhile { busy } and
+  spaced(poll).withMaxDuration(deadline)` — the deadline verdict typed as
+  `FlockTimeoutException`, the per-process Mutex keeping the file lock a
+  cross-process concern). Laws on real file locks under virtual time.
+- **kap-ktor grows the HTTP client side.** `KapHttp.cioClient` makes all
+  three bounds mandatory parameters — request, socket AND connect — because
+  the request timeout does not cover the connect phase (the 17/11 incident:
+  a dead route never expired and a daemon restarted hourly to escape it).
+  `HttpClient.kapCall` turns one call into a `Kap`, so `retry`,
+  `withCircuitBreaker` and `timeoutAsFailure` compose on the same value.
+- **`RateLimiter`** (kap-resilience): admission as a lawful value, the
+  Schedule lattice read backwards. A sealed ADT — `Window` (sliding-window
+  log, FIFO fairness riding the fair Mutex, the token consumed AT grant so
+  a retried call burns a token per attempt), `Unbounded` (the identity of
+  `and`), `Never` (the annihilator of `and`, the identity of `or`) and the
+  `and`/`or` composites, whose window bounds hold by absorption.
+  `Kap<A>.rateLimited(limiter)` gates an effect; clock and wait edges are
+  injected so the laws run under a fake clock with zero sleeps.
+  `RateLimiterLawsTest.kt`: capacity, the four identities/annihilators as
+  admission equivalence, FIFO.
+
+### Changed
+
+- Binary-compat baselines extended (additions only); `kap-fs` joins the
+  published coordinates as `io.github.damian-rafael-lattenero:kap-fs`.
+
 ## [5.5.0] - 2026-11-17
 
 ### Added

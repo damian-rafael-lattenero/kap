@@ -12,6 +12,7 @@ const LIB_MODULES: list<string> = [
     "kap-arrow"
     "kap-resilience"
     "kap-stream"
+    "kap-fs"
     "kap-ktor"
     "kap-kotest"
     "kap-micrometer"
