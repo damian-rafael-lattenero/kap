@@ -107,12 +107,18 @@ public final class kap/KapStream {
 	public static synthetic fun mapKap$default (Lkap/KapStream;ILkap/Backpressure;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lkap/KapStream;
 	public final fun mapKapOrdered (ILkap/Backpressure;Lkotlin/jvm/functions/Function1;)Lkap/KapStream;
 	public static synthetic fun mapKapOrdered$default (Lkap/KapStream;ILkap/Backpressure;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lkap/KapStream;
+	public final fun mapNotNullKap (Lkap/Backpressure;Lkotlin/jvm/functions/Function1;)Lkap/KapStream;
+	public static synthetic fun mapNotNullKap$default (Lkap/KapStream;Lkap/Backpressure;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lkap/KapStream;
+	public final fun merge (Lkap/KapStream;)Lkap/KapStream;
+	public final fun scan (Ljava/lang/Object;Lkap/Backpressure;Lkotlin/jvm/functions/Function2;)Lkap/KapStream;
+	public static synthetic fun scan$default (Lkap/KapStream;Ljava/lang/Object;Lkap/Backpressure;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)Lkap/KapStream;
 	public final fun withBackpressure (Lkap/Backpressure;)Lkap/KapStream;
 }
 
 public final class kap/KapStream$Companion {
 	public final fun emitted (Lkap/Kap;)Lkap/EmittedSource;
 	public final fun from (Lkotlinx/coroutines/flow/Flow;)Lkap/KapStream;
+	public final fun merge ([Lkap/KapStream;)Lkap/KapStream;
 	public final fun pollUntilQuiet (Lkotlin/jvm/functions/Function1;Lkap/Schedule;Lkap/Backpressure;)Lkap/KapStream;
 	public static synthetic fun pollUntilQuiet$default (Lkap/KapStream$Companion;Lkotlin/jvm/functions/Function1;Lkap/Schedule;Lkap/Backpressure;ILjava/lang/Object;)Lkap/KapStream;
 }

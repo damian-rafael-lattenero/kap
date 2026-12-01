@@ -3,13 +3,13 @@
 Backpressured streams whose stages are `Kap`s. The backpressure policy is a **named value at every stage**; the default is exact (nothing is ever dropped).
 
 ```kotlin
-implementation("io.github.damian-rafael-lattenero:kap-stream:5.1.0")
+implementation("io.github.damian-rafael-lattenero:kap-stream:5.7.0")
 ```
 
 **Depends on:** `kap-core`, `kap-resilience` (for `Schedule`).
 **Platforms:** JVM, JS (IR), WASM (JS), Linux X64, macOS (x64/ARM64), iOS (x64/ARM64/Simulator).
-**Tests:** 57 tests across 5 test classes, all virtual time (no sleeps).
-**Laws:** strategy drops, ordering and cancellation are property-tested in `KapStreamLawsTest`; the mailbox laws in `KapProcessLawsTest`.
+**Tests:** 63 tests across 6 test classes, all virtual time (no sleeps).
+**Laws:** strategy drops, ordering and cancellation are property-tested in `KapStreamLawsTest`; the stream algebra in `KapStreamAlgebraLawsTest`; the mailbox laws in `KapProcessLawsTest`.
 
 ---
 
@@ -76,6 +76,27 @@ users
 | `mapKap(concurrency)` | completion | `concurrency = 1` is sequential and exact |
 | `mapKapOrdered(concurrency)` | upstream | buffers completed results until earlier ones finish |
 | `flatMapKap(concurrency) { KapStream }` | completion | merges inner streams, bounded in-flight |
+
+### The running fold and the fan-in
+
+Two stages complete the algebra: `scan` folds the stream into its states, and `merge` unions lanes by readiness.
+
+```kotlin
+val states = KapStream.merge(thoughts, exact, ticks)
+    .scan(RenderState.empty, ::reduce)   // one state per event; the seed is not emitted
+    .drainTo(cards)
+
+val classified = KapStream.from(frames)
+    .mapNotNullKap { frame -> Kap { classify(frame) } }   // decline = null, no wrapper stage
+```
+
+| Stage | Order | Notes |
+|---|---|---|
+| `scan(initial, operation)` | upstream | one state per input; the seed is the accumulator, never an element |
+| `mapNotNullKap { Kap<B?> }` | upstream | fused map + null drop; a `null` is a decline, a `Kap` failure fails the stream |
+| `merge(a, b, …)` / `a.merge(b)` | per lane | readiness union: every element exactly once, each lane's order kept |
+
+`merge` introduces no backpressure of its own: each lane keeps the policies of its stages, and the merged output's policy is the caller's (`withBackpressure` on the result). A failure in one lane fails the merge and cancels its siblings; cancelling the collection cancels every lane. Laws in `LAWS.md` — the stream algebra.
 
 ## Backpressure strategies
 

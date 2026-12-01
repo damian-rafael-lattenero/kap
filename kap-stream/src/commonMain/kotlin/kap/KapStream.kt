@@ -6,8 +6,12 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapMerge
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.merge as mergeFlows
+import kotlinx.coroutines.flow.runningFold
 import kotlinx.coroutines.flow.toList
 import kotlin.time.Duration.Companion.ZERO
 
@@ -157,6 +161,62 @@ class KapStream<out A> internal constructor(
     )
 
     /**
+     * The running fold: every element updates the accumulator and the new
+     * accumulator is emitted. **N inputs produce N states** — [initial] seeds
+     * the fold and is never an element of the stream, so the first output is
+     * the state after the first input, never the seed (the "one state per
+     * event" contract a render fold relies on).
+     *
+     * The accumulator lives inside the cold body: every collection starts from
+     * [initial], so the same `KapStream` re-collects independently. The fold is
+     * pure and sequential; if the step can fail or suspend, use [mapKap] with a
+     * `Kap` and settle it per element.
+     *
+     * [backpressure] applies to this stage's input and defaults to exact.
+     *
+     * ```
+     * KapStream.from(events)
+     *     .scan(RenderState.empty, ::reduce)   // one state per event
+     *     .drainTo(cards)
+     * ```
+     */
+    fun <B> scan(
+        initial: B,
+        backpressure: Backpressure = Backpressure.Suspend,
+        operation: (B, A) -> B,
+    ): KapStream<B> = KapStream(flow.withBackpressure(backpressure).scanStates(initial, operation))
+
+    /**
+     * Maps every element through a [Kap] that may **decline** it: a `null`
+     * result drops the element, every other result is emitted in upstream
+     * order. It is the fused `mapKap(transform)` + null filter — one sequential
+     * stage, one isolation scope per stage, no intermediate list.
+     *
+     * [backpressure] applies to this stage's input and defaults to exact.
+     */
+    fun <B : Any> mapNotNullKap(
+        backpressure: Backpressure = Backpressure.Suspend,
+        transform: (A) -> Kap<B?>,
+    ): KapStream<B> = KapStream(
+        flow.withBackpressure(backpressure)
+            .mapSequential(transform)
+            .filterNotNull(),
+    )
+
+    /**
+     * Merges this stream with [other] by readiness: the union emits every
+     * element of both streams exactly once, each lane keeps its own order, and
+     * a slow lane never blocks a ready one. The stream completes when both
+     * lanes complete; a failure in either lane fails the merge and cancels its
+     * sibling (structured concurrency). Cancelling the collection cancels both
+     * lanes.
+     *
+     * Each lane keeps the backpressure policies of its own stages; the merged
+     * output's policy is the caller's (`withBackpressure` on the result).
+     */
+    fun merge(other: KapStream<@UnsafeVariance A>): KapStream<A> = KapStream.merge(this, other)
+
+    /**
      * Collects the whole stream into a [List] as a [Kap]. The list is complete
      * by construction: whatever the stream did not drop per its named
      * strategies is in it, in order. Terminal: only use it on finite streams
@@ -177,6 +237,20 @@ class KapStream<out A> internal constructor(
     companion object {
         /** Lifts a plain [Flow] into a [KapStream], exact ([Backpressure.Suspend]) by default. */
         fun <A> from(flow: Flow<A>): KapStream<A> = KapStream(flow)
+
+        /**
+         * Merges [streams] by readiness: the union emits every element of every
+         * lane exactly once, each lane keeps its own order, and a slow lane
+         * never blocks a ready one. Completes when every lane completes;
+         * a failure in any lane fails the merge and cancels the siblings
+         * (structured concurrency). With no streams it completes immediately.
+         *
+         * Each lane keeps the backpressure policies of its own stages; the
+         * merged output's policy is the caller's (`withBackpressure` on the
+         * result). Backpressure is never introduced by the merge itself.
+         */
+        fun <A> merge(vararg streams: KapStream<A>): KapStream<A> =
+            KapStream(mergeFlows(*streams.map { it.flow }.toTypedArray()))
 
         /**
          * A polling source: [EmittedSource.every] runs [kap] on a cadence and
@@ -289,6 +363,14 @@ private fun <A> Flow<A>.filterSequential(predicate: (A) -> Kap<Boolean>): Flow<A
         }
     }
 }
+
+/**
+ * The running fold behind `KapStream.scan`: every collection starts from
+ * [initial] (the stream stays cold), and the seed the fold emits first is
+ * dropped — one state per input, the seed is never an element.
+ */
+private fun <A, B> Flow<A>.scanStates(initial: B, operation: (B, A) -> B): Flow<B> =
+    runningFold(initial, operation).drop(1)
 
 /**
  * The source half of `KapStream.emitted(kap).every(schedule)`: a [Kap] polled

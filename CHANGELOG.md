@@ -4,6 +4,30 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.7.0] - 2026-11-30
+
+### Added
+
+- **The stream algebra's missing half — `scan`, `merge` and `mapNotNullKap`**
+  (kap-stream). `scan(initial, backpressure, operation)` is the running fold:
+  N inputs produce N states, the seed is the accumulator and never an element,
+  and every collection starts from it (cold). `merge(vararg streams)` /
+  `a.merge(b)` is the readiness union: every element of every lane exactly
+  once, each lane's own order kept, a failure fails the merge and cancels the
+  siblings, cancellation fans out to every lane, and the merge introduces no
+  backpressure of its own (each lane keeps its policies; the output's is the
+  caller's). `mapNotNullKap { Kap<B?> }` is the decline: the fused `mapKap` +
+  null drop, in upstream order, with a failing `Kap` still failing the stream.
+  Laws in `KapStreamAlgebraLawsTest.kt` (property-checked left folds;
+  union/order/empty/cancellation/sibling-failure; null drop/fusion) and
+  `LAWS.md` — the stream algebra. Born from the bot's render spine, which
+  re-wrapped raw Flow three times (`mapNotNull`, `merge`, `scan + drop(1)`)
+  because these stages did not exist.
+
+### Changed
+
+- Binary-compat baselines extended (additions only).
+
 ## [5.6.0] - 2026-11-29
 
 ### Added

@@ -257,6 +257,49 @@ Enforced by [`KapStreamPollUntilQuietTest.kt`](kap-stream/src/jvmTest/kotlin/kap
 (work-only emission, the filled window vs. a transient empty poll, exact virtual
 cadence, failure propagation, and the named-strategy drop behaviour).
 
+### The stream algebra: `scan`, `merge`, `mapNotNullKap`
+
+The stages that complete the stream set: fan-out already existed (`mapKap`,
+`flatMapKap`), fan-in and the running fold did not.
+
+**`scan(initial, backpressure, operation)` — the running fold.**
+
+1. **One state per input.** N inputs produce N states; `initial` seeds the
+   accumulator and is never an element of the stream.
+2. **The states are the left folds.** The i-th output is
+   `foldl operation initial (take i inputs)`, in upstream order.
+3. **Cold.** Every collection starts from `initial`; no accumulator is shared
+   between collections.
+
+**`merge(vararg streams)` / `a.merge(b)` — the readiness union.**
+
+1. **Union.** Every element of every lane is emitted exactly once: nothing is
+   lost, nothing is duplicated.
+2. **Per-lane order.** Each lane's elements keep their upstream order; the
+   interleaving of lanes is readiness, never a global order.
+3. **No lane waits for another.** A slow or suspended lane never blocks a
+   ready one (the runtime's fair merge).
+4. **Completion is collective.** The merged stream completes when every lane
+   completes; a failure in one lane fails the merge and cancels its siblings
+   (structured concurrency).
+5. **Cancellation fans out.** Cancelling the collection cancels every lane.
+6. **Backpressure is per lane.** The merge introduces none: each lane keeps
+   the policies of its own stages, and the merged output's policy is the
+   caller's (`withBackpressure` on the result).
+
+**`mapNotNullKap(backpressure, transform)` — the decline.**
+
+1. **Exactly the nulls drop.** One output per non-null result, in upstream
+   order; every other element is emitted.
+2. **The fusion law.** `mapNotNullKap(f)` is observationally identical to
+   `mapKap(f)` followed by a null filter.
+3. **Failures propagate.** A failing `Kap` fails the stream (the isolation
+   law); a `null` is a decline, never an error.
+
+Enforced by [`KapStreamAlgebraLawsTest.kt`](kap-stream/src/jvmTest/kotlin/kap/KapStreamAlgebraLawsTest.kt)
+(property-checked left folds; union, per-lane order, empty merge, cancellation
+and sibling failure; null drop, fusion and failure propagation — virtual time).
+
 ## KapProcess laws
 
 A `KapProcess` (kap-stream, unreleased) is the typed mailbox actor: a bounded
@@ -423,4 +466,4 @@ Arrow's `NonEmptyList` is used natively in `kap-arrow` — no custom reimplement
 
 All laws are verified in [`ApplicativeLawsTest.kt`](kap-core/src/jvmTest/kotlin/kap/ApplicativeLawsTest.kt) using Kotest property-based testing with random inputs.
 
-**1339 tests across 109 suites in 9 modules + benchmarks. All passing.** *(Numbers verified on every push by `scripts/verify-claims.nu`.)*
+**1350 tests across 110 suites in 9 modules + benchmarks. All passing.** *(Numbers verified on every push by `scripts/verify-claims.nu`.)*
