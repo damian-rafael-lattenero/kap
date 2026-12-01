@@ -1,0 +1,224 @@
+<!doctype html>
+<html class="no-js" lang="en">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1" charset="UTF-8">
+    <title>Behavior</title>
+<link href="../../../images/logo-icon.svg" rel="icon" type="image/svg"><script>var pathToRoot = "../../../";</script>
+    <script>document.documentElement.classList.replace("no-js", "js");</script>
+    <script>const storage = localStorage.getItem("dokka-dark-mode")
+      if (storage == null) {
+        const osDarkSchemePreferred = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+        if (osDarkSchemePreferred === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      } else {
+        const savedDarkMode = JSON.parse(storage)
+        if (savedDarkMode === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      }
+    </script>
+<script type="text/javascript" src="../../../scripts/sourceset_dependencies.js" async></script>
+<link href="../../../styles/style.css" rel="Stylesheet">
+<link href="../../../styles/main.css" rel="Stylesheet">
+<link href="../../../styles/prism.css" rel="Stylesheet">
+<link href="../../../styles/logo-styles.css" rel="Stylesheet">
+<link href="../../../ui-kit/ui-kit.min.css" rel="Stylesheet">
+<script type="text/javascript" src="../../../scripts/safe-local-storage_blocking.js"></script>
+<script type="text/javascript" src="../../../scripts/navigation-loader.js" async></script>
+<script type="text/javascript" src="../../../scripts/platform-content-handler.js" async></script>
+<script type="text/javascript" src="../../../scripts/main.js" defer></script>
+<script type="text/javascript" src="../../../scripts/prism.js" async></script>
+<script type="text/javascript" src="../../../ui-kit/ui-kit.min.js" defer></script></head>
+<body>
+<div class="root">
+    <header class="navigation theme-dark" id="navigation-wrapper" role="banner">
+<a class="library-name--link" href="../../../index.html" tabindex="1">
+                    KAP
+            </a>        <button class="navigation-controls--btn navigation-controls--btn_toc ui-kit_mobile-only" id="toc-toggle" type="button">Toggle table of contents
+        </button>
+        <div class="navigation-controls--break ui-kit_mobile-only"></div>
+        <div class="library-version" id="library-version">5.8.0
+        </div>
+        <div class="navigation-controls">
+        <ul class="filter-section filter-section_loading" id="filter-section" aria-label="Target filter">
+                <button class="platform-tag platform-selector common-like" data-active="" aria-pressed="true" data-filter=":kap-stream/commonMain">common</button>
+            <div class="dropdown filter-section--dropdown" data-role="dropdown" id="filter-section-dropdown">
+                <button class="button button_dropdown filter-section--dropdown-toggle" role="combobox" data-role="dropdown-toggle" aria-controls="platform-tags-listbox" aria-haspopup="listbox" aria-expanded="false" aria-label="Toggle source sets"></button>
+                <ul role="listbox" id="platform-tags-listbox" class="dropdown--list" data-role="dropdown-listbox" aria-label="Target filter">
+                    <div class="dropdown--header"><span>Target filter</span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close target filter">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                        <li role="option" class="dropdown--option platform-selector-option common-like" tabindex="0">
+                            <label class="checkbox">
+                                <input type="checkbox" class="checkbox--input" id=":kap-stream/commonMain" data-filter=":kap-stream/commonMain">
+                                <span class="checkbox--icon"></span>
+                                common
+                            </label>
+                        </li>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </ul>
+            <button class="navigation-controls--btn navigation-controls--btn_theme" id="theme-toggle-button" type="button">Switch theme
+            </button>
+            <div class="navigation-controls--btn navigation-controls--btn_search" id="searchBar" role="button">Search in
+                API
+            </div>
+        </div>
+    </header>
+    <div id="container">
+        <nav id="leftColumn" class="sidebar" data-item-type="SECTION" data-item-config="{&quot;defaultSize&quot;: 280, &quot;minSize&quot;: 200, &quot;maxSize&quot;: 400}">
+            <a class="toc--skip-link" href="#main">Skip to content</a>
+            <div class="dropdown theme-dark_mobile" data-role="dropdown" id="toc-dropdown">
+                <ul role="listbox" id="toc-listbox" class="dropdown--list dropdown--list_toc-list" data-role="dropdown-listbox" aria-label="Table of contents">
+                    <div class="dropdown--header">
+                            <span>
+                                    KAP
+                            </span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close table of contents">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                    <div class="sidebar--inner" id="sideMenu"></div>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </nav>
+        <div id="resizer" class="resizer" data-item-type="BAR"></div>
+        <div id="main" data-item-type="SECTION" role="main">
+<div class="main-content" data-page-type="classlike" id="content" pageids="kap-stream::kap/Behavior///PointingToDeclaration//-1339099042">
+  <div class="breadcrumbs"><a href="../../index.html">kap-stream</a><span class="delimiter">/</span><a href="../index.html">kap</a><span class="delimiter">/</span><span class="current">Behavior</span></div>
+  <div class="cover ">
+    <h1 class="cover"><span><span>Behavior</span></span></h1>
+    <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kap-stream/commonMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="index.html">Behavior</a><span class="token operator">&lt;</span><a href="index.html">A</a><span class="token operator">&gt;</span></div><p class="paragraph">A <strong>time-varying value</strong>: one current state, readable without suspension and observable as a <a href="../-kap-stream/index.html">KapStream</a> of states. This is the FRP <code class="lang-kotlin">Behavior</code> — the missing third of the fleet's state vocabulary:</p><ul><li><p class="paragraph"><a href="../../../kap-core/kap/-ref/index.html">Ref</a> / <code class="lang-kotlin">SyncCell</code> hold a value, but nobody can observe a change;</p></li><li><p class="paragraph"><a href="../-kap-stream/index.html">KapStream</a> carries events, but has no current value to read;</p></li><li><p class="paragraph"><code class="lang-kotlin">Behavior</code> is both: the value is always readable (<a href="current.html">current</a>) and every change is a stream (<a href="updates.html">updates</a>).</p></li></ul><p class="paragraph">It is the lawful home of the "state that folds events" pattern the bots hand-roll as <code class="lang-kotlin">MutableStateFlow</code> plus a mutex: the fold stays pure, the holder is a <code class="lang-kotlin">Behavior</code>, and the stream is the fold's materialized accumulator.</p><div class="sample-container"><pre><code class="block lang-kotlin" theme="idea">val card = Behavior.of(RenderState.empty)<br>card.update { state -&gt; reduce(state, event) }       // the fold's step, atomic<br>card.updates().mapKap { state -&gt; Kap { render(state) } }.drainTo(phone)</code></pre><span class="copy-tooltip"><div class="copy-popup-wrapper popup-to-left"><span class="copy-popup-icon"></span><span>Content copied to clipboard</span></div><span class="copy-icon"></span></span></div><p class="paragraph">Writes are non-suspending (a callback, a tap handler or a plain thread can write); reads are non-suspending; collectors are ordinary <a href="../-kap-stream/index.html">KapStream</a> collections in their own structured scope. Equal values are one state: an update that stores an equal value emits nothing.</p><h2 class="">Laws</h2><ol><li><p class="paragraph"><strong>Current-first.</strong> A fresh collection of <a href="updates.html">updates</a> emits <a href="current.html">current</a> as its     first element, then every subsequent state. The value exists without a     collector, and a new collector starts from the value of its subscription.</p></li><li><p class="paragraph"><strong>Atomic writes.</strong> <a href="set.html">set</a>, <a href="update.html">update</a> and <a href="get-and-update.html">getAndUpdate</a> are non-suspending     atomic steps: concurrent updates never lose a write; <a href="update.html">update</a> returns the     value it installed, <a href="get-and-update.html">getAndUpdate</a> the value it replaced (the <a href="../../../kap-core/kap/-ref/index.html">Ref</a> /     <code class="lang-kotlin">SyncCell</code> contract).</p></li><li><p class="paragraph"><strong>Distinct states.</strong> Equal values are one state: storing an equal value     emits nothing.</p></li><li><p class="paragraph"><strong>Conflation without losing the last.</strong> A slow collector may miss     intermediate states, but it always observes the latest one: the current     value is never lost, only superseded.</p></li><li><p class="paragraph"><strong>Cancellation is local.</strong> Cancelling a collector cancels that     collection only; the value keeps changing and other collectors keep     receiving.</p></li></ol><h2 class="">Contract on the transform</h2><p class="paragraph">Like <a href="../../../kap-core/kap/-ref/update.html">Ref.update</a>, the transform passed to <a href="update.html">update</a>/<a href="get-and-update.html">getAndUpdate</a> must be pure and fast: under contention it is retried against the newly observed value, so it must not depend on side effects or on running exactly once.</p><h4 class="tableheader">Type Parameters</h4><div class="table"><div class="table-row table-row_content" data-filterable-current=":kap-stream/commonMain" data-filterable-set=":kap-stream/commonMain"><div class="main-subrow keyValue "><div class=""><span class="inline-flex"><div><u><span><span>A</span></span></u></div></span></div><div><div class="title"><p class="paragraph">the type of the state; immutable values are the honest choice.</p></div></div></div></div></div></div></div>
+  </div>
+  <div class="tabbedcontent">
+    <div class="tabs-section" tabs-section="tabs-section"><button class="section-tab" data-active="" data-togglable="CONSTRUCTOR,TYPE,PROPERTY,FUNCTION">Members</button></div>
+    <div class="tabs-section-body">
+      <div data-togglable="TYPE">
+        <h2 class="tableheader">Types</h2>
+        <div class="table"><a data-name="-1599273716%2FClasslikes%2F-1339099042" anchor-label="Companion" id="-1599273716%2FClasslikes%2F-1339099042" data-filterable-set=":kap-stream/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":kap-stream/commonMain" data-filterable-set=":kap-stream/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-companion/index.html"><span><span>Companion</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1599273716%2FClasslikes%2F-1339099042"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kap-stream/commonMain"><div class="symbol monospace"><span class="token keyword">object </span><a href="-companion/index.html">Companion</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div data-togglable="PROPERTY">
+        <h2 class="tableheader">Properties</h2>
+        <div class="table"><a data-name="-1125137812%2FProperties%2F-1339099042" anchor-label="current" id="-1125137812%2FProperties%2F-1339099042" data-filterable-set=":kap-stream/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":kap-stream/commonMain" data-filterable-set=":kap-stream/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="current.html"><span><span>current</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1125137812%2FProperties%2F-1339099042"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kap-stream/commonMain"><div class="symbol monospace"><span class="token keyword">val </span><a href="current.html">current</a><span class="token operator">: </span><a href="index.html">A</a></div><div class="brief "><p class="paragraph">The value at this instant. Never suspends, never blocks a writer.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div data-togglable="FUNCTION">
+        <h2 class="tableheader">Functions</h2>
+        <div class="table"><a data-name="451128551%2FFunctions%2F-1339099042" anchor-label="getAndUpdate" id="451128551%2FFunctions%2F-1339099042" data-filterable-set=":kap-stream/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":kap-stream/commonMain" data-filterable-set=":kap-stream/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="get-and-update.html"><span>get</span><wbr><span>And</span><wbr><span><span>Update</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="451128551%2FFunctions%2F-1339099042"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kap-stream/commonMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="get-and-update.html"><span class="token function">getAndUpdate</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">transform<span class="token operator">: </span><span class="token punctuation">(</span><a href="index.html">A</a><span class="token punctuation">)</span><span class="token operator"> -&gt; </span><a href="index.html">A</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="index.html">A</a></div><div class="brief "><p class="paragraph">Atomically transforms the value with <a href="get-and-update.html">transform</a> and returns the <strong>previous</strong> value — the read-then-write pair in one step.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="2074180091%2FFunctions%2F-1339099042" anchor-label="set" id="2074180091%2FFunctions%2F-1339099042" data-filterable-set=":kap-stream/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":kap-stream/commonMain" data-filterable-set=":kap-stream/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="set.html"><span><span>set</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="2074180091%2FFunctions%2F-1339099042"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kap-stream/commonMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="set.html"><span class="token function">set</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">value<span class="token operator">: </span><a href="index.html">A</a></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">Replaces the value. An equal value is the same state and emits nothing.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-128445914%2FFunctions%2F-1339099042" anchor-label="update" id="-128445914%2FFunctions%2F-1339099042" data-filterable-set=":kap-stream/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":kap-stream/commonMain" data-filterable-set=":kap-stream/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="update.html"><span><span>update</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-128445914%2FFunctions%2F-1339099042"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kap-stream/commonMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="update.html"><span class="token function">update</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">transform<span class="token operator">: </span><span class="token punctuation">(</span><a href="index.html">A</a><span class="token punctuation">)</span><span class="token operator"> -&gt; </span><a href="index.html">A</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="index.html">A</a></div><div class="brief "><p class="paragraph">Atomically transforms the value with <a href="update.html">transform</a> and returns the <strong>new</strong> value. The transform is retried when a concurrent writer wins the race (the <a href="../../../kap-core/kap/-ref/update.html">Ref.update</a> contract).</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="915754043%2FFunctions%2F-1339099042" anchor-label="updates" id="915754043%2FFunctions%2F-1339099042" data-filterable-set=":kap-stream/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":kap-stream/commonMain" data-filterable-set=":kap-stream/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="updates.html"><span><span>updates</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="915754043%2FFunctions%2F-1339099042"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kap-stream/commonMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="updates.html"><span class="token function">updates</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span><a href="../-kap-stream/index.html">KapStream</a><span class="token operator">&lt;</span><a href="index.html">A</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">The value over time: a cold stream over the hot state. A fresh collection emits <a href="current.html">current</a> first and then every subsequent distinct state, conflated (a slow collector sees the latest, never a stale one).</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    <div class="footer">
+        <div class="footer--container">
+            <a href="#content" id="go-to-top-link" class="footer--button footer--button_go-to-top"></a>
+            <div class="footer--content">
+                <div>
+                    <span>Generated by </span>
+                    <a class="footer--link footer--link_external" href="https://github.com/Kotlin/dokka">
+                        Dokka
+                    </a>
+                    <div>© 2026 Copyright</div>
+                </div>
+            </div>
+        </div>
+    </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>
