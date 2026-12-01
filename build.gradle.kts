@@ -15,7 +15,7 @@ plugins {
 }
 
 group = "io.github.damian-rafael-lattenero"
-version = "5.8.0"
+version = "5.9.0"
 
 subprojects {
     group = rootProject.group

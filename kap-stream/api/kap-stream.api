@@ -72,6 +72,7 @@ public final class kap/Behavior {
 	public synthetic fun <init> (Lkotlinx/coroutines/flow/MutableStateFlow;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getAndUpdate (Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;
 	public final fun getCurrent ()Ljava/lang/Object;
+	public final fun modify (Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;
 	public final fun set (Ljava/lang/Object;)V
 	public final fun update (Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;
 	public final fun updates ()Lkap/KapStream;

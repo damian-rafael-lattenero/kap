@@ -310,9 +310,11 @@ a value but cannot be observed; `KapStream` carries events but has no current).
 1. **Current-first.** A fresh collection of `updates()` emits `current` first,
    then every subsequent state; the value exists without a collector and a new
    collector starts from the value of its subscription.
-2. **Atomic writes.** `set`/`update`/`getAndUpdate` are non-suspending atomic
-   steps: concurrent updates never lose a write; `update` returns the installed
-   value, `getAndUpdate` the replaced one (the Ref/SyncCell contract).
+2. **Atomic writes.** `set`/`update`/`getAndUpdate`/`modify` are non-suspending
+   atomic steps: concurrent updates never lose a write; `update` returns the
+   installed value, `getAndUpdate` the replaced one, `modify` the result its
+   winning transform produced (the Ref/SyncCell contract; a result computed
+   against a losing observation is discarded with it).
 3. **Distinct states.** Equal values are one state: storing an equal value
    emits nothing.
 4. **Conflation without losing the last.** A slow collector may miss
@@ -491,4 +493,4 @@ Arrow's `NonEmptyList` is used natively in `kap-arrow` — no custom reimplement
 
 All laws are verified in [`ApplicativeLawsTest.kt`](kap-core/src/jvmTest/kotlin/kap/ApplicativeLawsTest.kt) using Kotest property-based testing with random inputs.
 
-**1358 tests across 111 suites in 9 modules + benchmarks. All passing.** *(Numbers verified on every push by `scripts/verify-claims.nu`.)*
+**1361 tests across 111 suites in 9 modules + benchmarks. All passing.** *(Numbers verified on every push by `scripts/verify-claims.nu`.)*

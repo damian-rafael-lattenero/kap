@@ -4,6 +4,20 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.9.0] - 2026-12-01
+
+### Added
+
+- **`Behavior.modify` — the read-modify-write with a result** (kap-stream).
+  The one `Ref`/`SyncCell` operation `Behavior` lacked: the transform receives
+  the value it observed and answers the next value plus the caller's result; a
+  concurrent writer forces a retry, so a result computed against a losing
+  observation is discarded with it. It is what atomic cross-map decisions need
+  (a registry whose answer names the entries it evicted), and it lets those
+  holders move off `synchronized` monitors without losing atomicity. Laws in
+  `BehaviorLawsTest.kt` (result semantics, observed-values-exactly-once,
+  concurrent no-loss) and `LAWS.md` — `Behavior` laws.
+
 ## [5.8.0] - 2026-12-01
 
 ### Added

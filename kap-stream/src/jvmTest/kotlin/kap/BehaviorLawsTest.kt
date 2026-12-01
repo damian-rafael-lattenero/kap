@@ -87,6 +87,43 @@ class BehaviorLawsTest {
         assertEquals(3, behavior.current)
     }
 
+    @Test
+    fun `modify stores the next value and returns the result its transform produced`() = runTest {
+        val behavior = Behavior.of(1)
+
+        val result = behavior.modify { current -> (current + 1) to "was $current" }
+
+        assertEquals("was 1", result)
+        assertEquals(2, behavior.current)
+    }
+
+    @Test
+    fun `modify results are the values it observed, exactly once`() = runTest {
+        val behavior = Behavior.of(0)
+        val seen = mutableListOf<Int>()
+
+        repeat(20) { seen += behavior.modify { current -> (current + 1) to current } }
+
+        assertEquals((0 until 20).toList(), seen)
+        assertEquals(20, behavior.current)
+    }
+
+    @Test
+    fun `concurrent modify never loses an update`() = runTest {
+        checkAll(Arb.int(1..8), Arb.int(1..16)) { writers, updatesPerWriter ->
+            val behavior = Behavior.of(0)
+            coroutineScope {
+                repeat(writers) {
+                    launch(Dispatchers.Default) {
+                        repeat(updatesPerWriter) { behavior.modify { count -> (count + 1) to Unit } }
+                    }
+                }
+            }
+
+            assertEquals(writers * updatesPerWriter, behavior.current)
+        }
+    }
+
     // ── 3-4. distinct states and conflation ─────────────────────────────
 
     @Test

@@ -116,6 +116,7 @@ card.updates()                                  // current first, then every sta
 | `set(value)` | replace; an equal value is the same state |
 | `update { }` | atomic read-modify-write, returns the installed value |
 | `getAndUpdate { }` | atomic read-modify-write, returns the replaced value |
+| `modify { }` | atomic read-modify-write, returns the transform's result (Ref/SyncCell `modify`) |
 | `updates()` | cold stream over the hot value: current first, then distinct states, conflated |
 
 Equal values conflate (one state); a slow collector may skip intermediate states but never the latest. Writers never suspend; collectors live in their own structured scope. Laws in `LAWS.md` — `Behavior` laws.

@@ -35,9 +35,10 @@ import kotlinx.coroutines.flow.updateAndGet
  * 1. **Current-first.** A fresh collection of [updates] emits [current] as its
  *    first element, then every subsequent state. The value exists without a
  *    collector, and a new collector starts from the value of its subscription.
- * 2. **Atomic writes.** [set], [update] and [getAndUpdate] are non-suspending
- *    atomic steps: concurrent updates never lose a write; [update] returns the
- *    value it installed, [getAndUpdate] the value it replaced (the [Ref] /
+ * 2. **Atomic writes.** [set], [update], [getAndUpdate] and [modify] are
+ *    non-suspending atomic steps: concurrent updates never lose a write;
+ *    [update] returns the value it installed, [getAndUpdate] the value it
+ *    replaced, [modify] the result its winning transform produced (the [Ref] /
  *    `SyncCell` contract).
  * 3. **Distinct states.** Equal values are one state: storing an equal value
  *    emits nothing.
@@ -80,6 +81,23 @@ class Behavior<A> private constructor(
      * **previous** value — the read-then-write pair in one step.
      */
     fun getAndUpdate(transform: (A) -> A): A = state.getAndUpdate(transform)
+
+    /**
+     * Atomically transforms the value with [transform] and returns the
+     * **second component** of its pair — the read-modify-write-with-a-result
+     * of [Ref.modify] / `SyncCell.modify` on the observable value. The
+     * transform receives the value it observed and answers the next value plus
+     * the caller's result; a concurrent writer forces a retry, so it must be
+     * pure and fast (the [update] contention contract). A result computed
+     * against a losing observation is discarded with it.
+     */
+    fun <B> modify(transform: (A) -> Pair<A, B>): B {
+        while (true) {
+            val current = state.value
+            val (next, result) = transform(current)
+            if (state.compareAndSet(current, next)) return result
+        }
+    }
 
     /**
      * The value over time: a cold stream over the hot state. A fresh
