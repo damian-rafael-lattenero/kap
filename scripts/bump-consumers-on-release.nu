@@ -32,23 +32,34 @@ def log [phase: string, msg: string]: nothing -> nothing {
 }
 
 # Block until the gh watch inside the job resolves; the budget is the failure
-# signal. Returns true when the watched run succeeded, false when it failed.
-# The watcher's exit code is NOT the verdict: a transient gh/network failure
-# once reported a green run as failed and blocked the 5.8.0 bump. On a failed
-# watch, the run's OWN conclusion decides.
+# signal. The watcher's exit code is NOT the verdict: transient gh/API failures
+# reported a green run as failed twice (5.8.0 and 5.9.0). On a failed watch,
+# RE-ATTACH — the watch itself is the event-bound wait — up to three times; a
+# still-running or unknown run is never a failure, and only the run's OWN
+# terminal conclusion decides. An unconfirmable run errors honestly instead
+# of claiming the CI failed.
 def watch-run [run_id: int, what: string]: nothing -> bool {
-    let id: int = job spawn --description $what {
-        let result: record = (gh run watch $run_id --exit-status | complete)
-        {ok: ($result.exit_code == 0)} | job send 0
+    for attempt in 1..3 {
+        let id: int = job spawn --description $"($what) #($attempt)" {
+            let result: record = (gh run watch $run_id --exit-status | complete)
+            {ok: ($result.exit_code == 0)} | job send 0
+        }
+        let msg: any = try { job recv --timeout $GH_BUDGET } catch {
+            job kill $id
+            error make {msg: $"($what): no verdict within ($GH_BUDGET) — treating as a failure"}
+        }
+        if ($msg.ok | into bool) { return true }
+        let verdict: any = (try {
+            gh run view $run_id --json conclusion,status | ansi strip | from json
+        } catch { null })
+        if $verdict != null {
+            if $verdict.conclusion == 'success' { return true }
+            if $verdict.status == 'in_progress' { continue }
+            return false
+        }
     }
-    let msg: any = try { job recv --timeout $GH_BUDGET } catch {
-        job kill $id
-        error make {msg: $"($what): no verdict within ($GH_BUDGET) — treating as a failure"}
-    }
-    let ok: bool = ($msg.ok | into bool)
-    if $ok { return true }
-    let verdict: record = (gh run view $run_id --json conclusion | ansi strip | from json)
-    ($verdict.conclusion == 'success')
+    error make {msg: $"($what): could not confirm run ($run_id) after 3 watches — check it manually"}
+    false # unreachable; the declared output type needs a bool tail
 }
 
 # Latest CI run on master: returns {id, conclusion} (conclusion null while running).
