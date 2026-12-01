@@ -300,6 +300,31 @@ Enforced by [`KapStreamAlgebraLawsTest.kt`](kap-stream/src/jvmTest/kotlin/kap/Ka
 (property-checked left folds; union, per-lane order, empty merge, cancellation
 and sibling failure; null drop, fusion and failure propagation — virtual time).
 
+### `Behavior` laws (the time-varying value)
+
+A `Behavior` (kap-stream, `Behavior.of(initial)`) is one current state that is
+readable without suspension and observable as a `KapStream` of states — the
+FRP Behavior, the missing third of the state vocabulary (`Ref`/`SyncCell` hold
+a value but cannot be observed; `KapStream` carries events but has no current).
+
+1. **Current-first.** A fresh collection of `updates()` emits `current` first,
+   then every subsequent state; the value exists without a collector and a new
+   collector starts from the value of its subscription.
+2. **Atomic writes.** `set`/`update`/`getAndUpdate` are non-suspending atomic
+   steps: concurrent updates never lose a write; `update` returns the installed
+   value, `getAndUpdate` the replaced one (the Ref/SyncCell contract).
+3. **Distinct states.** Equal values are one state: storing an equal value
+   emits nothing.
+4. **Conflation without losing the last.** A slow collector may miss
+   intermediate states but always observes the latest; the current value is
+   never lost, only superseded.
+5. **Cancellation is local.** Cancelling a collector cancels that collection
+   only; the value keeps changing and other collectors keep receiving.
+
+Enforced by [`BehaviorLawsTest.kt`](kap-stream/src/jvmTest/kotlin/kap/BehaviorLawsTest.kt)
+(current-first, order, concurrent atomicity on real threads, distinctness,
+conflation under virtual time, local cancellation).
+
 ## KapProcess laws
 
 A `KapProcess` (kap-stream, unreleased) is the typed mailbox actor: a bounded
@@ -466,4 +491,4 @@ Arrow's `NonEmptyList` is used natively in `kap-arrow` — no custom reimplement
 
 All laws are verified in [`ApplicativeLawsTest.kt`](kap-core/src/jvmTest/kotlin/kap/ApplicativeLawsTest.kt) using Kotest property-based testing with random inputs.
 
-**1350 tests across 110 suites in 9 modules + benchmarks. All passing.** *(Numbers verified on every push by `scripts/verify-claims.nu`.)*
+**1358 tests across 111 suites in 9 modules + benchmarks. All passing.** *(Numbers verified on every push by `scripts/verify-claims.nu`.)*

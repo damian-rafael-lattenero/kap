@@ -4,6 +4,22 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.8.0] - 2026-12-01
+
+### Added
+
+- **`Behavior` — the time-varying value** (kap-stream). The FRP Behavior is one
+  current state, readable without suspension (`current`), writable without
+  suspension (`set`, atomic `update`/`getAndUpdate` with the `Ref`/`SyncCell`
+  contract), and observable as a `KapStream` of states (`updates()`: current
+  first, then every distinct state, conflated). It is the lawful home of the
+  "state that folds events" pattern the bots hand-roll as `MutableStateFlow`
+  plus a mutex: the fold stays pure, the holder is a `Behavior`, and the stream
+  is the fold's materialized accumulator. Laws in `BehaviorLawsTest.kt`
+  (current-first, order, concurrent atomicity on real threads, distinct states,
+  conflation without losing the last, local cancellation) and `LAWS.md` —
+  `Behavior` laws.
+
 ## [5.7.0] - 2026-11-30
 
 ### Added

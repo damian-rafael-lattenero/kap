@@ -571,7 +571,7 @@ suspend fun placeOrder(input: OrderInput): Either<Nel<OrderError>, OrderResult> 
 | **kap-core** | `.with`, `.then`, `.andThen`, `race`, `traverse`, `memoize`, `settled` | Always |
 | **kap-ksp** | `@KapTypeSafe`, `@KapBridge` — compile-time named builders with IDE autocomplete | When you want swap-proof, guided orchestration |
 | **kap-resilience** | `retry`, `Schedule`, `CircuitBreaker`, `Resource`, `bracket`, `raceQuorum`, `timeoutRace`, `process`, `Supervisor`, `Signal` | When you call external services, run supervised loops, or need a hot wake-up signal |
-| **kap-stream** | `KapStream`, named backpressure (`buffer`/`conflate`/`dropOldest`/`dropLatest`/`latest`), `mapKap`/`filterKap`/`flatMapKap`/`mapNotNullKap`, `scan`, `merge`, `KapProcess` (supervised typed mailbox) | When you need backpressured pipelines whose stages are Kaps, or a supervised typed mailbox |
+| **kap-stream** | `KapStream`, named backpressure (`buffer`/`conflate`/`dropOldest`/`dropLatest`/`latest`), `mapKap`/`filterKap`/`flatMapKap`/`mapNotNullKap`, `scan`, `merge`, `Behavior` (the time-varying value), `KapProcess` (supervised typed mailbox) | When you need backpressured pipelines whose stages are Kaps, a readable state that streams its changes, or a supervised typed mailbox |
 | **kap-arrow** | `.withV`, `kapV`, error accumulation with `Either<NonEmptyList<E>, A>` | When you need parallel validation |
 | **kap-ktor** | `respondAsync`, `KapTracer`, circuit breaker plugin | When you use Ktor |
 | **kap-micrometer** | `Meter` over a Micrometer `MeterRegistry` — counters, timers, scrape-time gauges | When you export metrics to Prometheus/OTLP |

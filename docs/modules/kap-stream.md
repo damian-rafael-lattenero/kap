@@ -8,8 +8,8 @@ implementation("io.github.damian-rafael-lattenero:kap-stream:5.7.0")
 
 **Depends on:** `kap-core`, `kap-resilience` (for `Schedule`).
 **Platforms:** JVM, JS (IR), WASM (JS), Linux X64, macOS (x64/ARM64), iOS (x64/ARM64/Simulator).
-**Tests:** 63 tests across 6 test classes, all virtual time (no sleeps).
-**Laws:** strategy drops, ordering and cancellation are property-tested in `KapStreamLawsTest`; the stream algebra in `KapStreamAlgebraLawsTest`; the mailbox laws in `KapProcessLawsTest`.
+**Tests:** 71 tests across 7 test classes, all virtual time (no sleeps).
+**Laws:** strategy drops, ordering and cancellation are property-tested in `KapStreamLawsTest`; the stream algebra in `KapStreamAlgebraLawsTest`; the time-varying value in `BehaviorLawsTest`; the mailbox laws in `KapProcessLawsTest`.
 
 ---
 
@@ -97,6 +97,28 @@ val classified = KapStream.from(frames)
 | `merge(a, b, …)` / `a.merge(b)` | per lane | readiness union: every element exactly once, each lane's order kept |
 
 `merge` introduces no backpressure of its own: each lane keeps the policies of its stages, and the merged output's policy is the caller's (`withBackpressure` on the result). A failure in one lane fails the merge and cancels its siblings; cancelling the collection cancels every lane. Laws in `LAWS.md` — the stream algebra.
+
+## Behavior — the time-varying value
+
+`Behavior` is the FRP state value: one current state, readable without suspension, plus its changes as a `KapStream`. It is the lawful home of the "state that folds events" pattern the bots hand-roll as `StateFlow` plus a mutex.
+
+```kotlin
+val card = Behavior.of(RenderState.empty)
+card.update { state -> reduce(state, event) }   // atomic, non-suspending
+card.updates()                                  // current first, then every state
+    .mapKap { state -> Kap { render(state) } }
+    .drainTo(phone)
+```
+
+| Operation | Semantics |
+|---|---|
+| `current` | the value now; never suspends |
+| `set(value)` | replace; an equal value is the same state |
+| `update { }` | atomic read-modify-write, returns the installed value |
+| `getAndUpdate { }` | atomic read-modify-write, returns the replaced value |
+| `updates()` | cold stream over the hot value: current first, then distinct states, conflated |
+
+Equal values conflate (one state); a slow collector may skip intermediate states but never the latest. Writers never suspend; collectors live in their own structured scope. Laws in `LAWS.md` — `Behavior` laws.
 
 ## Backpressure strategies
 
