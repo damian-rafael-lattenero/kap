@@ -33,6 +33,9 @@ def log [phase: string, msg: string]: nothing -> nothing {
 
 # Block until the gh watch inside the job resolves; the budget is the failure
 # signal. Returns true when the watched run succeeded, false when it failed.
+# The watcher's exit code is NOT the verdict: a transient gh/network failure
+# once reported a green run as failed and blocked the 5.8.0 bump. On a failed
+# watch, the run's OWN conclusion decides.
 def watch-run [run_id: int, what: string]: nothing -> bool {
     let id: int = job spawn --description $what {
         let result: record = (gh run watch $run_id --exit-status | complete)
@@ -42,7 +45,10 @@ def watch-run [run_id: int, what: string]: nothing -> bool {
         job kill $id
         error make {msg: $"($what): no verdict within ($GH_BUDGET) — treating as a failure"}
     }
-    $msg.ok
+    let ok: bool = ($msg.ok | into bool)
+    if $ok { return true }
+    let verdict: record = (gh run view $run_id --json conclusion | ansi strip | from json)
+    ($verdict.conclusion == 'success')
 }
 
 # Latest CI run on master: returns {id, conclusion} (conclusion null while running).
