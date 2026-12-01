@@ -38,7 +38,7 @@
             </a>        <button class="navigation-controls--btn navigation-controls--btn_toc ui-kit_mobile-only" id="toc-toggle" type="button">Toggle table of contents
         </button>
         <div class="navigation-controls--break ui-kit_mobile-only"></div>
-        <div class="library-version" id="library-version">5.6.0
+        <div class="library-version" id="library-version">5.7.0
         </div>
         <div class="navigation-controls">
         <ul class="filter-section filter-section_loading" id="filter-section" aria-label="Target filter">
@@ -295,6 +295,51 @@
               <div>
                 <div class="title">
                   <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kap-stream/commonMain"><div class="symbol monospace"><span class="token keyword">fun </span><span class="token operator">&lt;</span><a href="map-kap-ordered.html">B</a><span class="token operator">&gt; </span><a href="map-kap-ordered.html"><span class="token function">mapKapOrdered</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">concurrency<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a><span class="token operator"> = </span><span class="token constant">1</span><span class="token punctuation">, </span></span><span class="parameter ">backpressure<span class="token operator">: </span><a href="../-backpressure/index.html">Backpressure</a><span class="token operator"> = </span>Backpressure.Suspend<span class="token punctuation">, </span></span><span class="parameter ">transform<span class="token operator">: </span><span class="token punctuation">(</span><a href="index.html">A</a><span class="token punctuation">)</span><span class="token operator"> -&gt; </span><a href="../../../kap-core/kap/-kap/index.html">Kap</a><span class="token operator">&lt;</span><a href="map-kap-ordered.html">B</a><span class="token operator">&gt;</span></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="index.html">KapStream</a><span class="token operator">&lt;</span><a href="map-kap-ordered.html">B</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Like <a href="map-kap.html">mapKap</a> but <strong>preserves the upstream order</strong> even with <code class="lang-kotlin">concurrency &gt; 1</code>: completed results are held until every earlier element has been emitted. Bounded by <a href="map-kap-ordered.html">concurrency</a> in flight; memory is the price of order.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-215257420%2FFunctions%2F-1339099042" anchor-label="mapNotNullKap" id="-215257420%2FFunctions%2F-1339099042" data-filterable-set=":kap-stream/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":kap-stream/commonMain" data-filterable-set=":kap-stream/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="map-not-null-kap.html"><span>map</span><wbr><span>Not</span><wbr><span>Null</span><wbr><span><span>Kap</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-215257420%2FFunctions%2F-1339099042"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kap-stream/commonMain"><div class="symbol monospace"><span class="token keyword">fun </span><span class="token operator">&lt;</span><a href="map-not-null-kap.html">B</a><span class="token operator"> : </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-any/index.html">Any</a><span class="token operator">&gt; </span><a href="map-not-null-kap.html"><span class="token function">mapNotNullKap</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">backpressure<span class="token operator">: </span><a href="../-backpressure/index.html">Backpressure</a><span class="token operator"> = </span>Backpressure.Suspend<span class="token punctuation">, </span></span><span class="parameter ">transform<span class="token operator">: </span><span class="token punctuation">(</span><a href="index.html">A</a><span class="token punctuation">)</span><span class="token operator"> -&gt; </span><a href="../../../kap-core/kap/-kap/index.html">Kap</a><span class="token operator">&lt;</span><a href="map-not-null-kap.html">B</a><span class="token operator">?</span><span class="token operator">&gt;</span></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="index.html">KapStream</a><span class="token operator">&lt;</span><a href="map-not-null-kap.html">B</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Maps every element through a <a href="../../../kap-core/kap/-kap/index.html">Kap</a> that may <strong>decline</strong> it: a <code class="lang-kotlin">null</code> result drops the element, every other result is emitted in upstream order. It is the fused <code class="lang-kotlin">mapKap(transform)</code> + null filter — one sequential stage, one isolation scope per stage, no intermediate list.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1032253887%2FFunctions%2F-1339099042" anchor-label="merge" id="-1032253887%2FFunctions%2F-1339099042" data-filterable-set=":kap-stream/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":kap-stream/commonMain" data-filterable-set=":kap-stream/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="merge.html"><span><span>merge</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1032253887%2FFunctions%2F-1339099042"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kap-stream/commonMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="merge.html"><span class="token function">merge</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">other<span class="token operator">: </span><a href="index.html">KapStream</a><span class="token operator">&lt;</span><a href="index.html">A</a><span class="token operator">&gt;</span></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="index.html">KapStream</a><span class="token operator">&lt;</span><a href="index.html">A</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Merges this stream with <a href="merge.html">other</a> by readiness: the union emits every element of both streams exactly once, each lane keeps its own order, and a slow lane never blocks a ready one. The stream completes when both lanes complete; a failure in either lane fails the merge and cancels its sibling (structured concurrency). Cancelling the collection cancels both lanes.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="208504579%2FFunctions%2F-1339099042" anchor-label="scan" id="208504579%2FFunctions%2F-1339099042" data-filterable-set=":kap-stream/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":kap-stream/commonMain" data-filterable-set=":kap-stream/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="scan.html"><span><span>scan</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="208504579%2FFunctions%2F-1339099042"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kap-stream/commonMain"><div class="symbol monospace"><span class="token keyword">fun </span><span class="token operator">&lt;</span><a href="scan.html">B</a><span class="token operator">&gt; </span><a href="scan.html"><span class="token function">scan</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">initial<span class="token operator">: </span><a href="scan.html">B</a><span class="token punctuation">, </span></span><span class="parameter ">backpressure<span class="token operator">: </span><a href="../-backpressure/index.html">Backpressure</a><span class="token operator"> = </span>Backpressure.Suspend<span class="token punctuation">, </span></span><span class="parameter ">operation<span class="token operator">: </span><span class="token punctuation">(</span><a href="scan.html">B</a><span class="token punctuation">, </span><a href="index.html">A</a><span class="token punctuation">)</span><span class="token operator"> -&gt; </span><a href="scan.html">B</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="index.html">KapStream</a><span class="token operator">&lt;</span><a href="scan.html">B</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">The running fold: every element updates the accumulator and the new accumulator is emitted. <strong>N inputs produce N states</strong> — <a href="scan.html">initial</a> seeds the fold and is never an element of the stream, so the first output is the state after the first input, never the seed (the "one state per event" contract a render fold relies on).</p></div></div></div>
                 </div>
               </div>
             </div>
