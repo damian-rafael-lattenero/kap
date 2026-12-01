@@ -72,6 +72,29 @@ def latest-publish-run [tag: string]: nothing -> record {
     {id: ($rows | first | get databaseId), conclusion: ($rows | first | get conclusion)}
 }
 
+# Waits for repo1 to SERVE the release's POMs before the consumers bump.
+# curl's own retry IS the wait — one HEAD per attempt, the delay between
+# them, the exit code the verdict; no sleep loop, no spin. The bump goes out
+# only after this gate: a bump before the sync turns every consumer's CI red
+# on 404/429 (measured on 5.7.0 and 5.8.0).
+def wait-central [version: string]: nothing -> bool {
+    let modules: list<string> = ["kap-core", "kap-stream"]
+    let attempts: int = 90      # 90 × 20 s = 30 min of sync lag
+    let delaySecs: int = 20
+    let results: list<record> = ($modules | par-each {|module|
+        let url: string = $"https://repo1.maven.org/maven2/io/github/damian-rafael-lattenero/($module)/($version)/($module)-($version).pom"
+        let res: record = (curl -sf -o /dev/null --retry $attempts --retry-delay $delaySecs --retry-all-errors --max-time 30 -I $url | complete)
+        {module: $module, ok: ($res.exit_code == 0)}
+    })
+    let missing: list<string> = ($results | where {|r| not $r.ok } | get module)
+    if ($missing | is-empty) {
+        true
+    } else {
+        log 'central' $"still not served by repo1: ($missing | str join ', ')"
+        false
+    }
+}
+
 def bump-repo [repo: string, from_v: string, to_v: string]: nothing -> string {
     let dir: string = $"($REPO_ROOT)/($repo)"
     let cat: string = $"($dir)/gradle/libs.versions.toml"
@@ -164,15 +187,15 @@ def main [
         log 'publish' $"run ($pub.id) green — ($to) is uploading to Central"
     }
 
-    # ── Phase 4: Central metadata — a report, not a gate. The publish
-    #    step already validated the upload; repo1 sync can lag behind it.
-    let meta: record = (curl -s $"https://repo1.maven.org/maven2/io/github/damian-rafael-lattenero/kap-core/maven-metadata.xml" | complete)
-    let visible = ($meta.exit_code == 0 and ($meta.stdout | str contains $to))
-    if $visible {
-        log 'central' $"metadata already shows ($to)"
-    } else {
-        log 'central' $"metadata not showing ($to) yet — sync lag; the publish step validated the upload"
+    # ── Phase 4: Central availability — a GATE. The publish step validates
+    #    the upload, but repo1's sync lags; the consumers bump only once the
+    #    POMs are SERVED. A bump before the sync turns every consumer's CI red
+    #    on 404/429 (measured on 5.7.0 and 5.8.0); a failed gate leaves the
+    #    catalogs on ($from) and rerunning this script later is safe.
+    if not (wait-central $to) {
+        error make {msg: $"($to) is not served by repo1 within the budget — consumers stay on ($from); rerun this script later"}
     }
+    log 'central' $"($to) is served by repo1"
 
     # ── Phase 5: the consumers ───────────────────────────────────────────
     let results: list<string> = ($repo_list | each {|repo| bump-repo $repo $from $to })
