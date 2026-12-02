@@ -59,6 +59,8 @@ nav:
   - Design docs:
     - The Denotational Map: denotational-map.md
     - Error semantics (norm): design/error-semantics.md
+  - Production:
+    - Built with KAP: production/agent-brain.md
   - Cookbook: playground.md
   - Blog: blog/index.md
   - Migration:

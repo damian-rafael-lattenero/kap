@@ -387,6 +387,16 @@ val profile = kap(::DeveloperProfile)
 
 ---
 
+## Built with KAP
+
+[agent-brain](docs/production/agent-brain.md) is the reference production
+consumer: a Kotlin retrieval, memory and eval service built on KAP's Resource
+graphs, supervised Processes, Schedule policies, KapStream backpressure and
+typed error channels. Its case study includes the measured failures and the
+negative retrieval experiments, not only the green path.
+
+---
+
 ## The full picture
 
 A real order placement. Read it top to bottom — each comment tells you what that line does and why:
