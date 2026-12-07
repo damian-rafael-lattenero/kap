@@ -1,9 +1,10 @@
 # bump-consumers-on-release.nu — the kap release tail. Unit: the run
 # classifier and the two gh-JSON row parsers (the script's only pure logic).
-# E2E: BLOCKED — the script creates a GitHub release, waits on repo1 and
-# pushes commits into three real repos; it has no dry-run, and its PATH
-# prepend (`/opt/homebrew/bin` at index 0) defeats a stub. No safe invocation
-# exists, so none was invented.
+# E2E: the structural proof lives beside this file
+# (bump-consumers-on-release-structural.nu) — executing the script would
+# create a release, wait on repo1 and push into three real repos; it has no
+# dry-run, and its PATH prepend (`/opt/homebrew/bin` at index 0) defeats a
+# stub. No safe invocation exists, so none was invented.
 # kind: unit
 use std/assert
 use ../bump-consumers-on-release.nu [classify-run parse-run-row parse-publish-row]
