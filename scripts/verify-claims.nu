@@ -7,7 +7,17 @@
 # Migrated from verify-claims.sh on 2026-11-02. Counts are pure pipelines;
 # the expectation helpers return bool so the caller threads `failed`.
 
-const LIB_MODULES: list<string> = [
+export type ModuleName = string
+export type ModuleNames = list<ModuleName>
+export type FilePath = string
+export type FilePaths = list<FilePath>
+export type Needle = string
+export type Desc = string
+export type Count = int
+export type Flag = bool
+export type RepoPath = string
+
+export const LIB_MODULES: ModuleNames = [
     "kap-core"
     "kap-arrow"
     "kap-resilience"
@@ -20,14 +30,21 @@ const LIB_MODULES: list<string> = [
     "benchmarks"
 ]
 
-def count-lines-with [files: list<string>, needle: string]: nothing -> int {
+# How many lines in [files] carry [needle]; 0 over an empty family (the
+# sum's empty element, so the caller never special-cases a missing glob).
+export def count-lines-with [files: FilePaths, needle: Needle]: nothing -> Count {
     if ($files | is-empty) { return 0 }
     ($files
         | each {|f| open --raw $f | lines | where {|l| $l | str contains $needle } | length }
         | math sum)
 }
 
-def expect-contains [file: string, substring: string, desc: string]: nothing -> bool {
+# The documented floor: the test count rounded DOWN to the hundred.
+export def test-floor [count: Count]: nothing -> Count {
+    (((($count / 100) | math floor) | into int) * 100)
+}
+
+export def expect-contains [file: FilePath, substring: Needle, desc: Desc]: nothing -> Flag {
     if not (($file | path exists)) {
         print $"FAIL ($desc) — missing ($file)"
         return false
@@ -41,7 +58,7 @@ def expect-contains [file: string, substring: string, desc: string]: nothing -> 
     }
 }
 
-def expect-not-contains [file: string, substring: string, desc: string]: nothing -> bool {
+export def expect-not-contains [file: FilePath, substring: Needle, desc: Desc]: nothing -> Flag {
     if not (($file | path exists)) {
         print $"OK   ($desc) \(($file) absent\)"
         return true
@@ -56,22 +73,22 @@ def expect-not-contains [file: string, substring: string, desc: string]: nothing
 }
 
 def main []: nothing -> nothing {
-    let repo: path = ($env.FILE_PWD | path dirname)
+    let repo: RepoPath = ($env.FILE_PWD | path dirname)
     cd $repo
 
-    let kotlin_files: list<string> = ($LIB_MODULES | each {|m| glob $"($m)/**/*.kt" } | flatten)
-    let test_files = ($LIB_MODULES | each {|m| glob $"($m)/**/*Test.kt" } | flatten)
-    let bench_files = (glob "benchmarks/**/*.kt")
+    let kotlin_files: FilePaths = ($LIB_MODULES | each {|m| glob $"($m)/**/*.kt" } | flatten)
+    let test_files: FilePaths = ($LIB_MODULES | each {|m| glob $"($m)/**/*Test.kt" } | flatten)
+    let bench_files: FilePaths = (glob "benchmarks/**/*.kt")
 
-    let test_count = (count-lines-with $kotlin_files "@Test")
-    let suite_count = ($test_files | length)
-    let bench_count = (count-lines-with $bench_files "@Benchmark")
-    let floor = (((($test_count / 100) | math floor) | into int) * 100)
+    let test_count: Count = (count-lines-with $kotlin_files "@Test")
+    let suite_count: Count = ($test_files | length)
+    let bench_count: Count = (count-lines-with $bench_files "@Benchmark")
+    let floor: Count = (test-floor $test_count)
 
     print $"Reality: ($test_count) @Test · ($suite_count) suites · ($bench_count) @Benchmark"
     print ""
 
-    mut failed = false
+    mut failed: Flag = false
 
     # ── Exact counts ────────────────────────────────────────────────────
     if not (expect-contains "LAWS.md" $"**($test_count) tests across ($suite_count) suites" "LAWS.md test/suite count") {
