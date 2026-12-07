@@ -245,9 +245,17 @@ jobs:
           benchmark-data-dir-path: benchmarks
           auto-push: true
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          # Regression gate: >20% slower than the tracked baseline fails the
-          # push — "zero overhead" is an enforced invariant, not a claim.
+          # Regression gate: >20% slower than the tracked baseline still
+          # alerts and CCs the owner; the push fails only beyond 200%.
+          # Measured 06-07/12 on the shared runners: baselines with no kap code
+          # in the path moved 1.80x (rxJavaFlatMap 56.5 -> 101.8 ms) and 1.63x
+          # (rawFlowMapPerElementScope 38.0 -> 61.9 ms) between consecutive
+          # runs, and kap_validated_builder spans 1.31x over its four recorded
+          # points with a test-only commit at the top. A 120% fail bar on
+          # ns-scale benchmarks gates the runner, not the code; 200% still
+          # catches a real 2x regression, and the alert comment stays.
           alert-threshold: "120%"
+          fail-threshold: "200%"
           comment-on-alert: true
           fail-on-alert: true
           alert-comment-cc-users: "@damian-rafael-lattenero"
