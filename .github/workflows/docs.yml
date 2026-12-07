@@ -25,7 +25,7 @@ jobs:
     name: Deploy docs
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       # Single JDK: the Gradle daemon, the jvmToolchain(25) compilation and
       # detekt 2.0's isolated workers all run on Corretto 25.
