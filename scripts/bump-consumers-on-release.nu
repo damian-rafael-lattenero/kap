@@ -81,7 +81,7 @@ def log [phase: PhaseName, msg: LogMessage]: nothing -> nothing {
 
 # Classify one run snapshot: only the run's OWN terminal conclusion decides;
 # a running or unknown snapshot is never a failure.
-def classify-run [verdict: MaybeRunVerdict]: nothing -> RunPhase {
+export def classify-run [verdict: MaybeRunVerdict]: nothing -> RunPhase {
     if $verdict == null { return 'unknown' }
     if $verdict.conclusion == 'success' { return 'success' }
     if $verdict.status == 'in_progress' { return 'pending' }
@@ -122,7 +122,7 @@ def watch-run [run_id: RunId, what: PhaseName]: nothing -> OkFlag {
 }
 
 # One run row out of gh's JSON: the id and its conclusion (null while running).
-def parse-run-row [row: GhJson]: nothing -> RunRow {
+export def parse-run-row [row: GhJson]: nothing -> RunRow {
     {id: ($row.databaseId | into int), conclusion: $row.conclusion}
 }
 
@@ -143,7 +143,7 @@ def ensure-release [tag: VersionText]: nothing -> nothing {
 }
 
 # One publish row out of gh's JSON, tagged with the branch the run belongs to.
-def parse-publish-row [row: GhJson]: nothing -> PublishRow {
+export def parse-publish-row [row: GhJson]: nothing -> PublishRow {
     {id: ($row.databaseId | into int), conclusion: $row.conclusion, headBranch: ($row.headBranch | into string)}
 }
 
