@@ -89,11 +89,11 @@ class Window internal constructor(
     private val admissions = ArrayDeque<TimeMark>()
 
     override suspend fun acquire() {
-        while (true) {
+        converge(Unit) {
             val wait = mutex.withLock {
-                while (admissions.isNotEmpty() && admissions.first().elapsedNow().inWholeMilliseconds >= windowMs) {
-                    admissions.removeFirst()
-                }
+                // The expired prefix leaves the window; repeat is bounded by its size.
+                val expired = admissions.takeWhile { it.elapsedNow().inWholeMilliseconds >= windowMs }.size
+                repeat(expired) { admissions.removeFirst() }
                 if (admissions.size < permits) {
                     admissions.addLast(timeSource.markNow())
                     null // admitted
@@ -101,8 +101,12 @@ class Window internal constructor(
                     per - admissions.first().elapsedNow()
                 }
             }
-            if (wait == null) return
-            waitFn(wait)
+            if (wait == null) {
+                Convergence.Stop(Unit)
+            } else {
+                waitFn(wait)
+                Convergence.Next(Unit)
+            }
         }
     }
 }

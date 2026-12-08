@@ -323,18 +323,16 @@ class KapStream<out A> internal constructor(
             backpressure: Backpressure = Backpressure.Suspend,
         ): KapStream<Progress> = KapStream(
             flow {
-                var attempt = 0
-                var polling = true
-                while (polling) {
+                converge(0) { attempt ->
                     // One isolated run per poll (the Isolation law): a failure
                     // is this stream's failure, not a cancellation of the scope.
                     val report = coroutineScope { with(Kap { progress() }) { execute() } }
                     if (!report.quiet) emit(report)
                     when (val decision = schedule.decideAt(attempt, report)) {
-                        is Schedule.Decision.Done -> polling = false
+                        is Schedule.Decision.Done -> Convergence.Stop(attempt)
                         is Schedule.Decision.Continue -> {
                             if (decision.delay > ZERO) delay(decision.delay)
-                            attempt += 1
+                            Convergence.Next(attempt + 1)
                         }
                     }
                 }
@@ -391,16 +389,14 @@ class EmittedSource<A> internal constructor(
      */
     fun every(schedule: Schedule<A>): KapStream<A> = KapStream(
         flow {
-            var attempt = 0
-            var polling = true
-            while (polling) {
+            converge(0) { attempt ->
                 val value = coroutineScope { with(kap.isolated()) { execute() } }
                 emit(value)
                 when (val decision = schedule.decideAt(attempt, value)) {
-                    is Schedule.Decision.Done -> polling = false
+                    is Schedule.Decision.Done -> Convergence.Stop(attempt)
                     is Schedule.Decision.Continue -> {
                         if (decision.delay > ZERO) delay(decision.delay)
-                        attempt += 1
+                        Convergence.Next(attempt + 1)
                     }
                 }
             }

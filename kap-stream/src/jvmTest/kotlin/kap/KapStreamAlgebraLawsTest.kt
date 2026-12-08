@@ -117,9 +117,10 @@ class KapStreamAlgebraLawsTest {
         fun lane(): KapStream<Int> = KapStream.from(
             flow {
                 try {
-                    while (true) {
+                    converge(Unit) {
                         emit(1)
                         delay(10.milliseconds)
+                        Convergence.Next(Unit)
                     }
                 } finally {
                     closed.incrementAndGet()
@@ -141,9 +142,10 @@ class KapStreamAlgebraLawsTest {
         val sibling = KapStream.from(
             flow {
                 try {
-                    while (true) {
+                    converge(Unit) {
                         emit(1)
                         delay(10.milliseconds)
+                        Convergence.Next(Unit)
                     }
                 } finally {
                     siblingClosed.set(true)

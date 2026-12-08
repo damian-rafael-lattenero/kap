@@ -289,22 +289,24 @@ class KapProcess<A>(
      */
     // Three exits are the policy's shape: sent, mailbox closed, or victim taken and retried.
     @Suppress("ReturnCount")
-    private fun offerKeepingNewest(item: A) {
-        while (true) {
-            if (channel.trySend(item).isSuccess) return
-            if (channel.isClosedForSend) {
+    private tailrec fun offerKeepingNewest(item: A) {
+        if (channel.trySend(item).isSuccess) return
+        if (channel.isClosedForSend) {
+            recordDrop(item)
+            return
+        }
+        val victim = channel.tryReceive()
+        when {
+            victim.isSuccess -> {
+                recordDrop(victim.getOrThrow())
+                return offerKeepingNewest(item)
+            }
+            victim.isClosed -> {
                 recordDrop(item)
                 return
             }
-            val victim = channel.tryReceive()
-            when {
-                victim.isSuccess -> recordDrop(victim.getOrThrow())
-                victim.isClosed -> {
-                    recordDrop(item)
-                    return
-                }
-                // empty again: the consumer freed the slot between the two calls; retry the send
-            }
+            // empty again: the consumer freed the slot between the two calls; retry the send
+            else -> return offerKeepingNewest(item)
         }
     }
 

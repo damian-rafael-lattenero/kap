@@ -40,6 +40,41 @@ import kotlinx.coroutines.supervisorScope
  *   too many racers fail for the quorum to be reachable (a
  *   [kotlinx.coroutines.CancellationException] propagates un-suppressed)
  */
+/**
+ * One select round of the quorum race: successes accumulate until [required],
+ * failures up to the allowance, and the round that crosses the allowance
+ * throws. Recursion is bounded by the number of racers.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+private suspend fun <A> awaitQuorum(
+    pending: MutableSet<Deferred<Result<A>>>,
+    successes: MutableList<A>,
+    errors: MutableList<Throwable>,
+    required: Int,
+    maxFailuresAllowed: Int,
+): List<A> {
+    if (successes.size >= required || pending.isEmpty()) return successes
+    val (result, winner) = select<Pair<Result<A>, Deferred<Result<A>>>> {
+        pending.forEach { d -> d.onAwait { it to d } }
+    }
+    pending.remove(winner)
+    val success = result.getOrNull()
+    if (success != null) {
+        successes.add(success)
+    } else {
+        val error = result.exceptionOrNull()
+            ?: IllegalStateException("raceQuorum: failed racer reported no exception")
+        if (error is CancellationException) throw error
+        errors.add(error)
+        if (errors.size > maxFailuresAllowed) {
+            val primary = errors.last()
+            errors.dropLast(1).forEach { primary.addSuppressed(it) }
+            throw primary
+        }
+    }
+    return awaitQuorum(pending, successes, errors, required, maxFailuresAllowed)
+}
+
 @OptIn(ExperimentalCoroutinesApi::class)
 fun <A> raceQuorum(required: Int, vararg computations: Kap<A>): Kap<List<A>> {
     require(computations.isNotEmpty()) { "raceQuorum requires at least one computation" }
@@ -58,32 +93,13 @@ fun <A> raceQuorum(required: Int, vararg computations: Kap<A>): Kap<List<A>> {
             val deferreds: List<Deferred<Result<A>>> =
                 computations.map { c -> async { runCatching { with(c) { execute() } } } }
             try {
-                val pending = deferreds.toMutableSet()
-                val successes = mutableListOf<A>()
-                val errors = mutableListOf<Throwable>()
-                val maxFailuresAllowed = computations.size - required
-
-                while (pending.isNotEmpty() && successes.size < required) {
-                    val (result, winner) = select<Pair<Result<A>, Deferred<Result<A>>>> {
-                        pending.forEach { d -> d.onAwait { it to d } }
-                    }
-                    pending.remove(winner)
-
-                    result.getOrNull()?.let { successes.add(it) }
-                        ?: run {
-                            val error = result.exceptionOrNull()
-                                ?: IllegalStateException("raceQuorum: failed racer reported no exception")
-                            if (error is CancellationException) throw error
-                            errors.add(error)
-                            if (errors.size > maxFailuresAllowed) {
-                                val primary = errors.last()
-                                errors.dropLast(1).forEach { primary.addSuppressed(it) }
-                                throw primary
-                            }
-                        }
-                }
-
-                successes
+                awaitQuorum(
+                    pending = deferreds.toMutableSet(),
+                    successes = mutableListOf(),
+                    errors = mutableListOf(),
+                    required = required,
+                    maxFailuresAllowed = computations.size - required,
+                )
             } finally {
                 deferreds.forEach { it.cancel() }
             }

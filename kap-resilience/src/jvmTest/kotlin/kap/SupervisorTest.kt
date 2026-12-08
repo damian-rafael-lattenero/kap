@@ -3,8 +3,8 @@ package kap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -37,9 +37,10 @@ class SupervisorTest {
                 },
                 Supervisor.child("steady") {
                     siblingInvocations += 1
-                    while (isActive) {
+                    converge(Unit) {
                         siblingTicks += 1
                         delay(20.milliseconds)
+                        Convergence.Next(Unit)
                     }
                 },
             ),
@@ -76,11 +77,11 @@ class SupervisorTest {
                         delay(10.milliseconds)
                         throw IllegalStateException("first-run")
                     }
-                    while (isActive) delay(50.milliseconds)
+                    awaitCancellation()
                 },
                 Supervisor.child("b") {
                     bRuns += 1
-                    while (isActive) delay(50.milliseconds)
+                    awaitCancellation()
                 },
             ),
             strategy = SupervisionStrategy.AllForOne,
@@ -182,7 +183,7 @@ class SupervisorTest {
         var finallyRan = 0
         fun body(name: String) = Supervisor.child<Unit>(name) {
             try {
-                while (isActive) delay(1.seconds)
+                awaitCancellation()
             } finally {
                 finallyRan += 1
             }

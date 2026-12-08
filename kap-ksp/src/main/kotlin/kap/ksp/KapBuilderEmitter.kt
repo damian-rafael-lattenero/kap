@@ -34,18 +34,14 @@ internal data class BuilderSpec(
      * binder, not user syntax — on collision with a user type parameter it
      * is silently renamed (`E` -> `E_`, `E__`, ...), never rejected.
      */
-    fun errorBinder(): String {
-        var name = "E"
-        while (typeParams.any { it.name == name }) name += "_"
-        return name
-    }
+    fun errorBinder(): String = uniqueBinder("E")
 
     /** Same α-conversion for the generated `Rest` binder of non-last slots. */
-    fun restBinder(): String {
-        var name = "Rest"
-        while (typeParams.any { it.name == name }) name += "_"
-        return name
-    }
+    fun restBinder(): String = uniqueBinder("Rest")
+
+    /** The first name in the base, base_, base__… sequence no type parameter claims. */
+    private fun uniqueBinder(base: String): String =
+        generateSequence(base) { it + "_" }.first { candidate -> typeParams.none { it.name == candidate } }
 }
 
 internal fun List<TypeParamInfo>.names() = joinToString(", ") { it.name }

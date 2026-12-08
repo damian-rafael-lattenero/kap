@@ -1,11 +1,13 @@
 package kap.kotest
 
 import kap.Backpressure
+import kap.Convergence
+import kap.converge
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.isActive
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -89,7 +91,7 @@ private class QueueMailbox<A>(override val backpressure: Backpressure) : Mailbox
     }
 
     private suspend fun sendExact(item: A) {
-        while (true) {
+        converge(Unit) {
             val accepted = mutex.withLock {
                 if (queue.size < capacity) {
                     queue.addLast(item)
@@ -99,8 +101,12 @@ private class QueueMailbox<A>(override val backpressure: Backpressure) : Mailbox
                     false
                 }
             }
-            if (accepted) return
-            signal.receive() // the consumer took one; recheck
+            if (accepted) {
+                Convergence.Stop(Unit)
+            } else {
+                signal.receive() // the consumer took one; recheck
+                Convergence.Next(Unit)
+            }
         }
     }
 
@@ -115,14 +121,16 @@ private class QueueMailbox<A>(override val backpressure: Backpressure) : Mailbox
                     queue.addLast(item)
                 }
                 is Backpressure.DropOldest -> {
-                    while (queue.size >= strategy.capacity) {
+                    val overflow = queue.size - strategy.capacity + 1
+                    repeat(overflow.coerceAtLeast(0)) {
                         queue.removeFirst()
                         dropped += 1
                     }
                     queue.addLast(item)
                 }
                 is Backpressure.Latest -> {
-                    while (queue.size >= strategy.n) {
+                    val overflow = queue.size - strategy.n + 1
+                    repeat(overflow.coerceAtLeast(0)) {
                         queue.removeFirst()
                         dropped += 1
                     }
@@ -143,7 +151,8 @@ private class QueueMailbox<A>(override val backpressure: Backpressure) : Mailbox
 
     override fun start(scope: CoroutineScope, handler: suspend (A) -> Unit, budget: Duration?): MailboxConsumer {
         val job = scope.launch {
-            while (isActive) {
+            converge(Unit) {
+                ensureActive()
                 val item = mutex.withLock {
                     queue.removeFirstOrNull().also { taken -> if (taken != null) signal.trySend(Unit) }
                 }
@@ -152,6 +161,7 @@ private class QueueMailbox<A>(override val backpressure: Backpressure) : Mailbox
                 } else {
                     runItem(item, handler, budget)
                 }
+                Convergence.Next(Unit)
             }
         }
         return object : MailboxConsumer {

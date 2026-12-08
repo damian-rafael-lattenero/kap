@@ -91,12 +91,10 @@ class Behavior<A> private constructor(
      * pure and fast (the [update] contention contract). A result computed
      * against a losing observation is discarded with it.
      */
-    fun <B> modify(transform: (A) -> Pair<A, B>): B {
-        while (true) {
-            val current = state.value
-            val (next, result) = transform(current)
-            if (state.compareAndSet(current, next)) return result
-        }
+    tailrec fun <B> modify(transform: (A) -> Pair<A, B>): B {
+        val current = state.value
+        val (next, result) = transform(current)
+        return if (state.compareAndSet(current, next)) result else modify(transform)
     }
 
     /**

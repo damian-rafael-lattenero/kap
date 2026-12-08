@@ -8,6 +8,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ### Added
 
+- **`converge` — the lawful iteration primitive** (kap-core). A suspend-capable
+  fold whose step decides whether the sequence continues: `Convergence.Next`
+  carries the next state, `Convergence.Stop` ends the fold with the final one.
+  The state travels through a conflated channel, so the fold is sequential,
+  stack-safe and constant-memory for an unbounded number of steps. Every
+  schedule-driven engine in KAP is this denotation now: retry, repeat, the
+  process heartbeat, rate-limit admission and the stream poll sources. Laws in
+  `ConvergeLawsTest.kt` and `LAWS.md` — `converge` laws.
 - **`ProcessHandle.beats` — the heartbeat as events** (kap-resilience). The
   event companion of `heartbeatAge()`: one emission per beat (the first at
   start, then every `heartbeatEvery`), conflated like the beat itself, and
@@ -16,6 +24,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
   event, never a sleep-loop. Laws in `ProcessTest.kt` (one event per beat, no
   events with a disabled heartbeat) and the `process` section of the module
   docs.
+
+### Changed
+
+- The hand-rolled waits are gone from every library and test source: CAS
+  retries are `tailrec`, bounded races and quorum races recurse, the schedule
+  engines are folds over `converge`, and the tests park on `awaitCancellation`
+  or bounded sampling instead of sleep loops. (The detekt rule's own fixtures
+  and the README's "raw problem" exhibit keep their intentional
+  `while`/`Thread.sleep` samples.)
 
 ## [5.9.0] - 2026-12-01
 

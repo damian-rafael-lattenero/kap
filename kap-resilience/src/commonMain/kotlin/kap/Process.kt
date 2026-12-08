@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.isActive
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.ZERO
@@ -195,10 +195,12 @@ class Process<A> internal constructor(
     private fun CoroutineScope.startHeartbeat(lastBeat: MutableStateFlow<TimeMark?>): Job? =
         if (heartbeatEvery > ZERO) {
             launch {
-                while (isActive) {
+                converge(Unit) {
+                    ensureActive()
                     lastBeat.value = timeSource.markNow()
                     tryBeat()
                     delay(heartbeatEvery)
+                    Convergence.Next(Unit)
                 }
             }
         } else {
@@ -212,33 +214,36 @@ class Process<A> internal constructor(
     private suspend fun CoroutineScope.supervise(
         outcome: CompletableDeferred<Result<A>>,
         restarts: MutableStateFlow<Int>,
+    ) = superviseFrom(0, outcome, restarts)
+
+    /**
+     * One supervised run: the body's outcome completes the process, or the
+     * policy decides the next attempt. The recursion is bounded by
+     * [RestartPolicy.maxRestarts], so it is finite by construction.
+     */
+    @Suppress("TooGenericExceptionCaught")
+    private suspend fun CoroutineScope.superviseFrom(
+        attempt: Int,
+        outcome: CompletableDeferred<Result<A>>,
+        restarts: MutableStateFlow<Int>,
     ) {
-        var attempt = 0
-        // This loop IS the restart engine: the cadence lives in restart.schedule
-        // (decide() below) — the exit is Schedule-bounded, and delay() runs only
-        // after a Continue decision. The shape is the implementation of the law,
-        // not a manual wait.
-        @Suppress("ManualWaitLoop")
-        while (true) {
-            try {
-                val value = with(body.isolated()) { execute() }
-                outcome.complete(Result.success(value))
+        try {
+            val value = with(body.isolated()) { execute() }
+            outcome.complete(Result.success(value))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            val decision = restart.schedule.decide(attempt, e)
+            val terminal = terminalOf(attempt, decision, e)
+            if (terminal != null) {
+                outcome.complete(Result.failure(terminal))
                 return
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Throwable) {
-                val decision = restart.schedule.decide(attempt, e)
-                val terminal = terminalOf(attempt, decision, e)
-                if (terminal != null) {
-                    outcome.complete(Result.failure(terminal))
-                    return
-                }
-                val nextDelay = (decision as Schedule.Decision.Continue).delay
-                notifyRestart(attempt + 1, e, nextDelay)
-                if (nextDelay > ZERO) delay(nextDelay)
-                attempt += 1
-                restarts.value = attempt   // counted when the restart runs, not when scheduled
             }
+            val nextDelay = (decision as Schedule.Decision.Continue).delay
+            notifyRestart(attempt + 1, e, nextDelay)
+            if (nextDelay > ZERO) delay(nextDelay)
+            restarts.value = attempt + 1   // counted when the restart runs, not when scheduled
+            superviseFrom(attempt + 1, outcome, restarts)
         }
     }
 

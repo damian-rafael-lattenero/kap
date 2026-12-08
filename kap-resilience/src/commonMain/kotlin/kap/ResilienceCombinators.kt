@@ -3,7 +3,7 @@ import kotlinx.coroutines.delay
 import kotlin.time.Duration
 import kotlin.time.TimeSource
 import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.isActive
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.CancellationException
 
 // ── timeoutRace: parallel timeout with eager fallback ───────────────────
@@ -30,6 +30,48 @@ fun <A> Kap<A>.timeoutRace(duration: Duration, fallback: Kap<A>): Kap<A> = Kap {
 
 // ── retry with Schedule ──────────────────────────────────────────────────
 
+/** The retry fold's state: the attempt about to run, and what a run ended with. */
+private sealed interface RetryState<out A> {
+    data class Run(val attempt: Int, val totalDelay: Duration = Duration.ZERO) : RetryState<Nothing>
+    data class Done<A>(val value: A, val attempts: Int, val totalDelay: Duration) : RetryState<A>
+    data class Failed(val error: Throwable) : RetryState<Nothing>
+}
+
+/**
+ * The Schedule retry engine as a fold: run the body, decide with the
+ * Schedule, then continue from the next attempt or stop with the outcome.
+ * A cancellation is rethrown before the schedule ever sees it.
+ */
+private suspend fun <A> retryFold(
+    schedule: Schedule<Throwable>,
+    onRetry: suspend (attempt: Int, error: Throwable, nextDelay: Duration) -> Unit,
+    body: suspend () -> A,
+): RetryState<A> =
+    converge<RetryState<A>>(RetryState.Run(0)) { state ->
+        when (state) {
+            is RetryState.Done, is RetryState.Failed -> Convergence.Stop(state)
+            is RetryState.Run -> {
+                currentCoroutineContext().ensureActive()
+                try {
+                    Convergence.Stop(RetryState.Done(body(), state.attempt, state.totalDelay))
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Throwable) {
+                    when (val decision = schedule.decide(state.attempt, e)) {
+                        is Schedule.Decision.Continue -> {
+                            onRetry(state.attempt + 1, e, decision.delay)
+                            if (decision.delay > Duration.ZERO) delay(decision.delay)
+                            Convergence.Next(
+                                RetryState.Run(state.attempt + 1, state.totalDelay + decision.delay),
+                            )
+                        }
+                        is Schedule.Decision.Done -> Convergence.Stop(RetryState.Failed(e))
+                    }
+                }
+            }
+        }
+    }
+
 /**
  * Retries this computation according to the given [schedule].
  *
@@ -45,29 +87,11 @@ fun <A> Kap<A>.retry(
     schedule: Schedule<Throwable>,
     onRetry: suspend (attempt: Int, error: Throwable, nextDelay: Duration) -> Unit = { _, _, _ -> },
 ): Kap<A> = Kap {
-    var attempt = 0
-    lateinit var lastError: Throwable
-    // This loop IS the Schedule retry engine: the cadence lives in
-    // schedule.decide() and the exit is Schedule-bounded (Done -> break) — it
-    // implements the law, not a manual wait.
-    @Suppress("ManualWaitLoop")
-    while (true) {
-        try {
-            return@Kap with(this@retry.isolated()) { execute() }
-        } catch (e: Throwable) {
-            if (e is CancellationException) throw e
-            lastError = e
-            when (val decision = schedule.decide(attempt, e)) {
-                is Schedule.Decision.Continue -> {
-                    onRetry(attempt + 1, e, decision.delay)
-                    if (decision.delay > Duration.ZERO) delay(decision.delay)
-                    attempt++
-                }
-                is Schedule.Decision.Done -> break
-            }
-        }
+    when (val end = retryFold(schedule, onRetry) { with(this@retry.isolated()) { execute() } }) {
+        is RetryState.Done -> end.value
+        is RetryState.Failed -> throw end.error
+        is RetryState.Run -> error("unreachable: the retry fold always stops")
     }
-    throw lastError
 }
 
 /**
@@ -109,27 +133,12 @@ fun <A> Kap<A>.retryOrElse(
     schedule: Schedule<Throwable>,
     orElse: suspend (Throwable) -> A,
 ): Kap<A> = Kap {
-    var attempt = 0
-    lateinit var lastError: Throwable
-    // Same law as [retry]: the cadence lives in schedule.decide(), the exit is
-    // Schedule-bounded.
-    @Suppress("ManualWaitLoop")
-    while (true) {
-        try {
-            return@Kap with(this@retryOrElse.isolated()) { execute() }
-        } catch (e: Throwable) {
-            if (e is CancellationException) throw e
-            lastError = e
-            when (val decision = schedule.decide(attempt, e)) {
-                is Schedule.Decision.Continue -> {
-                    if (decision.delay > Duration.ZERO) delay(decision.delay)
-                    attempt++
-                }
-                is Schedule.Decision.Done -> break
-            }
-        }
+    val end = retryFold(schedule, { _, _, _ -> }) { with(this@retryOrElse.isolated()) { execute() } }
+    when (end) {
+        is RetryState.Done -> end.value
+        is RetryState.Failed -> orElse(end.error)
+        is RetryState.Run -> error("unreachable: the retry fold always stops")
     }
-    orElse(lastError)
 }
 
 // ── retry with result metadata ───────────────────────────────────────────
@@ -163,30 +172,18 @@ data class RetryResult<out A>(
 fun <A> Kap<A>.retryWithResult(
     schedule: Schedule<Throwable>,
 ): Kap<RetryResult<A>> = Kap {
-    var attempt = 0
-    var totalDelay = Duration.ZERO
-    lateinit var lastError: Throwable
-    // Same law as [retry]: the cadence lives in schedule.decide(), the exit is
-    // Schedule-bounded.
-    @Suppress("ManualWaitLoop")
-    while (true) {
-        try {
-            val value = with(this@retryWithResult.isolated()) { execute() }
-            return@Kap RetryResult(value, attempt, totalDelay)
-        } catch (e: Throwable) {
-            if (e is CancellationException) throw e
-            lastError = e
-            when (val decision = schedule.decide(attempt, e)) {
-                is Schedule.Decision.Continue -> {
-                    totalDelay += decision.delay
-                    if (decision.delay > Duration.ZERO) delay(decision.delay)
-                    attempt++
-                }
-                is Schedule.Decision.Done -> break
-            }
-        }
+    val end = retryFold(schedule, { _, _, _ -> }) { with(this@retryWithResult.isolated()) { execute() } }
+    when (end) {
+        is RetryState.Done -> RetryResult(end.value, end.attempts, end.totalDelay)
+        is RetryState.Failed -> throw end.error
+        is RetryState.Run -> error("unreachable: the retry fold always stops")
     }
-    throw lastError
+}
+
+/** The repeat fold's state: the next attempt with its value, or the final value. */
+private sealed interface RepeatState<out A> {
+    data class Run<A>(val attempt: Int, val value: A) : RepeatState<A>
+    data class Finished<A>(val value: A) : RepeatState<A>
 }
 
 /**
@@ -207,20 +204,29 @@ fun <A> Kap<A>.retryWithResult(
  * ```
  */
 fun <A> Kap<A>.repeat(schedule: Schedule<A>): Kap<A> = Kap {
-    var attempt = 0
-    var value = with(this@repeat.isolated()) { execute() }
-    while (currentCoroutineContext().isActive) {
-        val decision = schedule.decide(attempt, value)
-        when (decision) {
-            is Schedule.Decision.Continue -> {
-                if (decision.delay > Duration.ZERO) delay(decision.delay)
-                attempt += 1
-                value = with(this@repeat.isolated()) { execute() }
+    val end = converge<RepeatState<A>>(
+        RepeatState.Run(0, with(this@repeat.isolated()) { execute() }),
+    ) { state ->
+        when (state) {
+            is RepeatState.Finished -> Convergence.Stop(state)
+            is RepeatState.Run -> {
+                currentCoroutineContext().ensureActive()
+                when (val decision = schedule.decide(state.attempt, state.value)) {
+                    is Schedule.Decision.Continue -> {
+                        if (decision.delay > Duration.ZERO) delay(decision.delay)
+                        Convergence.Next(
+                            RepeatState.Run(state.attempt + 1, with(this@repeat.isolated()) { execute() }),
+                        )
+                    }
+                    is Schedule.Decision.Done -> Convergence.Stop(RepeatState.Finished(state.value))
+                }
             }
-            is Schedule.Decision.Done -> return@Kap value
         }
     }
-    throw CancellationException("repeat cancelled between iterations")
+    when (end) {
+        is RepeatState.Finished -> end.value
+        is RepeatState.Run -> error("unreachable: the repeat fold always stops")
+    }
 }
 
 /** Repeats while the last value satisfies [predicate], with no delay between runs. */

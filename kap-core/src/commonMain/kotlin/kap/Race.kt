@@ -74,6 +74,34 @@ fun <A> race(fa: Kap<A>, fb: Kap<A>): Kap<A> = Kap {
  * race itself, or `.settled()` that racer so its timeout becomes a failure
  * value the race can discard.
  */
+/**
+ * One select round of the N-way race: a success returns, a failure is
+ * collected, and the last remaining failure is thrown. Recursion is bounded by
+ * the number of racers, so there is no stack risk.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+private suspend fun <A> awaitFirstSuccess(
+    pending: MutableSet<Deferred<Result<A>>>,
+    errors: MutableList<Throwable>,
+): A {
+    val (result, winner) = select<Pair<Result<A>, Deferred<Result<A>>>> {
+        pending.forEach { d -> d.onAwait { it to d } }
+    }
+    val success = result.getOrNull()
+    if (success != null) return success
+    val error = result.exceptionOrNull()
+        ?: IllegalStateException("raceN: failed racer reported no exception")
+    if (error is CancellationException) throw error
+    errors.add(error)
+    pending.remove(winner)
+    if (pending.isEmpty()) {
+        val primary = errors.first()
+        errors.drop(1).forEach { primary.addSuppressed(it) }
+        throw primary
+    }
+    return awaitFirstSuccess(pending, errors)
+}
+
 @OptIn(ExperimentalCoroutinesApi::class)
 fun <A> raceN(vararg computations: Kap<A>): Kap<A> {
     require(computations.isNotEmpty()) { "raceN requires at least one computation" }
@@ -83,22 +111,7 @@ fun <A> raceN(vararg computations: Kap<A>): Kap<A> {
             val deferreds: List<Deferred<Result<A>>> =
                 computations.map { c -> async { runCatching { with(c) { execute() } } } }
             try {
-                val pending = deferreds.toMutableSet()
-                val errors = mutableListOf<Throwable>()
-                while (pending.isNotEmpty()) {
-                    val (result, winner) = select<Pair<Result<A>, Deferred<Result<A>>>> {
-                        pending.forEach { d -> d.onAwait { it to d } }
-                    }
-                    result.getOrNull()?.let { return@supervisorScope it }
-                    val error = result.exceptionOrNull()
-                        ?: IllegalStateException("raceN: failed racer reported no exception")
-                    if (error is CancellationException) throw error
-                    errors.add(error)
-                    pending.remove(winner)
-                }
-                val primary = errors.first()
-                errors.drop(1).forEach { primary.addSuppressed(it) }
-                throw primary
+                awaitFirstSuccess(deferreds.toMutableSet(), mutableListOf())
             } finally {
                 deferreds.forEach { it.cancel() }
             }

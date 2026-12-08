@@ -231,12 +231,12 @@ private fun Backpressure.capacityOrOne(): Int = when (this) {
     is Backpressure.Latest -> n
 }
 
-private fun <A> List<A>.isOrderedSubsequenceOf(source: List<A>): Boolean {
-    var index = 0
-    for (element in this) {
-        while (index < source.size && source[index] != element) index += 1
-        if (index == source.size) return false
-        index += 1
-    }
-    return true
-}
+private fun <A> List<A>.isOrderedSubsequenceOf(source: List<A>): Boolean =
+    fold(0) { cursor, element ->
+        if (cursor < 0) {
+            cursor
+        } else {
+            val relative = source.asSequence().drop(cursor).indexOf(element)
+            if (relative < 0) -1 else cursor + relative + 1
+        }
+    } >= 0

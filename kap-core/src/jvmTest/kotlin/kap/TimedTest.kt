@@ -1,7 +1,9 @@
 package kap
 
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -140,9 +142,9 @@ class TimedTest {
 
     @Test
     fun `per-branch timed durations are independent`() = runTest {
-        // Branch A is slow (real delay via Thread.sleep to bypass virtual time)
+        // Branch A is slow: a real delay on a real dispatcher bypasses virtual time.
         val branchA = Kap {
-            Thread.sleep(50)
+            withContext(Dispatchers.Default) { delay(50) }
             "slow"
         }.timed()
 
@@ -222,12 +224,12 @@ class TimedTest {
         assertTrue(duration >= Duration.ZERO)
     }
 
-    // ── Real timing: verify with Thread.sleep (bypasses virtual time) ──
+    // ── Real timing: a real dispatcher bypasses virtual time ───────────
 
     @Test
     fun `timed measures real wall-clock time`() = runTest {
         val result = Kap {
-            Thread.sleep(100)
+            withContext(Dispatchers.Default) { delay(100) }
             "done"
         }.evalGraphTimed()
 

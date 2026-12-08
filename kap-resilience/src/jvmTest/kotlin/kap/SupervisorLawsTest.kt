@@ -6,8 +6,8 @@ import io.kotest.property.checkAll
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -58,7 +58,7 @@ class SupervisorLawsTest {
                     add(
                         Supervisor.child("steady-$index") {
                             siblingRuns += 1
-                            while (isActive) delay(20.milliseconds)
+                            awaitCancellation()
                         },
                     )
                 }
@@ -96,7 +96,7 @@ class SupervisorLawsTest {
                         throw IllegalStateException("first cycle failure")
                     }
                     groupRuns += 1
-                    while (isActive) delay(50.milliseconds)
+                    awaitCancellation()
                 }
             }
             val handle = Supervisor(

@@ -58,6 +58,28 @@ suspend (`KapTracer.onEvent`, listeners, shutdown hooks).
 Enforced by [`SyncCellTest.kt`](kap-core/src/jvmTest/kotlin/kap/SyncCellTest.kt)
 (real threads, latches instead of sleeps).
 
+## `converge` laws
+
+`converge(initial, step)` (kap-core) is the lawful iteration primitive: a
+suspend-capable fold whose step decides the sequence — `Convergence.Next`
+carries the next state, `Convergence.Stop` ends the fold with the final one.
+Every schedule-driven engine in KAP is this denotation: retry, repeat, the
+process heartbeat, rate-limit admission and the stream poll sources.
+
+1. **Sequential and ordered.** The visited states are the fold's left-to-right
+   states, one step at a time; the call is the only writer of the state.
+2. **Stack-safe and constant-memory.** Any number of steps — an unbounded
+   sequence included — runs without growing the stack or the heap: the state
+   travels through a conflated channel and the iteration is the channel's own
+   consumption, not a call chain.
+3. **Stop is the value.** The fold returns exactly the state the stopping step
+   carried; a `Next` is never the result.
+4. **Structured.** A failing step and caller cancellation close the channel and
+   propagate untouched; nothing survives the fold.
+
+Enforced by [`ConvergeLawsTest.kt`](kap-core/src/jvmTest/kotlin/kap/ConvergeLawsTest.kt)
+(generated step counts, a hundred thousand steps, failure and cancellation).
+
 ## `Meter` laws
 
 A `Meter` (kap-core, commonMain) is the multiplatform metrics SPI: counters by
@@ -493,4 +515,4 @@ Arrow's `NonEmptyList` is used natively in `kap-arrow` — no custom reimplement
 
 All laws are verified in [`ApplicativeLawsTest.kt`](kap-core/src/jvmTest/kotlin/kap/ApplicativeLawsTest.kt) using Kotest property-based testing with random inputs.
 
-**1363 tests across 111 suites in 9 modules + benchmarks. All passing.** *(Numbers verified on every push by `scripts/verify-claims.nu`.)*
+**1367 tests across 112 suites in 9 modules + benchmarks. All passing.** *(Numbers verified on every push by `scripts/verify-claims.nu`.)*

@@ -10,7 +10,6 @@ import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
@@ -238,11 +237,10 @@ class KapStreamTest {
         val source = KapStream.from(
             flow {
                 try {
-                    coroutineScope {
-                        while (isActive) {
-                            emit(ticks++)
-                            delay(100.milliseconds)
-                        }
+                    converge(Unit) {
+                        emit(ticks++)
+                        delay(100.milliseconds)
+                        Convergence.Next(Unit)
                     }
                 } finally {
                     sourceClosed += 1

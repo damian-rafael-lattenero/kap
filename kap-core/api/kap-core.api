@@ -56,6 +56,35 @@ public class kap/ControlFlowException : java/lang/Exception {
 	public fun fillInStackTrace ()Ljava/lang/Throwable;
 }
 
+public abstract interface class kap/Convergence {
+}
+
+public final class kap/Convergence$Next : kap/Convergence {
+	public fun <init> (Ljava/lang/Object;)V
+	public final fun component1 ()Ljava/lang/Object;
+	public final fun copy (Ljava/lang/Object;)Lkap/Convergence$Next;
+	public static synthetic fun copy$default (Lkap/Convergence$Next;Ljava/lang/Object;ILjava/lang/Object;)Lkap/Convergence$Next;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getState ()Ljava/lang/Object;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class kap/Convergence$Stop : kap/Convergence {
+	public fun <init> (Ljava/lang/Object;)V
+	public final fun component1 ()Ljava/lang/Object;
+	public final fun copy (Ljava/lang/Object;)Lkap/Convergence$Stop;
+	public static synthetic fun copy$default (Lkap/Convergence$Stop;Ljava/lang/Object;ILjava/lang/Object;)Lkap/Convergence$Stop;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getState ()Ljava/lang/Object;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class kap/ConvergenceKt {
+	public static final fun converge (Ljava/lang/Object;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
 public final class kap/FlowIntegrationKt {
 	public static final fun collectAsKap (Lkotlinx/coroutines/flow/Flow;)Lkap/Kap;
 	public static final fun filterKap (Lkotlinx/coroutines/flow/Flow;Lkotlin/jvm/functions/Function1;)Lkotlinx/coroutines/flow/Flow;

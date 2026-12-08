@@ -242,15 +242,13 @@ class KapTypeSafeProcessor(
      * plus the class itself (`BusPipeline.Probe` -> `BusPipelineProbe`), so two
      * nested classes with the same simple name in one package cannot collide.
      */
-    private fun nestedChainName(decl: KSClassDeclaration): String {
-        val names = ArrayDeque<String>()
-        var current: KSDeclaration? = decl
-        while (current is KSClassDeclaration) {
-            names.addFirst(current.simpleName.asString())
-            current = current.parentDeclaration
-        }
-        return names.joinToString("")
-    }
+    private fun nestedChainName(decl: KSClassDeclaration): String =
+        generateSequence<KSDeclaration>(decl) { it.parentDeclaration }
+            .takeWhile { it is KSClassDeclaration }
+            .map { it.simpleName.asString() }
+            .toList()
+            .asReversed()
+            .joinToString("")
 
     private fun generateForClass(classDecl: KSClassDeclaration, kapArrowPresent: Boolean = false) {
         val className = nestedChainName(classDecl)

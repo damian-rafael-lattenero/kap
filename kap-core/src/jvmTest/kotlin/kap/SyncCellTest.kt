@@ -1,11 +1,11 @@
 package kap
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
-import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -134,17 +134,19 @@ class SyncCellTest {
         val first = State(1, "one")
         val second = State(2, "two")
         val cell = Ref.sync(first)
-        val done = AtomicBoolean(false)
         val failures = arrayOfNulls<Throwable>(4)
 
         val readers = (0 until 4).map { index ->
             Thread {
                 try {
-                    // The first read is unconditional: the reader always observes the cell.
-                    do {
+                    // Bounded sampling across the writers' 5,000 rounds: every read
+                    // must observe a value the cell actually held.
+                    repeat(200_000) {
                         val seen = cell.get()
                         check(seen === first || seen === second) { "a torn/foreign value escaped: $seen" }
-                    } while (!done.get())
+                    }
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Throwable) {
                     failures[index] = e
                 }
@@ -152,7 +154,6 @@ class SyncCellTest {
         }
         readers.forEach { it.start() }
         repeat(5_000) { round -> cell.set(if (round % 2 == 0) second else first) }
-        done.set(true)
         readers.forEach { it.join() }
 
         failures.firstOrNull { it != null }?.let { throw it }

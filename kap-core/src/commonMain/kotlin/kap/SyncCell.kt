@@ -81,12 +81,10 @@ class SyncCell<A> private constructor(initial: A) {
      * (the [Ref.update] contract). A throwing [f] leaves the cell untouched and
      * the exception propagates.
      */
-    fun update(f: (A) -> A): A {
-        while (true) {
-            val current = state.load()
-            val next = f(current)
-            if (state.compareAndSet(current, next)) return next
-        }
+    tailrec fun update(f: (A) -> A): A {
+        val current = state.load()
+        val next = f(current)
+        return if (state.compareAndSet(current, next)) next else update(f)
     }
 
     /**
@@ -97,12 +95,10 @@ class SyncCell<A> private constructor(initial: A) {
      * val previous = counter.getAndUpdate { it + 1 }   // previous == the count before this call
      * ```
      */
-    fun getAndUpdate(f: (A) -> A): A {
-        while (true) {
-            val current = state.load()
-            val next = f(current)
-            if (state.compareAndSet(current, next)) return current
-        }
+    tailrec fun getAndUpdate(f: (A) -> A): A {
+        val current = state.load()
+        val next = f(current)
+        return if (state.compareAndSet(current, next)) current else getAndUpdate(f)
     }
 
     /**
@@ -111,11 +107,9 @@ class SyncCell<A> private constructor(initial: A) {
      * [set], [update] and [getAndUpdate] are special cases (the [Ref.modify]
      * contract).
      */
-    fun <B> modify(f: (A) -> Pair<A, B>): B {
-        while (true) {
-            val current = state.load()
-            val (next, result) = f(current)
-            if (state.compareAndSet(current, next)) return result
-        }
+    tailrec fun <B> modify(f: (A) -> Pair<A, B>): B {
+        val current = state.load()
+        val (next, result) = f(current)
+        return if (state.compareAndSet(current, next)) result else modify(f)
     }
 }
