@@ -148,6 +148,21 @@
               </div>
             </div>
           </div>
+<a data-name="972481813%2FClasslikes%2F606109949" anchor-label="Convergence" id="972481813%2FClasslikes%2F606109949" data-filterable-set=":kap-core/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":kap-core/commonMain" data-filterable-set=":kap-core/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-convergence/index.html"><span><span>Convergence</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="972481813%2FClasslikes%2F606109949"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kap-core/commonMain"><div class="symbol monospace"><span class="token keyword">sealed </span><span class="token keyword">interface </span><a href="-convergence/index.html">Convergence</a><span class="token operator">&lt;</span><span class="token keyword">out </span><a href="-convergence/index.html">S</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">One convergence step: carry the next state on, or stop with the final one.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
 <a data-name="-7876148%2FClasslikes%2F606109949" anchor-label="Kap" id="-7876148%2FClasslikes%2F606109949" data-filterable-set=":kap-core/commonMain"></a>
           <div class="table-row table-row_content" data-filterable-current=":kap-core/commonMain" data-filterable-set=":kap-core/commonMain">
             <div class="main-subrow keyValue ">
@@ -497,6 +512,21 @@
               <div>
                 <div class="title">
                   <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kap-core/commonMain"><div class="symbol monospace"><span class="token keyword">inline </span><span class="token keyword">fun </span><span class="token operator">&lt;</span><a href="computation.html">A</a><span class="token operator">&gt; </span><a href="computation.html"><span class="token function">computation</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter "><span class="token keyword">crossinline </span>block<span class="token operator">: </span><span class="token keyword">suspend </span><a href="-kap-scope/index.html">KapScope</a><span class="token punctuation">.</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator"> -&gt; </span><a href="computation.html">A</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-kap/index.html">Kap</a><span class="token operator">&lt;</span><a href="computation.html">A</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Builds a <a href="-kap/index.html">Kap</a> using imperative syntax with <a href="-kap-scope/bind.html">KapScope.bind</a>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1738642753%2FFunctions%2F606109949" anchor-label="converge" id="-1738642753%2FFunctions%2F606109949" data-filterable-set=":kap-core/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":kap-core/commonMain" data-filterable-set=":kap-core/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="converge.html"><span><span>converge</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1738642753%2FFunctions%2F606109949"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kap-core/commonMain"><div class="symbol monospace"><span class="token keyword">suspend </span><span class="token keyword">fun </span><span class="token operator">&lt;</span><a href="converge.html">S</a><span class="token operator">&gt; </span><a href="converge.html"><span class="token function">converge</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">initial<span class="token operator">: </span><a href="converge.html">S</a><span class="token punctuation">, </span></span><span class="parameter ">step<span class="token operator">: </span><span class="token keyword">suspend </span><span class="token punctuation">(</span><a href="converge.html">S</a><span class="token punctuation">)</span><span class="token operator"> -&gt; </span><a href="-convergence/index.html">Convergence</a><span class="token operator">&lt;</span><a href="converge.html">S</a><span class="token operator">&gt;</span></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="converge.html">S</a></div><div class="brief "><p class="paragraph">The lawful iteration primitive: a suspend-capable fold whose step decides whether the sequence continues.</p></div></div></div>
                 </div>
               </div>
             </div>
@@ -946,7 +976,7 @@
                   </span></span></div>
               <div>
                 <div class="title">
-                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kap-core/commonMain"><div class="symbol monospace"><span class="token keyword">fun </span><span class="token operator">&lt;</span><a href="race-n.html">A</a><span class="token operator">&gt; </span><a href="race-n.html"><span class="token function">raceN</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter "><span class="token keyword">vararg </span>computations<span class="token operator">: </span><a href="-kap/index.html">Kap</a><span class="token operator">&lt;</span><a href="race-n.html">A</a><span class="token operator">&gt;</span></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-kap/index.html">Kap</a><span class="token operator">&lt;</span><a href="race-n.html">A</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">N-way race — runs all <a href="race-n.html">computations</a> concurrently, the first to <strong>succeed</strong> wins, all losers are cancelled.</p></div></div></div>
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kap-core/commonMain"><div class="symbol monospace"><span class="token keyword">fun </span><span class="token operator">&lt;</span><a href="race-n.html">A</a><span class="token operator">&gt; </span><a href="race-n.html"><span class="token function">raceN</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter "><span class="token keyword">vararg </span>computations<span class="token operator">: </span><a href="-kap/index.html">Kap</a><span class="token operator">&lt;</span><a href="race-n.html">A</a><span class="token operator">&gt;</span></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-kap/index.html">Kap</a><span class="token operator">&lt;</span><a href="race-n.html">A</a><span class="token operator">&gt;</span></div></div></div>
                 </div>
               </div>
             </div>
