@@ -4,6 +4,19 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.10.0] - 2026-12-08
+
+### Added
+
+- **`ProcessHandle.beats` — the heartbeat as events** (kap-resilience). The
+  event companion of `heartbeatAge()`: one emission per beat (the first at
+  start, then every `heartbeatEvery`), conflated like the beat itself, and
+  empty when the heartbeat is disabled. Supervision surfaces and tests await a
+  beat instead of polling the age — "is the process there" answered by an
+  event, never a sleep-loop. Laws in `ProcessTest.kt` (one event per beat, no
+  events with a disabled heartbeat) and the `process` section of the module
+  docs.
+
 ## [5.9.0] - 2026-12-01
 
 ### Added

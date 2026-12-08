@@ -401,7 +401,7 @@ The laws (`LAWS.md` — Process laws):
 | **Heartbeat independence** | Beats arrive at the period while the body is mid-cycle or mid-backoff, and stop with the process. |
 | **Transparent observation** | `onRestart`/`onHeartbeat` throwing cannot change the lifecycle. |
 
-`handle.restarts` is a `StateFlow<Int>` (collect it for live supervision surfaces), `handle.isAlive` covers both running and waiting-out-a-restart, and `handle.heartbeatAge()` gives the staleness of the alive signal (`Duration.INFINITE` when the heartbeat is disabled with `heartbeatEvery = Duration.ZERO`).
+`handle.restarts` is a `StateFlow<Int>` (collect it for live supervision surfaces), `handle.isAlive` covers both running and waiting-out-a-restart, `handle.heartbeatAge()` gives the staleness of the alive signal (`Duration.INFINITE` when the heartbeat is disabled with `heartbeatEvery = Duration.ZERO`), and `handle.beats` is the same heartbeat as events — await a beat instead of polling the age.
 
 ---
 

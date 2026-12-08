@@ -4,8 +4,12 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -162,6 +166,27 @@ class ProcessTest {
         delay(2_500.milliseconds)
         assertEquals(500.milliseconds, handle.heartbeatAge())   // beat at t=2 s, now t=2.5 s
         handle.await()
+    }
+
+    @Test
+    fun `beats emits one event per heartbeat`() = runTest {
+        val handle = Kap { delay(3.5.seconds); "slow" }
+            .process("beat-events", restart = RestartPolicy.constant(1.seconds), heartbeatEvery = 1.seconds)
+            .startIn(this)
+        val events = mutableListOf<Unit>()
+        val collector = launch { handle.beats.take(3).toList(events) }
+        advanceTimeBy(3.seconds)
+        runCurrent()
+        assertEquals(3, events.size)   // t = 0, 1, 2 — the beat event names the beat
+        collector.join()
+        assertEquals("slow", handle.await())
+    }
+
+    @Test
+    fun `a disabled heartbeat has no beat events`() = runTest {
+        val handle = Kap { "quick" }.process("no-beat-events", heartbeatEvery = ZERO).startIn(this)
+        assertTrue(handle.beats.toList().isEmpty())
+        assertEquals("quick", handle.await())
     }
 
     @Test

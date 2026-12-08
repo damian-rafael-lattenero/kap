@@ -5,8 +5,12 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.time.Duration
@@ -185,7 +189,7 @@ class Process<A> internal constructor(
                 )
             }
         }
-        return RunningProcess(name, job, outcome, restarts, lastBeat, stopRequested)
+        return RunningProcess(name, job, outcome, restarts, lastBeat, stopRequested, heartbeatEvery > ZERO)
     }
 
     private fun CoroutineScope.startHeartbeat(lastBeat: MutableStateFlow<TimeMark?>): Job? =
@@ -308,6 +312,16 @@ interface ProcessHandle<out A> {
      * landed yet.
      */
     fun heartbeatAge(): Duration
+
+    /**
+     * The heartbeat as events: one emission per beat (the first at start,
+     * then every `heartbeatEvery`), the event companion of [heartbeatAge] —
+     * await a beat instead of polling the age. Conflated, like the beat
+     * itself: a slow collector may see fewer emissions, always including the
+     * latest. Empty when the heartbeat is disabled; an implementation without
+     * a heartbeat emits nothing.
+     */
+    val beats: Flow<Unit> get() = emptyFlow()
 }
 
 private class RunningProcess<out A>(
@@ -317,6 +331,7 @@ private class RunningProcess<out A>(
     override val restarts: StateFlow<Int>,
     private val lastBeat: StateFlow<TimeMark?>,
     private val stopRequested: MutableStateFlow<Boolean>,
+    private val heartbeatEnabled: Boolean,
 ) : ProcessHandle<A> {
 
     override val isAlive: Boolean get() = job.isActive
@@ -334,6 +349,9 @@ private class RunningProcess<out A>(
 
     override fun heartbeatAge(): Duration =
         lastBeat.value?.elapsedNow() ?: Duration.INFINITE
+
+    override val beats: Flow<Unit> =
+        if (heartbeatEnabled) lastBeat.filterNotNull().map { } else emptyFlow()
 }
 
 // ── Terminal exceptions ──────────────────────────────────────────────────

@@ -120,11 +120,16 @@ public final class kap/ProcessExhaustedException : java/lang/RuntimeException {
 
 public abstract interface class kap/ProcessHandle {
 	public abstract fun await (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getBeats ()Lkotlinx/coroutines/flow/Flow;
 	public abstract fun getName ()Ljava/lang/String;
 	public abstract fun getRestarts ()Lkotlinx/coroutines/flow/StateFlow;
 	public abstract fun heartbeatAge-UwyO8pc ()J
 	public abstract fun isAlive ()Z
 	public abstract fun stop ()V
+}
+
+public final class kap/ProcessHandle$DefaultImpls {
+	public static fun getBeats (Lkap/ProcessHandle;)Lkotlinx/coroutines/flow/Flow;
 }
 
 public final class kap/ProcessKt {
