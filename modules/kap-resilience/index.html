@@ -2443,7 +2443,7 @@
 </tr>
 </tbody>
 </table>
-<p><code>handle.restarts</code> is a <code>StateFlow&lt;Int&gt;</code> (collect it for live supervision surfaces), <code>handle.isAlive</code> covers both running and waiting-out-a-restart, and <code>handle.heartbeatAge()</code> gives the staleness of the alive signal (<code>Duration.INFINITE</code> when the heartbeat is disabled with <code>heartbeatEvery = Duration.ZERO</code>).</p>
+<p><code>handle.restarts</code> is a <code>StateFlow&lt;Int&gt;</code> (collect it for live supervision surfaces), <code>handle.isAlive</code> covers both running and waiting-out-a-restart, <code>handle.heartbeatAge()</code> gives the staleness of the alive signal (<code>Duration.INFINITE</code> when the heartbeat is disabled with <code>heartbeatEvery = Duration.ZERO</code>), and <code>handle.beats</code> is the same heartbeat as events — await a beat instead of polling the age.</p>
 <hr />
 <h2 id="supervisor-named-supervision-500"><code>Supervisor</code> — Named Supervision (5.0.0)<a class="headerlink" href="#supervisor-named-supervision-500" title="Permanent link">&para;</a></h2>
 <p>A <code>Supervisor</code> groups named <code>Kap</code> bodies and supervises them together. A failure is handled by the <strong>strategy</strong>: <code>OneForOne</code> restarts only the failed child (siblings keep running untouched), <code>AllForOne</code> restarts every child still in the group. Backoff and the restart cap come from the same <code>RestartPolicy</code> as <code>process</code>, so the convergence law holds by construction.</p>
