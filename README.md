@@ -717,13 +717,13 @@ plugins {
 }
 
 dependencies {
-    implementation("io.github.damian-rafael-lattenero:kap-core:5.8.0")
+    implementation("io.github.damian-rafael-lattenero:kap-core:5.10.0")
 
     // optional — add any combination
-    implementation("io.github.damian-rafael-lattenero:kap-resilience:5.8.0")
-    implementation("io.github.damian-rafael-lattenero:kap-arrow:5.8.0")
-    implementation("io.github.damian-rafael-lattenero:kap-ksp-annotations:5.8.0")
-    ksp("io.github.damian-rafael-lattenero:kap-ksp:5.8.0")
+    implementation("io.github.damian-rafael-lattenero:kap-resilience:5.10.0")
+    implementation("io.github.damian-rafael-lattenero:kap-arrow:5.10.0")
+    implementation("io.github.damian-rafael-lattenero:kap-ksp-annotations:5.10.0")
+    ksp("io.github.damian-rafael-lattenero:kap-ksp:5.10.0")
 }
 ```
 
