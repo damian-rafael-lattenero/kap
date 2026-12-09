@@ -331,7 +331,8 @@ private class PlainEmitter {
             else -> if (slotRefs.isEmpty()) "<$rest> " else "<${slotRefs.names()}, $rest> "
         }
 
-        w("@kotlin.jvm.JvmName(\"${op}_${param.name}\")\n")
+        w("""@kotlin.jvm.JvmName("${op}_${param.name}")
+""")
         if (isLast) {
             // Last slot: curry is fully applied → return Kap<ReturnType> directly.
             w("inline infix fun $tp$wrapperName<($wrapperType) -> $returnType>.$op(\n")
@@ -586,7 +587,8 @@ private class ValidatedEmitter {
             else -> if (slotRefs.isEmpty()) "<$e, $rest> " else "<$e, ${slotRefs.names()}, $rest> "
         }
 
-        w("@kotlin.jvm.JvmName(\"${op}_${param.name}\")\n")
+        w("""@kotlin.jvm.JvmName("${op}_${param.name}")
+""")
         if (isLast) {
             w("inline infix fun $tp$wrapperName<$e, ($wrapperType) -> $returnType>.$op(\n")
             w("    crossinline fa: suspend $slotType.() -> $either$wrapperType>,\n")

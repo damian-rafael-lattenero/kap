@@ -502,7 +502,7 @@ KAP is modular. Start with core, add as you grow:
 | [`kap-ktor`](modules/kap-ktor.md) | Ktor plugin, circuit breaker registry, tracers, `respondAsync` | `kap-core` + Ktor |
 | [`kap-kotest`](modules/kap-kotest.md) | `shouldSucceedWith`, `shouldFailWith`, timing & lifecycle matchers | `kap-core` (test) |
 
-All artifacts are on Maven Central (group `io.github.damian-rafael-lattenero`), built with Kotlin 2.4.21 and kotlinx-coroutines 1.11.0.
+All artifacts are on Maven Central (group `io.github.damian-rafael-lattenero`), built with Kotlin 2.5.0 and kotlinx-coroutines 1.11.0.
 
 [API Reference (KDocs)](api/index.html){ .md-button }
 
@@ -516,17 +516,17 @@ plugins {
 }
 
 dependencies {
-    implementation("io.github.damian-rafael-lattenero:kap-core:4.1.0")
+    implementation("io.github.damian-rafael-lattenero:kap-core:5.8.0")
 
     // KSP — named builder generation (@KapTypeSafe)
-    implementation("io.github.damian-rafael-lattenero:kap-ksp-annotations:4.1.0")
-    ksp("io.github.damian-rafael-lattenero:kap-ksp:4.1.0")
+    implementation("io.github.damian-rafael-lattenero:kap-ksp-annotations:5.8.0")
+    ksp("io.github.damian-rafael-lattenero:kap-ksp:5.8.0")
 
     // Optional
-    implementation("io.github.damian-rafael-lattenero:kap-resilience:4.1.0")
-    implementation("io.github.damian-rafael-lattenero:kap-arrow:4.1.0")
-    implementation("io.github.damian-rafael-lattenero:kap-ktor:4.1.0")
-    testImplementation("io.github.damian-rafael-lattenero:kap-kotest:4.1.0")
+    implementation("io.github.damian-rafael-lattenero:kap-resilience:5.8.0")
+    implementation("io.github.damian-rafael-lattenero:kap-arrow:5.8.0")
+    implementation("io.github.damian-rafael-lattenero:kap-ktor:5.8.0")
+    testImplementation("io.github.damian-rafael-lattenero:kap-kotest:5.8.0")
 }
 ```
 

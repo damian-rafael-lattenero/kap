@@ -97,11 +97,11 @@ subprojects {
             buildUponDefaultConfig = true
             config.setFrom(files("$rootDir/config/detekt/kap-rules.yml"))
             if (baselineFile.exists()) baseline.set(baselineFile)
-            // The compile-plugin type-resolved tasks (detektMain/detektMainJvm)
-            // cannot carry a baseline in detekt 2.0-alpha (measured 17/11) and
-            // kap's doctrine rules are SYNTACTIC (no type resolution needed, see
-            // their KDoc) — the plain + per-SourceSet tasks below are the gate.
-            enableCompilerPlugin.set(false)
+            // The type-resolved tasks are not part of the gate: kap's doctrine
+            // rules are SYNTACTIC (no type resolution needed, see their KDoc),
+            // so the plain + per-SourceSet tasks below cover everything.
+            // (alpha.7 removed the compiler plugin and its enableCompilerPlugin
+            // switch; full analysis now rides the Kotlin Analysis API.)
             // KMP: analyze common + platform main sources; JVM-only: src/main (+jmh for benchmarks).
             val kotlinDirs = listOf(
                 "src/commonMain/kotlin", "src/jsMain/kotlin", "src/wasmJsMain/kotlin",

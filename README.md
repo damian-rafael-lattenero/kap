@@ -13,7 +13,7 @@
   <a href="https://github.com/damian-rafael-lattenero/kap/stargazers"><img src="https://img.shields.io/github/stars/damian-rafael-lattenero/kap?style=flat&color=yellow" alt="GitHub Stars"></a>
   <a href="https://github.com/damian-rafael-lattenero/kap/actions/workflows/ci.yml"><img src="https://github.com/damian-rafael-lattenero/kap/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://central.sonatype.com/artifact/io.github.damian-rafael-lattenero/kap-core"><img src="https://img.shields.io/maven-central/v/io.github.damian-rafael-lattenero/kap-core?label=Maven%20Central&color=blue" alt="Maven Central"></a>
-  <a href="https://kotlinlang.org"><img src="https://img.shields.io/badge/Kotlin-2.4.21-7F52FF.svg?logo=kotlin&logoColor=white" alt="Kotlin"></a>
+  <a href="https://kotlinlang.org"><img src="https://img.shields.io/badge/Kotlin-2.5.0-7F52FF.svg?logo=kotlin&logoColor=white" alt="Kotlin"></a>
   <a href="https://www.apache.org/licenses/LICENSE-2.0"><img src="https://img.shields.io/badge/License-Apache%202.0-green.svg" alt="License"></a>
 </p>
 
@@ -717,17 +717,17 @@ plugins {
 }
 
 dependencies {
-    implementation("io.github.damian-rafael-lattenero:kap-core:5.3.0")
+    implementation("io.github.damian-rafael-lattenero:kap-core:5.8.0")
 
     // optional — add any combination
-    implementation("io.github.damian-rafael-lattenero:kap-resilience:5.3.0")
-    implementation("io.github.damian-rafael-lattenero:kap-arrow:5.3.0")
-    implementation("io.github.damian-rafael-lattenero:kap-ksp-annotations:5.3.0")
-    ksp("io.github.damian-rafael-lattenero:kap-ksp:5.3.0")
+    implementation("io.github.damian-rafael-lattenero:kap-resilience:5.8.0")
+    implementation("io.github.damian-rafael-lattenero:kap-arrow:5.8.0")
+    implementation("io.github.damian-rafael-lattenero:kap-ksp-annotations:5.8.0")
+    ksp("io.github.damian-rafael-lattenero:kap-ksp:5.8.0")
 }
 ```
 
-Everything is on Maven Central. Built with Kotlin 2.4.21 and kotlinx-coroutines 1.11.0; KSP processor 2.3.12.
+Everything is on Maven Central. Built with Kotlin 2.5.0 and kotlinx-coroutines 1.11.0; KSP processor 2.3.15.
 
 > **[Starter project](https://github.com/damian-rafael-lattenero/kap-starter)** — clone and run in 30 seconds.
 

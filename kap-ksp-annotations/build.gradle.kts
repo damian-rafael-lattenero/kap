@@ -6,7 +6,7 @@ plugins {
 kotlin {
     jvmToolchain(25)
     jvm()
-    js(IR) {
+    js {
         browser()
         nodejs()
     }
@@ -27,7 +27,6 @@ kotlin {
     } catch (_: Exception) { false }
 
     if (xcodeAvailable) {
-        macosX64()
         macosArm64()
         iosX64()
         iosArm64()

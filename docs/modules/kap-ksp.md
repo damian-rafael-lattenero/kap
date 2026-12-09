@@ -4,7 +4,7 @@ KSP processor that makes same-type parameter swaps a **compile error**.
 
 ```kotlin
 plugins {
-    id("com.google.devtools.ksp") version "2.3.12"
+    id("com.google.devtools.ksp") version "2.3.15"
 }
 
 dependencies {
@@ -16,7 +16,7 @@ dependencies {
 !!! info "Published"
     Available on Maven Central since 4.0.0 (see CHANGELOG). The annotations live in package `kap` — `import kap.KapTypeSafe` / `import kap.KapBridge` (not `kap.ksp.*`).
 
-**Depends on:** KSP 2.3.12 (built with Kotlin 2.4.21).
+**Depends on:** KSP 2.3.15 (built with Kotlin 2.5.0).
 
 ---
 
