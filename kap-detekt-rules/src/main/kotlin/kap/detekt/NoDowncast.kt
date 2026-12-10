@@ -18,12 +18,15 @@ import org.jetbrains.kotlin.psi.psiUtil.collectDescendantsOfType
  * change breaks it silently.
  *
  * The safe shapes, in order of preference:
- * - an `is` check with a smart cast: `when (v) { is T -> v.field }`, or an
- *   early `if (v !is T) return default`;
+ * - model the choice as a sum type and let exhaustive dispatch prove the
+ *   branch (the TOP LAW: dispatch through the ADT, never inspect the type);
  * - a typed parse at the boundary (a decoder that returns the domain type,
  *   `Result`, or `null` by contract), so the rest of the code carries the
  *   type in its signature;
- * - model the choice as a sum type and let exhaustiveness prove the branch.
+ * - at a foreign hierarchy (PSI, a third-party model), a typed accessor —
+ *   `PsiTreeUtil.getParentOfType(this, T::class.java)`, the library's own
+ *   `asT()` — never a hand-written cast; an `is` narrowing is the last
+ *   resort and needs a justification comment.
  *
  * Upcasts need no syntax in Kotlin (assignment to a supertype is implicit),
  * so banning `as` costs nothing: every use is a downcast or an unchecked
@@ -35,9 +38,8 @@ import org.jetbrains.kotlin.psi.psiUtil.collectDescendantsOfType
  * </noncompliant>
  *
  * <compliant>
- * val parentNode = parent
- * if (parentNode !is KtQualifiedExpression) return false
- * parentNode.receiverExpression
+ * PsiTreeUtil.getParentOfType(this, KtQualifiedExpression::class.java)
+ *     ?.receiverExpression?.text
  * </compliant>
  *
  * The rule is syntactic and per-file; it does not attempt type resolution,

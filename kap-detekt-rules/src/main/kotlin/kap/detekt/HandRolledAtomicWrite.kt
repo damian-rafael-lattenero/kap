@@ -1,5 +1,6 @@
 package kap.detekt
 
+import com.intellij.psi.util.PsiTreeUtil
 import dev.detekt.api.Config
 import dev.detekt.api.Entity
 import dev.detekt.api.Finding
@@ -54,11 +55,9 @@ class HandRolledAtomicWrite(config: Config) : Rule(
             .forEach { report(Finding(Entity.from(it), description)) }
     }
 
-    private fun KtCallExpression.hasFdReceiver(): Boolean {
-        val parentNode = parent
-        return parentNode is KtQualifiedExpression &&
-            parentNode.receiverExpression.text.endsWith(".fd")
-    }
+    private fun KtCallExpression.hasFdReceiver(): Boolean =
+        PsiTreeUtil.getParentOfType(this, KtQualifiedExpression::class.java)
+            ?.receiverExpression?.text?.endsWith(".fd") == true
 
     private companion object {
         const val KAP_FS = "kap.fs"
