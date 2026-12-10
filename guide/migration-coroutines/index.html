@@ -1719,7 +1719,7 @@
 </div>
 <div class="tabbed-block">
 <div class="language-kotlin highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kd">val</span><span class="w"> </span><span class="nv">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Kap</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">fetchSlowService</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">    </span><span class="p">.</span><span class="na">timeout</span><span class="p">(</span><span class="m">500.</span><span class="n">milliseconds</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;fallback&quot;</span><span class="p">)</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">    </span><span class="p">.</span><span class="na">timeout</span><span class="p">(</span><span class="n">Timeout</span><span class="p">(</span><span class="m">500.</span><span class="n">milliseconds</span><span class="p">),</span><span class="w"> </span><span class="s">&quot;fallback&quot;</span><span class="p">)</span>
 </span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">    </span><span class="p">.</span><span class="na">evalGraph</span><span class="p">()</span>
 </span></code></pre></div>
 </div>
@@ -1740,7 +1740,7 @@
 <div class="tabbed-block">
 <div class="language-kotlin highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="c1">// Parallel: both start at t=0</span>
 </span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="kd">val</span><span class="w"> </span><span class="nv">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Kap</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">fetchFromPrimary</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
-</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="w">    </span><span class="p">.</span><span class="na">timeoutRace</span><span class="p">(</span><span class="m">100.</span><span class="n">milliseconds</span><span class="p">,</span><span class="w"> </span><span class="n">Kap</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">fetchFromFallback</span><span class="p">()</span><span class="w"> </span><span class="p">})</span>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="w">    </span><span class="p">.</span><span class="na">timeoutRace</span><span class="p">(</span><span class="n">Timeout</span><span class="p">(</span><span class="m">100.</span><span class="n">milliseconds</span><span class="p">),</span><span class="w"> </span><span class="n">Kap</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">fetchFromFallback</span><span class="p">()</span><span class="w"> </span><span class="p">})</span>
 </span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="w">    </span><span class="p">.</span><span class="na">evalGraph</span><span class="p">()</span>
 </span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="c1">// 2.6x faster — fallback already running when primary times out</span>
 </span></code></pre></div>
@@ -1876,7 +1876,7 @@
 </tr>
 <tr>
 <td><code>withTimeoutOrNull</code></td>
-<td><code>.timeout(d, default)</code></td>
+<td><code>.timeout(Timeout(d), default)</code></td>
 </tr>
 <tr>
 <td><code>try/catch</code></td>

@@ -1559,11 +1559,11 @@ fallback itself may still fail, so it is conversion with a retry flavor.</p>
 </tr>
 <tr>
 <td>A default value/graph when something fails</td>
-<td><code>recover</code> / <code>orElse</code> / <code>timeout(d, default)</code></td>
+<td><code>recover</code> / <code>orElse</code> / <code>timeout(Timeout(d), default)</code></td>
 </tr>
 <tr>
 <td>A timeout treated as an ordinary (retryable) failure</td>
-<td><code>timeoutAsFailure(d)</code> — plain <code>timeout(d)</code> throws <code>TimeoutCancellationException</code>, a <code>CancellationException</code>, which every retry rethrows</td>
+<td><code>timeoutAsFailure(Timeout(d))</code> — plain <code>timeout(Timeout(d))</code> throws <code>TimeoutCancellationException</code>, a <code>CancellationException</code>, which every retry rethrows</td>
 </tr>
 <tr>
 <td>Failures from an exception-throwing bridge folded into validation</td>

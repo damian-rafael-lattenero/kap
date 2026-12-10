@@ -865,10 +865,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#timeoutduration-default" class="md-nav__link">
+  <a href="#timeoutduration-timeout-default" class="md-nav__link">
     <span class="md-ellipsis">
       
-        .timeout(duration, default)
+        .timeout(duration: Timeout, default)
       
     </span>
   </a>
@@ -876,10 +876,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#timeoutasfailureduration-a-timeout-that-retryrecover-can-handle" class="md-nav__link">
+  <a href="#timeoutasfailureduration-timeout-a-timeout-that-retryrecover-can-handle" class="md-nav__link">
     <span class="md-ellipsis">
       
-        .timeoutAsFailure(duration) — a timeout that retry/recover can handle
+        .timeoutAsFailure(duration: Timeout) — a timeout that retry/recover can handle
       
     </span>
   </a>
@@ -898,10 +898,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#retrymaxattempts-delay-backoff" class="md-nav__link">
+  <a href="#retrymaxattempts-maxattempts-delay-fixeddelay-backoff" class="md-nav__link">
     <span class="md-ellipsis">
       
-        .retry(maxAttempts, delay, backoff)
+        .retry(maxAttempts: MaxAttempts, delay: FixedDelay, backoff)
       
     </span>
   </a>
@@ -2230,10 +2230,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#timeoutduration-default" class="md-nav__link">
+  <a href="#timeoutduration-timeout-default" class="md-nav__link">
     <span class="md-ellipsis">
       
-        .timeout(duration, default)
+        .timeout(duration: Timeout, default)
       
     </span>
   </a>
@@ -2241,10 +2241,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#timeoutasfailureduration-a-timeout-that-retryrecover-can-handle" class="md-nav__link">
+  <a href="#timeoutasfailureduration-timeout-a-timeout-that-retryrecover-can-handle" class="md-nav__link">
     <span class="md-ellipsis">
       
-        .timeoutAsFailure(duration) — a timeout that retry/recover can handle
+        .timeoutAsFailure(duration: Timeout) — a timeout that retry/recover can handle
       
     </span>
   </a>
@@ -2263,10 +2263,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#retrymaxattempts-delay-backoff" class="md-nav__link">
+  <a href="#retrymaxattempts-maxattempts-delay-fixeddelay-backoff" class="md-nav__link">
     <span class="md-ellipsis">
       
-        .retry(maxAttempts, delay, backoff)
+        .retry(maxAttempts: MaxAttempts, delay: FixedDelay, backoff)
       
     </span>
   </a>
@@ -3125,7 +3125,7 @@
 </div>
 <h3 id="error-handling">Error handling<a class="headerlink" href="#error-handling" title="Permanent link">&para;</a></h3>
 <p><strong>Use this when:</strong> you need fallbacks, timeouts, or retries.</p>
-<h4 id="timeoutduration-default"><code>.timeout(duration, default)</code><a class="headerlink" href="#timeoutduration-default" title="Permanent link">&para;</a></h4>
+<h4 id="timeoutduration-timeout-default"><code>.timeout(duration: Timeout, default)</code><a class="headerlink" href="#timeoutduration-timeout-default" title="Permanent link">&para;</a></h4>
 <div class="tabbed-set tabbed-alternate" data-tabs="10:3"><input checked="checked" id="__tabbed_10_1" name="__tabbed_10" type="radio" /><input id="__tabbed_10_2" name="__tabbed_10" type="radio" /><input id="__tabbed_10_3" name="__tabbed_10" type="radio" /><div class="tabbed-labels"><label for="__tabbed_10_1">Raw Coroutines</label><label for="__tabbed_10_2">Arrow</label><label for="__tabbed_10_3">KAP</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
@@ -3139,20 +3139,20 @@
 </div>
 <div class="tabbed-block">
 <div class="language-kotlin highlight"><pre><span></span><code><span id="__span-34-1"><a id="__codelineno-34-1" name="__codelineno-34-1" href="#__codelineno-34-1"></a><span class="kd">val</span><span class="w"> </span><span class="nv">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Kap</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">fetchSlowService</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
-</span><span id="__span-34-2"><a id="__codelineno-34-2" name="__codelineno-34-2" href="#__codelineno-34-2"></a><span class="w">    </span><span class="p">.</span><span class="na">timeout</span><span class="p">(</span><span class="m">500.</span><span class="n">milliseconds</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;fallback-value&quot;</span><span class="p">)</span>
+</span><span id="__span-34-2"><a id="__codelineno-34-2" name="__codelineno-34-2" href="#__codelineno-34-2"></a><span class="w">    </span><span class="p">.</span><span class="na">timeout</span><span class="p">(</span><span class="n">Timeout</span><span class="p">(</span><span class="m">500.</span><span class="n">milliseconds</span><span class="p">),</span><span class="w"> </span><span class="s">&quot;fallback-value&quot;</span><span class="p">)</span>
 </span><span id="__span-34-3"><a id="__codelineno-34-3" name="__codelineno-34-3" href="#__codelineno-34-3"></a><span class="w">    </span><span class="p">.</span><span class="na">evalGraph</span><span class="p">()</span>
 </span></code></pre></div>
 </div>
 </div>
 </div>
-<h4 id="timeoutasfailureduration-a-timeout-that-retryrecover-can-handle"><code>.timeoutAsFailure(duration)</code> — a timeout that retry/recover can handle<a class="headerlink" href="#timeoutasfailureduration-a-timeout-that-retryrecover-can-handle" title="Permanent link">&para;</a></h4>
-<p><code>timeout(duration)</code> fails with <code>TimeoutCancellationException</code>, which is a <code>CancellationException</code> — and by law every <code>retry</code> rethrows cancellations, so <code>timeout(d).retry(...)</code> <strong>never retries a slow call</strong>. Use <code>timeoutAsFailure(d)</code> when the timeout should be an ordinary failure (<code>KapTimeoutException</code>) that <code>retry</code>, <code>recover</code> and <code>settled</code> can handle:</p>
+<h4 id="timeoutasfailureduration-timeout-a-timeout-that-retryrecover-can-handle"><code>.timeoutAsFailure(duration: Timeout)</code> — a timeout that retry/recover can handle<a class="headerlink" href="#timeoutasfailureduration-timeout-a-timeout-that-retryrecover-can-handle" title="Permanent link">&para;</a></h4>
+<p><code>timeout(duration: Timeout)</code> fails with <code>TimeoutCancellationException</code>, which is a <code>CancellationException</code> — and by law every <code>retry</code> rethrows cancellations, so <code>timeout(Timeout(d)).retry(...)</code> <strong>never retries a slow call</strong>. Use <code>timeoutAsFailure(Timeout(d))</code> when the timeout should be an ordinary failure (<code>KapTimeoutException</code>) that <code>retry</code>, <code>recover</code> and <code>settled</code> can handle:</p>
 <div class="language-kotlin highlight"><pre><span></span><code><span id="__span-35-1"><a id="__codelineno-35-1" name="__codelineno-35-1" href="#__codelineno-35-1"></a><span class="kd">val</span><span class="w"> </span><span class="nv">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Kap</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">fetchSlowService</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
-</span><span id="__span-35-2"><a id="__codelineno-35-2" name="__codelineno-35-2" href="#__codelineno-35-2"></a><span class="w">    </span><span class="p">.</span><span class="na">timeoutAsFailure</span><span class="p">(</span><span class="m">2.</span><span class="n">seconds</span><span class="p">)</span><span class="w">   </span><span class="c1">// KapTimeoutException, not a cancellation</span>
+</span><span id="__span-35-2"><a id="__codelineno-35-2" name="__codelineno-35-2" href="#__codelineno-35-2"></a><span class="w">    </span><span class="p">.</span><span class="na">timeoutAsFailure</span><span class="p">(</span><span class="n">Timeout</span><span class="p">(</span><span class="m">2.</span><span class="n">seconds</span><span class="p">))</span><span class="w">   </span><span class="c1">// KapTimeoutException, not a cancellation</span>
 </span><span id="__span-35-3"><a id="__codelineno-35-3" name="__codelineno-35-3" href="#__codelineno-35-3"></a><span class="w">    </span><span class="p">.</span><span class="na">retry</span><span class="p">(</span><span class="n">Schedule</span><span class="p">.</span><span class="na">times</span><span class="o">&lt;</span><span class="n">Throwable</span><span class="o">&gt;</span><span class="p">(</span><span class="n">RepeatCount</span><span class="p">(</span><span class="m">3</span><span class="p">)))</span><span class="w">  </span><span class="c1">// retries slow calls too (kap-resilience)</span>
 </span><span id="__span-35-4"><a id="__codelineno-35-4" name="__codelineno-35-4" href="#__codelineno-35-4"></a><span class="w">    </span><span class="p">.</span><span class="na">evalGraph</span><span class="p">()</span>
 </span></code></pre></div>
-<p>There is also a <code>timeout(duration, fallback: Kap&lt;A&gt;)</code> overload that runs a fallback graph on expiry.</p>
+<p>There is also a <code>timeout(duration: Timeout, fallback: Kap&lt;A&gt;)</code> overload that runs a fallback graph on expiry.</p>
 <h4 id="recover-recoverwith"><code>.recover { }</code> / <code>.recoverWith { }</code><a class="headerlink" href="#recover-recoverwith" title="Permanent link">&para;</a></h4>
 <div class="tabbed-set tabbed-alternate" data-tabs="11:3"><input checked="checked" id="__tabbed_11_1" name="__tabbed_11" type="radio" /><input id="__tabbed_11_2" name="__tabbed_11" type="radio" /><input id="__tabbed_11_3" name="__tabbed_11" type="radio" /><div class="tabbed-labels"><label for="__tabbed_11_1">Raw Coroutines</label><label for="__tabbed_11_2">Arrow</label><label for="__tabbed_11_3">KAP</label></div>
 <div class="tabbed-content">
@@ -3177,7 +3177,7 @@
 </div>
 </div>
 </div>
-<h4 id="retrymaxattempts-delay-backoff"><code>.retry(maxAttempts, delay, backoff)</code><a class="headerlink" href="#retrymaxattempts-delay-backoff" title="Permanent link">&para;</a></h4>
+<h4 id="retrymaxattempts-maxattempts-delay-fixeddelay-backoff"><code>.retry(maxAttempts: MaxAttempts, delay: FixedDelay, backoff)</code><a class="headerlink" href="#retrymaxattempts-maxattempts-delay-fixeddelay-backoff" title="Permanent link">&para;</a></h4>
 <p>Simple retry (for composable Schedule-based retry, see <a href="../kap-resilience/">kap-resilience</a>):</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="12:3"><input checked="checked" id="__tabbed_12_1" name="__tabbed_12" type="radio" /><input id="__tabbed_12_2" name="__tabbed_12" type="radio" /><input id="__tabbed_12_3" name="__tabbed_12" type="radio" /><div class="tabbed-labels"><label for="__tabbed_12_1">Raw Coroutines</label><label for="__tabbed_12_2">Arrow</label><label for="__tabbed_12_3">KAP</label></div>
 <div class="tabbed-content">
@@ -3205,7 +3205,7 @@
 </div>
 <div class="tabbed-block">
 <div class="language-kotlin highlight"><pre><span></span><code><span id="__span-41-1"><a id="__codelineno-41-1" name="__codelineno-41-1" href="#__codelineno-41-1"></a><span class="kd">val</span><span class="w"> </span><span class="nv">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Kap</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">flakyService</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
-</span><span id="__span-41-2"><a id="__codelineno-41-2" name="__codelineno-41-2" href="#__codelineno-41-2"></a><span class="w">    </span><span class="p">.</span><span class="na">retry</span><span class="p">(</span><span class="m">3</span><span class="p">,</span><span class="w"> </span><span class="n">delay</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">10.</span><span class="n">milliseconds</span><span class="p">)</span>
+</span><span id="__span-41-2"><a id="__codelineno-41-2" name="__codelineno-41-2" href="#__codelineno-41-2"></a><span class="w">    </span><span class="p">.</span><span class="na">retry</span><span class="p">(</span><span class="n">MaxAttempts</span><span class="p">(</span><span class="m">3</span><span class="p">),</span><span class="w"> </span><span class="n">delay</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">FixedDelay</span><span class="p">(</span><span class="m">10.</span><span class="n">milliseconds</span><span class="p">))</span>
 </span><span id="__span-41-3"><a id="__codelineno-41-3" name="__codelineno-41-3" href="#__codelineno-41-3"></a><span class="w">    </span><span class="p">.</span><span class="na">evalGraph</span><span class="p">()</span>
 </span></code></pre></div>
 </div>
@@ -3855,15 +3855,15 @@ suspend block records exactly once under cancellation. The optional
 </tr>
 <tr>
 <td>Retry on failure</td>
-<td><code>.retry(maxAttempts, delay = …)</code> (core) / <code>.retry(schedule)</code> (kap-resilience)</td>
+<td><code>.retry(maxAttempts: MaxAttempts, delay = FixedDelay(…))</code> (core) / <code>.retry(schedule)</code> (kap-resilience)</td>
 </tr>
 <tr>
 <td>Timeout with fallback</td>
-<td><code>.timeout(duration, default)</code></td>
+<td><code>.timeout(duration: Timeout, default)</code></td>
 </tr>
 <tr>
 <td>Timeout that retry can handle</td>
-<td><code>.timeoutAsFailure(duration)</code></td>
+<td><code>.timeoutAsFailure(duration: Timeout)</code></td>
 </tr>
 <tr>
 <td>Recover from errors</td>
