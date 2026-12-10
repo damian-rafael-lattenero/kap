@@ -49,6 +49,27 @@ tasks.register("benchmarks") {
     dependsOn(":benchmarks:jmh")
 }
 
+// ── JVM-only Maven Local publish (JVM consumers, CI included) ───────────────
+// `publishToMavenLocal` walks every KMP target (JS, Wasm, four native
+// platforms), so a runner without Apple SDKs pays for artifacts no JVM
+// consumer resolves. This alias publishes exactly the publications a plain
+// JVM build reads: each module's KMP root metadata plus its JVM artifact
+// (JVM-only modules publish their single `maven` publication). The task list
+// resolves lazily at graph time, after every module's publications exist.
+tasks.register("publishJvmToMavenLocal") {
+    group = "publishing"
+    description = "Publishes every module's JVM artifact and KMP root metadata to Maven Local."
+    dependsOn(provider {
+        subprojects.flatMap { module ->
+            listOf(
+                "publishJvmPublicationToMavenLocal",
+                "publishKotlinMultiplatformPublicationToMavenLocal",
+                "publishMavenPublicationToMavenLocal",
+            ).mapNotNull { taskName -> module.tasks.findByName(taskName) }
+        }
+    })
+}
+
 // ── Built with the newest LTS, runs on 21+ ──────────────────────────────────
 // Every module declares jvmToolchain(25) (the compiler JDK — and, since the
 // detekt 2.0 upgrade, the Gradle daemon's JDK too: there is a single JVM in
