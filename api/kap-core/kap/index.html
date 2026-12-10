@@ -263,7 +263,7 @@
                   </span></span></div>
               <div>
                 <div class="title">
-                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kap-core/commonMain"><div class="symbol monospace"><span class="token keyword">data </span><span class="token keyword">class </span><a href="-meter-failure/index.html">MeterFailure</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter "><span class="token keyword">val </span>operation<span class="token operator">: </span><a href="-meter-operation/index.html">MeterOperation</a><span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>name<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>tags<span class="token operator">: </span><a href="-tags/index.html">Tags</a><span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>error<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-throwable/index.html">Throwable</a></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">One instrumentation failure of a guarded meter: what was attempted, under which name and tags, and the failure itself.</p></div></div></div>
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kap-core/commonMain"><div class="symbol monospace"><span class="token keyword">data </span><span class="token keyword">class </span><a href="-meter-failure/index.html">MeterFailure</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter "><span class="token keyword">val </span>operation<span class="token operator">: </span><a href="-meter-operation/index.html">MeterOperation</a><span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>name<span class="token operator">: </span><a href="-metric-name/index.html">MetricName</a><span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>tags<span class="token operator">: </span><a href="-tags/index.html">Tags</a><span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>error<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-throwable/index.html">Throwable</a></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">One instrumentation failure of a guarded meter: what was attempted, under which name and tags, and the failure itself.</p></div></div></div>
                 </div>
               </div>
             </div>
@@ -279,6 +279,21 @@
               <div>
                 <div class="title">
                   <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kap-core/commonMain"><div class="symbol monospace"><span class="token keyword">enum class </span><a href="-meter-operation/index.html">MeterOperation</a> : <a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-enum/index.html">Enum</a><span class="token operator">&lt;</span><a href="-meter-operation/index.html">MeterOperation</a><span class="token operator">&gt; </span></div><div class="brief "><p class="paragraph">The meter operation that failed — the honest "who" of a <a href="-meter-failure/index.html">MeterFailure</a>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1934856095%2FClasslikes%2F606109949" anchor-label="MetricName" id="-1934856095%2FClasslikes%2F606109949" data-filterable-set=":kap-core/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":kap-core/commonMain" data-filterable-set=":kap-core/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-metric-name/index.html"><span>Metric</span><wbr><span><span>Name</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1934856095%2FClasslikes%2F606109949"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kap-core/commonMain"><div class="symbol monospace"><span class="token keyword">inline value </span><span class="token keyword">class </span><a href="-metric-name/index.html">MetricName</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter "><span class="token keyword">val </span>value<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">The stable identity of a metric. Tags are dimensions of the same name, never part of it.</p></div></div></div>
                 </div>
               </div>
             </div>
@@ -313,6 +328,21 @@
               </div>
             </div>
           </div>
+<a data-name="766411031%2FClasslikes%2F606109949" anchor-label="TagKey" id="766411031%2FClasslikes%2F606109949" data-filterable-set=":kap-core/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":kap-core/commonMain" data-filterable-set=":kap-core/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-tag-key/index.html"><span>Tag</span><wbr><span><span>Key</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="766411031%2FClasslikes%2F606109949"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kap-core/commonMain"><div class="symbol monospace"><span class="token keyword">inline value </span><span class="token keyword">class </span><a href="-tag-key/index.html">TagKey</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter "><span class="token keyword">val </span>value<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">A tag dimension's key. Unique inside one Tags value.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
 <a data-name="1553077923%2FClasslikes%2F606109949" anchor-label="Tags" id="1553077923%2FClasslikes%2F606109949" data-filterable-set=":kap-core/commonMain"></a>
           <div class="table-row table-row_content" data-filterable-current=":kap-core/commonMain" data-filterable-set=":kap-core/commonMain">
             <div class="main-subrow keyValue ">
@@ -324,6 +354,21 @@
               <div>
                 <div class="title">
                   <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kap-core/commonMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="-tags/index.html">Tags</a></div><div class="brief "><p class="paragraph">An immutable, ordered set of metric dimensions. Build one where the dimensions are known (wiring time) and reuse it on the hot path — the same value can be passed to every sample without allocating again.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1638416645%2FClasslikes%2F606109949" anchor-label="TagValue" id="1638416645%2FClasslikes%2F606109949" data-filterable-set=":kap-core/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":kap-core/commonMain" data-filterable-set=":kap-core/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-tag-value/index.html"><span>Tag</span><wbr><span><span>Value</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1638416645%2FClasslikes%2F606109949"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kap-core/commonMain"><div class="symbol monospace"><span class="token keyword">inline value </span><span class="token keyword">class </span><a href="-tag-value/index.html">TagValue</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter "><span class="token keyword">val </span>value<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">A tag dimension's value. Empty is legal (Prometheus allows an empty label value).</p></div></div></div>
                 </div>
               </div>
             </div>
