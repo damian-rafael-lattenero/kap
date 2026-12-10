@@ -194,10 +194,10 @@ fun <E, A, B> Iterable<A>.traverseV(
  * Like [traverseV] but limits the number of concurrent computations.
  */
 fun <E, A, B> Iterable<A>.traverseV(
-    concurrency: Int,
+    concurrency: Concurrency,
     f: (A) -> Kap<Either<NonEmptyList<E>, B>>,
 ): Kap<Either<NonEmptyList<E>, List<B>>> = Kap {
-    val semaphore = Semaphore(concurrency)
+    val semaphore = Semaphore(concurrency.value)
     val results = map { a ->
         async { semaphore.withPermit { with(f(a)) { execute() } } }
     }.awaitAll()
@@ -221,7 +221,7 @@ fun <E, A> Iterable<Kap<Either<NonEmptyList<E>, A>>>.sequenceV(): Kap<Either<Non
  * Like [sequenceV] but limits the number of concurrent computations.
  */
 fun <E, A> Iterable<Kap<Either<NonEmptyList<E>, A>>>.sequenceV(
-    concurrency: Int,
+    concurrency: Concurrency,
 ): Kap<Either<NonEmptyList<E>, List<A>>> =
     traverseV(concurrency) { it }
 

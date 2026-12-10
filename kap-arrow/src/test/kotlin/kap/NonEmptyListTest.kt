@@ -394,7 +394,7 @@ class NonEmptyListTest {
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun `traverseSettled bounded respects concurrency limit`() = runTest {
-        val results = nonEmptyListOf(1, 2, 3, 4, 5, 6).traverseSettled(2) { i ->
+        val results = nonEmptyListOf(1, 2, 3, 4, 5, 6).traverseSettled(Concurrency(2)) { i ->
             Kap {
                 delay(30.milliseconds)
                 "ok-$i"
@@ -443,7 +443,7 @@ class NonEmptyListTest {
             Kap { delay(25.milliseconds); "d" },
         )
 
-        val results = computations.sequenceSettled(2).evalGraph()
+        val results = computations.sequenceSettled(Concurrency(2)).evalGraph()
 
         assertEquals(50L, currentTime)
         assertTrue(results.all { it.isSuccess })

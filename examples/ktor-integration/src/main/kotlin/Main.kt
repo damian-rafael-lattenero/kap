@@ -656,7 +656,7 @@ fun Routing.arrowRoutes() {
     post("/validate-batch") {
         val req = call.receive<BatchValidationRequest>()
 
-        val result: Either<NonEmptyList<String>, List<ValidatedEmail>> = req.emails.traverseV(3) { email ->
+        val result: Either<NonEmptyList<String>, List<ValidatedEmail>> = req.emails.traverseV(Concurrency(3)) { email ->
                 Kap { Services.validateEmailFormat(email) }
             }.evalGraph()
 

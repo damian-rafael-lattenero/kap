@@ -184,7 +184,7 @@ open class ArrowBenchmark {
     // ════════════════════════════════════════════════════════════════════════
 
     @Benchmark fun kap_traverseV_bounded_20_c5_pass(): String = runBlocking {
-        val result = (1..20).toList().traverseV(concurrency = 5) { i ->
+        val result = (1..20).toList().traverseV(concurrency = Concurrency(5)) { i ->
             Kap<Either<NonEmptyList<String>, String>> { validate("item-$i", 30, pass = true) }
         }.evalGraph()
         when (result) {
@@ -194,7 +194,7 @@ open class ArrowBenchmark {
     }
 
     @Benchmark fun kap_traverseV_bounded_20_c5_half_fail(): String = runBlocking {
-        val result = (1..20).toList().traverseV(concurrency = 5) { i ->
+        val result = (1..20).toList().traverseV(concurrency = Concurrency(5)) { i ->
             Kap<Either<NonEmptyList<String>, String>> { validate("item-$i", 30, pass = i % 2 == 0) }
         }.evalGraph()
         when (result) {
