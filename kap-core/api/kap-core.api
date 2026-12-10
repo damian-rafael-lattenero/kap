@@ -158,6 +158,7 @@ public final class kap/FlowIntegrationKt {
 
 public final class kap/InteropKt {
 	public static final fun catching (Lkotlin/jvm/functions/Function2;)Lkap/Kap;
+	public static final fun catchingResult (Lkotlin/jvm/functions/Function0;)Ljava/lang/Object;
 	public static final fun delayed-VtjQ1oo (JLjava/lang/Object;)Lkap/Kap;
 	public static final fun delayed-VtjQ1oo (JLkotlin/jvm/functions/Function1;)Lkap/Kap;
 	public static final fun firstAsKap (Lkotlinx/coroutines/flow/Flow;)Lkap/Kap;
@@ -189,6 +190,7 @@ public final class kap/KapKt {
 	public static final fun discard (Lkap/Kap;)Lkap/Kap;
 	public static final fun evalGraph (Lkap/Kap;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static final fun evalGraphTimed (Lkap/Kap;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static final fun evalSettled (Lkap/Kap;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static final fun getContext ()Lkap/Kap;
 	public static final synthetic fun getEmpty (Lkap/Kap$Companion;)Lkap/Kap;
 	public static final fun kap (Lkotlin/jvm/functions/Function0;)Lkap/Kap;

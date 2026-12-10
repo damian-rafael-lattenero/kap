@@ -779,3 +779,19 @@ fun <A> Kap<A>.settled(): Kap<Result<A>> = Kap {
     }
 }
 
+/**
+ * [settled] then [evalGraph]: runs the graph **here** and answers its outcome
+ * as a [Result] — the failures-as-values form of [evalGraph], for call sites
+ * that want a value instead of a throw. Cancellation still propagates.
+ *
+ * The name keeps the execution edge visible: `.evalSettled()` *is* where the
+ * graph runs, and settles. It is the shorthand for the two-step spelling
+ * `settled().evalGraph()`, nothing more.
+ *
+ * ```
+ * val outcome: Result<User> = fetchUser().evalSettled()
+ * val user = outcome.getOrDefault(User.anonymous())
+ * ```
+ */
+suspend fun <A> Kap<A>.evalSettled(): Result<A> = settled().evalGraph()
+

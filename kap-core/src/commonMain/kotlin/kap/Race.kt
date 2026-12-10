@@ -7,23 +7,6 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.supervisorScope
 
-/**
- * One racer's outcome. An ordinary failure is a **value** — the race may discard it
- * and let another racer win. Cancellation is not: it marks the scope going down (or
- * this racer's own deadline), and converting it to a `Result` would reify control
- * flow — the same trap `settled`/`traverseSettled` refuse. Rethrowing it cancels the
- * racer, and the race observes a cancelled `Deferred` at `select`: terminal, as
- * documented.
- */
-@Suppress("TooGenericExceptionCaught")
-private inline fun <A> racerOutcome(block: () -> A): Result<A> = try {
-    Result.success(block())
-} catch (e: CancellationException) {
-    throw e
-} catch (e: Throwable) {
-    Result.failure(e)
-}
-
 // ── race: first to *succeed* wins, loser is cancelled ───────────────────
 
 /**
@@ -137,7 +120,7 @@ fun <A> raceN(vararg computations: Kap<A>): Kap<A> {
     return Kap {
         supervisorScope {
             val deferreds: List<Deferred<Result<A>>> =
-                computations.map { c -> async { racerOutcome { with(c) { execute() } } } }
+                computations.map { c -> async { catchingResult { with(c) { execute() } } } }
             try {
                 awaitFirstSuccess(deferreds.toMutableSet(), mutableListOf())
             } finally {

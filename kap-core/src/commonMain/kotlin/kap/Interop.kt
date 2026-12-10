@@ -94,3 +94,25 @@ fun <A> catching(block: suspend CoroutineScope.() -> A): Kap<Result<A>> = Kap {
         Result.failure(e)
     }
 }
+
+/**
+ * The synchronous twin of [catching]: an ordinary block's outcome as a
+ * [Result] value.
+ *
+ * The law is the same, and it is the one `runCatching` gets wrong: a
+ * [CancellationException] is control flow and is **never** caught; only an
+ * ordinary failure becomes `Result.failure`. Use this for plain, non-suspend
+ * calls (a JDBC read, a parse of already-loaded bytes); use [catching] or
+ * [settled] at a Kap boundary.
+ *
+ * ```
+ * val row: Result<Row> = catchingResult { statement.executeQuery(sql) }
+ * ```
+ */
+inline fun <A> catchingResult(block: () -> A): Result<A> = try {
+    Result.success(block())
+} catch (e: CancellationException) {
+    throw e
+} catch (e: Throwable) {
+    Result.failure(e)
+}

@@ -86,6 +86,15 @@ KapHttp.cioClient(requestTimeout = 2.seconds) -> KapHttp.cioClient(requestTimeou
   which suspends the coroutine but not the call. Laws in `BlockingTest.kt`
   (the value flows; cancellation interrupts the blocked thread). Docs:
   `docs/guide/coroutines-traps.md`, trap 4.
+- **`catchingResult` — the synchronous CE-safe catch** (kap-core). The twin of
+  `catching` for ordinary blocks: an ordinary failure becomes a `Result` value,
+  a `CancellationException` is rethrown. The primitive that replaces
+  `runCatching` at plain call sites, where the laundering bug lived. Laws in
+  `CatchingResultTest.kt`.
+- **`evalSettled` — run and capture** (kap-core). The named shorthand for
+  `settled().evalGraph()`: runs the graph HERE and answers its outcome as a
+  `Result`; cancellation still propagates. The execution edge stays visible in
+  the name. Laws in `CatchingResultTest.kt`.
 - **`converge` — the lawful iteration primitive** (kap-core). A suspend-capable
   fold whose step decides whether the sequence continues: `Convergence.Next`
   carries the next state, `Convergence.Stop` ends the fold with the final one.
