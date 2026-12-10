@@ -4,6 +4,76 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [6.0.0] - unreleased, local Maven only (not published to Maven Central)
+
+The type sweep: every scalar role in the public API is now a nominal value
+class. Source-breaking by design, because a raw `String`, `Int`, `Duration` or
+`Boolean` no longer compiles at the wrong call site. Behavior and the algebraic
+laws are unchanged; the compiler now carries the roles.
+
+The 6.0.0 artifacts are installed to Maven Local for the fleet only; Maven
+Central publication waits for the monthly size limit to reset (2027-01-01).
+This entry supersedes the unpublished 5.10.0 below and carries its `converge`
+and `ProcessHandle.beats` changes too.
+
+### Breaking
+
+- **kap-core.** `Meter` takes `MetricName`; `Tags.of` takes `Pair<TagKey,
+  TagValue>`, and `Tags.forEach`/`asMap` are typed; `MeterFailure.name` is
+  `MetricName`. `traverse`/`sequence`/`traverseDiscard`/`sequenceDiscard` and
+  their `Settled` forms, plus `Flow.mapKap`/`mapKapOrdered`, take `Concurrency`.
+  `Kap.named`, `Kap.traced` and `TraceEvent` use `OperationName`.
+  `timeout`/`timeoutAsFailure` take `Timeout`; `retry` takes
+  `MaxAttempts`/`FixedDelay`/`Attempt`; `exponential` is
+  `(FixedDelay) -> FixedDelay`; `TimedResult.duration` is `ElapsedTime`.
+- **kap-resilience.** `CircuitBreaker` takes `MaxFailures`, `RetryAfter`,
+  `SuccessThreshold` and `CircuitName`; the rejection carries
+  `CircuitName`/`RemainingTime`. `RateLimiter` takes `PermitCount`/`RateWindow`.
+  `Schedule` factories and `Decision.Continue` use `AttemptIndex`,
+  `RepeatCount`, `Delay`, `MaxDelay`, `TimeBudget`, `BackoffFactor`,
+  `JitterFactor` and `QuietWindow`; `RetryResult` uses `RepeatCount`/
+  `TotalDelay`. `Process` and `Supervisor` take `ProcessName`, `ChildName`,
+  `MaxRestarts`, `RestartDelay`, `HeartbeatInterval` and `RestartCount`;
+  `RestartPolicy` takes `RestartDelay`/`MaxRestarts`; `DEFAULT_MAX_RESTARTS` is
+  a `MaxRestarts` value; restart counters are `StateFlow<RestartCount>` and the
+  supervisor map is keyed by `ChildName`.
+- **kap-stream.** `Backpressure` capacities are `SlotCount`/`BufferCapacity`;
+  `KapProcess` takes `MailboxName`/`ItemBudget`; `Progress` is `TotalItems`
+  plus `ProgressState` (`Working`/`Quiet`); `mapKap`/`mapKapOrdered`/
+  `flatMapKap` take `Concurrency`.
+- **kap-arrow.** The bounded `traverseV`/`sequenceV` take `Concurrency`.
+- **kap-fs.** `Flock.withLock` takes `LockDeadline`/`PollInterval`; `Heartbeat`
+  uses `EpochMillis`/`StaleAfter`.
+- **kap-ktor.** `cioClient` takes `RequestTimeout`/`SocketTimeout`/
+  `ConnectTimeout`; the plugin registers breakers by `CircuitName`.
+- **Behavior changes.** `HeartbeatInterval` rejects `Duration.INFINITE`; use
+  `Duration.ZERO` to disable the heartbeat. A plugin-registered breaker now
+  passes its registered name into the breaker, so rejections name it. Java
+  source callers of value-class parameters see mangled method names.
+
+### Migration
+
+```kotlin
+// before -> after
+meter.increment("polls")                     -> meter.increment(MetricName("polls"))
+Tags.of("lane" to "main")                     -> Tags.of(TagKey("lane") to TagValue("main"))
+ids.traverse(4) { ... }                       -> ids.traverse(Concurrency(4)) { ... }
+CircuitBreaker(5, 30.seconds)                 -> CircuitBreaker(MaxFailures(5), RetryAfter(30.seconds))
+RateLimiter(30, 1.seconds)                    -> RateLimiter(PermitCount(30), RateWindow(1.seconds))
+Schedule.times<Throwable>(3)                  -> Schedule.times<Throwable>(RepeatCount(3))
+Schedule.exponential(100.milliseconds)        -> Schedule.exponential(Delay(100.milliseconds))
+Schedule.debounce(3)                          -> Schedule.debounce(QuietWindow(3))
+Backpressure.Buffer(64)                       -> Backpressure.Buffer(BufferCapacity.slots(64))
+Progress(total = n, quiet = true)             -> Progress(TotalItems(n), ProgressState.Quiet)
+.timeout(3.seconds)                           -> .timeout(Timeout(3.seconds))
+Kap { ... }.retry(3)                          -> Kap { ... }.retry(MaxAttempts(3))
+RestartPolicy.exponential(base = 1.seconds)   -> RestartPolicy.exponential(base = RestartDelay(1.seconds))
+KapProcess("mailbox", ...)                    -> KapProcess(MailboxName("mailbox"), ...)
+Flock.withLock(deadline = 5.seconds)          -> Flock.withLock(deadline = LockDeadline(5.seconds))
+Heartbeat.isStale(olderThan = 1.minutes)      -> Heartbeat.isStale(olderThan = StaleAfter(1.minutes))
+KapHttp.cioClient(requestTimeout = 2.seconds) -> KapHttp.cioClient(requestTimeout = RequestTimeout(2.seconds))
+```
+
 ## [5.10.0] - unpublished (Maven Central monthly size limit; resets 2027-01-01)
 
 ### Added

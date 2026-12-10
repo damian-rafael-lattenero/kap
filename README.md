@@ -717,17 +717,17 @@ plugins {
 }
 
 dependencies {
-    implementation("io.github.damian-rafael-lattenero:kap-core:5.10.0")
+    implementation("io.github.damian-rafael-lattenero:kap-core:6.0.0")
 
     // optional — add any combination
-    implementation("io.github.damian-rafael-lattenero:kap-resilience:5.10.0")
-    implementation("io.github.damian-rafael-lattenero:kap-arrow:5.10.0")
-    implementation("io.github.damian-rafael-lattenero:kap-ksp-annotations:5.10.0")
-    ksp("io.github.damian-rafael-lattenero:kap-ksp:5.10.0")
+    implementation("io.github.damian-rafael-lattenero:kap-resilience:6.0.0")
+    implementation("io.github.damian-rafael-lattenero:kap-arrow:6.0.0")
+    implementation("io.github.damian-rafael-lattenero:kap-ksp-annotations:6.0.0")
+    ksp("io.github.damian-rafael-lattenero:kap-ksp:6.0.0")
 }
 ```
 
-Everything is on Maven Central. Built with Kotlin 2.5.0 and kotlinx-coroutines 1.11.0; KSP processor 2.3.15.
+6.0.0 is a **local Maven release** for the fleet: run `./gradlew publishToMavenLocal` and add `mavenLocal()` to resolve it. Earlier artifacts are on Maven Central; Central publication of 6.0.0 waits for the monthly size limit (2027-01-01). Built with Kotlin 2.5.0 and kotlinx-coroutines 1.11.0; KSP processor 2.3.15.
 
 > **[Starter project](https://github.com/damian-rafael-lattenero/kap-starter)** — clone and run in 30 seconds.
 
