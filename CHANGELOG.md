@@ -78,6 +78,14 @@ KapHttp.cioClient(requestTimeout = 2.seconds) -> KapHttp.cioClient(requestTimeou
 
 ### Added
 
+- **`Kap.blocking` — the interruptible blocking edge** (kap-core, JVM). Wraps a
+  blocking call (JDBC, sockets, NIO, blocking queues) in `runInterruptible`:
+  cancelling the graph, or a `.timeout(...)` above it, now INTERRUPTS the
+  blocked thread instead of leaving it busy until the call returns. The
+  correct shape users were writing by hand as `withContext(Dispatchers.IO)`,
+  which suspends the coroutine but not the call. Laws in `BlockingTest.kt`
+  (the value flows; cancellation interrupts the blocked thread). Docs:
+  `docs/guide/coroutines-traps.md`, trap 4.
 - **`converge` — the lawful iteration primitive** (kap-core). A suspend-capable
   fold whose step decides whether the sequence continues: `Convergence.Next`
   carries the next state, `Convergence.Stop` ends the fold with the final one.
@@ -97,6 +105,14 @@ KapHttp.cioClient(requestTimeout = 2.seconds) -> KapHttp.cioClient(requestTimeou
 
 ### Changed
 
+- **`raceN` / `raceQuorum` stop reifying cancellation as a value**
+  (kap-core, kap-resilience). Their racer wrapper now rethrows
+  `CancellationException` and keeps ordinary failures as values, so a racer's
+  own `withTimeout` reaches the race as a cancelled `Deferred` — terminal, as
+  both KDocs always said. No public behavior change. `race` keeps its pinned
+  hedge semantics (a racer's CE is a discardable failure, the other racer may
+  win — `EdgeCaseStressTest`); its KDoc now says so explicitly and points at
+  `settled` for per-racer budgets. Laws in `RaceTerminalCancellationTest.kt`.
 - The hand-rolled waits are gone from every library and test source: CAS
   retries are `tailrec`, bounded races and quorum races recurse, the schedule
   engines are folds over `converge`, and the tests park on `awaitCancellation`

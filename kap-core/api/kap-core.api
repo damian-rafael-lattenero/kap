@@ -12,6 +12,11 @@ public final class kap/Attempt {
 	public final synthetic fun unbox-impl ()I
 }
 
+public final class kap/BlockingKt {
+	public static final fun blocking (Lkap/Kap$Companion;Lkotlinx/coroutines/CoroutineDispatcher;Lkotlin/jvm/functions/Function0;)Lkap/Kap;
+	public static synthetic fun blocking$default (Lkap/Kap$Companion;Lkotlinx/coroutines/CoroutineDispatcher;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Lkap/Kap;
+}
+
 public final class kap/CollectionsKt {
 	public static final fun sequence (Ljava/lang/Iterable;)Lkap/Kap;
 	public static final fun sequence-1EtgmDE (Ljava/lang/Iterable;I)Lkap/Kap;

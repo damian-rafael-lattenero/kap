@@ -75,6 +75,19 @@ private suspend fun <A> awaitQuorum(
     return awaitQuorum(pending, successes, errors, required, maxFailuresAllowed)
 }
 
+/**
+ * One racer's outcome — the same law as core's `Race.kt`: an ordinary failure is
+ * a value the quorum may discard, cancellation rethrows and is terminal.
+ */
+@Suppress("TooGenericExceptionCaught")
+private inline fun <A> racerOutcome(block: () -> A): Result<A> = try {
+    Result.success(block())
+} catch (e: CancellationException) {
+    throw e
+} catch (e: Throwable) {
+    Result.failure(e)
+}
+
 @OptIn(ExperimentalCoroutinesApi::class)
 fun <A> raceQuorum(required: Int, vararg computations: Kap<A>): Kap<List<A>> {
     require(computations.isNotEmpty()) { "raceQuorum requires at least one computation" }
@@ -91,7 +104,7 @@ fun <A> raceQuorum(required: Int, vararg computations: Kap<A>): Kap<List<A>> {
     return Kap {
         supervisorScope {
             val deferreds: List<Deferred<Result<A>>> =
-                computations.map { c -> async { runCatching { with(c) { execute() } } } }
+                computations.map { c -> async { racerOutcome { with(c) { execute() } } } }
             try {
                 awaitQuorum(
                     pending = deferreds.toMutableSet(),
