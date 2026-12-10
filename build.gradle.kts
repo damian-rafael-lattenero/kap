@@ -85,7 +85,7 @@ rootProject.plugins.withType<org.jetbrains.kotlin.gradle.targets.js.yarn.YarnPlu
         resolution("fast-uri", "3.1.9")
         resolution("follow-redirects", "1.16.2")
         resolution("glob", "14.0.6")
-        resolution("minimatch", "11.0.8")
+        resolution("minimatch", "11.0.10")
         resolution("qs", "6.16.1")
         resolution("serialize-javascript", "7.1.3")
         resolution("terser", "5.51.3")
