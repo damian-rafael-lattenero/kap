@@ -23,7 +23,7 @@ durations, scrape-time gauges, Prometheus rendering).
 ## Wiring
 
 The adapter lives in `kap.micrometer` (`import kap.micrometer.MicrometerMeter`);
-the SPI stays in `kap` (`import kap.Meter`, `kap.Tags`). Decide once at boot,
+the SPI stays in `kap` (`import kap.Meter`, `kap.MetricName`, `kap.Tags`). Decide once at boot,
 exactly like any other dependency of the `Meter` SPI:
 
 ```kotlin
@@ -50,10 +50,10 @@ registry renders them Prometheus-style:
 
 | KAP call | Prometheus |
 |---|---|
-| `increment("kap.turns.started")` | `kap_turns_started_total` |
-| `increment("kap.turns.sealed", Tags.of("outcome" to "failed"))` | `kap_turns_sealed_total{outcome="failed"}` |
-| `record("kap.brain.request", duration)` | `kap_brain_request_seconds_count` / `_sum` / `_max` |
-| `gauge("kap.outbox.depth", Tags.of("lane" to "main")) { ... }` | `kap_outbox_depth{lane="main"}` |
+| `increment(MetricName("kap.turns.started"))` | `kap_turns_started_total` |
+| `increment(MetricName("kap.turns.sealed"), Tags.of(TagKey("outcome") to TagValue("failed")))` | `kap_turns_sealed_total{outcome="failed"}` |
+| `record(MetricName("kap.brain.request"), duration)` | `kap_brain_request_seconds_count` / `_sum` / `_max` |
+| `gauge(MetricName("kap.outbox.depth"), Tags.of(TagKey("lane") to TagValue("main"))) { ... }` | `kap_outbox_depth{lane="main"}` |
 
 Tags are **dimensions of the same name**, never part of it: two `outcome`
 values are one timer name with two tag sets, not two names. Build `Tags`
@@ -62,18 +62,20 @@ values once at wiring time and reuse them on the hot path.
 ## Counters, timers, gauges
 
 ```kotlin
-meter.increment("kap.poller.cycles")
-meter.increment("kap.handler.duration", Tags.of("verb" to "/tasks"))
+meter.increment(MetricName("kap.poller.cycles"))
+meter.increment(MetricName("kap.handler.duration"), Tags.of(TagKey("verb") to TagValue("/tasks")))
 
 // timed operations take the CALL — cancellation still records exactly once
-val answer = meter.time("kap.brain.request") { brain.ask(prompt) }
-val fetched = meter.timeSuspending("kap.http.get") { client.get(url) }
+val answer = meter.time(MetricName("kap.brain.request")) { brain.ask(prompt) }
+val fetched = meter.timeSuspending(MetricName("kap.http.get")) { client.get(url) }
 
 // a duration measured elsewhere
-meter.record("kap.stream.callback", sample)
+meter.record(MetricName("kap.stream.callback"), sample)
 
 // gauges are read at scrape time, never cached
-meter.gauge("kap.outbox.depth", Tags.of("lane" to "main")) { outbox.depth().toDouble() }
+meter.gauge(MetricName("kap.outbox.depth"), Tags.of(TagKey("lane") to TagValue("main"))) {
+    outbox.depth().toDouble()
+}
 ```
 
 `MicrometerMeter` registers gauges with a **strong reference** to the
@@ -92,7 +94,7 @@ into the block. A throwing gauge supplier then reads as `NaN` — the honest
 
 ```kotlin
 val meter = Meter.guarded(MicrometerMeter(registry)) { failure ->
-    log.warn("metrics failure: ${failure.operation} ${failure.name}", failure.error)
+    log.warn("metrics failure: ${failure.operation} ${failure.name.value}", failure.error)
 }
 ```
 
@@ -105,7 +107,7 @@ scrape body itself is the contract:
 val registry = SimpleMeterRegistry()
 val meter = MicrometerMeter(registry)
 
-meter.increment("kap.requests", Tags.of("route" to "/a"))
+meter.increment(MetricName("kap.requests"), Tags.of(TagKey("route") to TagValue("/a")))
 
 registry.find("kap.requests").tag("route", "/a").counter()!!.count()  // 1.0
 ```

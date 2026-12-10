@@ -4,6 +4,7 @@ import io.micrometer.core.instrument.Gauge
 import io.micrometer.core.instrument.MeterRegistry
 import io.micrometer.core.instrument.Tag
 import kap.Meter
+import kap.MetricName
 import kap.Tags
 import java.util.function.Supplier
 import kotlin.time.Duration
@@ -23,10 +24,12 @@ import kotlin.time.toJavaDuration
  * val registry = PrometheusMeterRegistry(PrometheusConfig.DEFAULT)
  * val meter: Meter = MicrometerMeter(registry)
  *
- * meter.increment("kap.poller.cycles")
- * meter.increment("kap.turns.sealed", Tags.of("outcome" to "failed"))
- * meter.time("kap.brain.request") { brain.ask(prompt) }
- * meter.gauge("kap.outbox.depth", Tags.of("lane" to "main")) { outbox.depth().toDouble() }
+ * meter.increment(MetricName("kap.poller.cycles"))
+ * meter.increment(MetricName("kap.turns.sealed"), Tags.of(TagKey("outcome") to TagValue("failed")))
+ * meter.time(MetricName("kap.brain.request")) { brain.ask(prompt) }
+ * meter.gauge(MetricName("kap.outbox.depth"), Tags.of(TagKey("lane") to TagValue("main"))) {
+ *     outbox.depth().toDouble()
+ * }
  * ```
  *
  * ## Contract notes
@@ -43,16 +46,16 @@ import kotlin.time.toJavaDuration
  */
 class MicrometerMeter(private val registry: MeterRegistry) : Meter {
 
-    override fun increment(name: String, tags: Tags) {
-        registry.counter(name, tags.toMicrometerTags().asIterable()).increment()
+    override fun increment(name: MetricName, tags: Tags) {
+        registry.counter(name.value, tags.toMicrometerTags().asIterable()).increment()
     }
 
-    override fun record(name: String, tags: Tags, duration: Duration) {
-        registry.timer(name, tags.toMicrometerTags().asIterable()).record(duration.toJavaDuration())
+    override fun record(name: MetricName, tags: Tags, duration: Duration) {
+        registry.timer(name.value, tags.toMicrometerTags().asIterable()).record(duration.toJavaDuration())
     }
 
-    override fun gauge(name: String, tags: Tags, supplier: () -> Double) {
-        Gauge.builder(name, Supplier<Number> { supplier() })
+    override fun gauge(name: MetricName, tags: Tags, supplier: () -> Double) {
+        Gauge.builder(name.value, Supplier<Number> { supplier() })
             .tags(tags.toMicrometerTags().asIterable())
             .strongReference(true)
             .register(registry)
@@ -61,14 +64,6 @@ class MicrometerMeter(private val registry: MeterRegistry) : Meter {
 
 private val NO_TAGS: Array<Tag> = emptyArray()
 
-/** One small array per tagged sample — the registry's own lookup key; untagged samples share [NO_TAGS]. */
-private fun Tags.toMicrometerTags(): Array<Tag> {
-    if (isEmpty) return NO_TAGS
-    var index = 0
-    val result = arrayOfNulls<Tag>(size)
-    forEach { key, value ->
-        result[index] = Tag.of(key, value)
-        index += 1
-    }
-    return result.requireNoNulls()
-}
+/** One fresh array per tagged sample — the registry's own lookup key; untagged samples share [NO_TAGS]. */
+private fun Tags.toMicrometerTags(): Array<Tag> =
+    if (isEmpty) NO_TAGS else asMap().map { (key, value) -> Tag.of(key.value, value.value) }.toTypedArray()

@@ -44,7 +44,7 @@ class MeterLawsTest {
     fun `noop runs the block exactly once and returns its value`() {
         var runs = 0
 
-        val value = Meter.Noop.time("op", Tags.Empty) {
+        val value = Meter.Noop.time(MetricName("op"), Tags.Empty) {
             runs += 1
             42
         }
@@ -58,7 +58,7 @@ class MeterLawsTest {
         val boom = IllegalStateException("boom")
 
         val thrown = assertFailsWith<IllegalStateException> {
-            Meter.Noop.time<Unit>("op") { throw boom }
+            Meter.Noop.time<Unit>(MetricName("op")) { throw boom }
         }
 
         assertSame(boom, thrown)
@@ -68,7 +68,7 @@ class MeterLawsTest {
     fun `noop suspending time runs the block bare`() = runTest {
         var runs = 0
 
-        val value = Meter.Noop.timeSuspending("op") {
+        val value = Meter.Noop.timeSuspending(MetricName("op")) {
             runs += 1
             delay(5.seconds)
             "done"
@@ -96,11 +96,15 @@ class MeterLawsTest {
     }
 
     private fun exerciseNoop(iterations: Int, block: () -> Int, supplier: () -> Double, sample: Duration) {
+        val counter = MetricName("kap.counter")
+        val timer = MetricName("kap.timer")
+        val gauge = MetricName("kap.gauge")
+        val timed = MetricName("kap.timed")
         repeat(iterations) {
-            Meter.Noop.increment("kap.counter", Tags.Empty)
-            Meter.Noop.record("kap.timer", Tags.Empty, sample)
-            Meter.Noop.gauge("kap.gauge", Tags.Empty, supplier)
-            Meter.Noop.time("kap.timed", Tags.Empty, block)
+            Meter.Noop.increment(counter, Tags.Empty)
+            Meter.Noop.record(timer, Tags.Empty, sample)
+            Meter.Noop.gauge(gauge, Tags.Empty, supplier)
+            Meter.Noop.time(timed, Tags.Empty, block)
         }
     }
 
@@ -110,36 +114,62 @@ class MeterLawsTest {
     fun `tags never mutate the metric name identity`() {
         val meter = RecordingMeter()
 
-        meter.increment("http.requests", Tags.of("route" to "/a"))
-        meter.increment("http.requests", Tags.of("route" to "/b"))
-        meter.increment("http.requests", Tags.Empty)
+        meter.increment(MetricName("turns.sealed"), Tags.of(TagKey("outcome") to TagValue("completed")))
+        meter.increment(MetricName("turns.sealed"), Tags.of(TagKey("outcome") to TagValue("failed")))
+        meter.increment(MetricName("turns.sealed"), Tags.Empty)
 
-        assertEquals(listOf("http.requests", "http.requests", "http.requests"), meter.increments.map { it.name })
-        assertEquals(Tags.of("route" to "/a"), meter.increments[0].tags)
-        assertEquals(Tags.of("route" to "/b"), meter.increments[1].tags)
+        assertEquals(
+            listOf("turns.sealed", "turns.sealed", "turns.sealed"),
+            meter.increments.map { it.name.value },
+        )
+        assertEquals(Tags.of(TagKey("outcome") to TagValue("completed")), meter.increments[0].tags)
+        assertEquals(Tags.of(TagKey("outcome") to TagValue("failed")), meter.increments[1].tags)
         assertEquals(Tags.Empty, meter.increments[2].tags)
     }
 
     @Test
     fun `a Tags value never changes after construction`() {
-        val source = arrayOf("lane" to "main")
+        val source = arrayOf(TagKey("lane") to TagValue("main"))
         val tags = Tags.of(*source)
 
-        source[0] = "lane" to "firehose"
+        source[0] = TagKey("lane") to TagValue("firehose")
 
-        assertEquals(mapOf("lane" to "main"), tags.asMap())
+        assertEquals(mapOf(TagKey("lane") to TagValue("main")), tags.asMap())
         assertEquals(1, tags.size)
     }
 
     @Test
     fun `Tags rejects duplicate keys and preserves equality`() {
-        assertFailsWith<IllegalArgumentException> {
-            Tags.of("lane" to "main", "lane" to "firehose")
+        val duplicate = assertFailsWith<IllegalArgumentException> {
+            Tags.of(TagKey("lane") to TagValue("main"), TagKey("lane") to TagValue("firehose"))
         }
 
-        assertEquals(Tags.of("a" to "1", "b" to "2"), Tags.of("a" to "1", "b" to "2"))
-        assertEquals(Tags.of("a" to "1", "b" to "2").hashCode(), Tags.of("a" to "1", "b" to "2").hashCode())
+        assertEquals("duplicate tag key 'lane' in {lane=main, lane=firehose}", duplicate.message)
+        assertEquals(
+            Tags.of(TagKey("a") to TagValue("1"), TagKey("b") to TagValue("2")),
+            Tags.of(TagKey("a") to TagValue("1"), TagKey("b") to TagValue("2")),
+        )
+        assertEquals(
+            Tags.of(TagKey("a") to TagValue("1"), TagKey("b") to TagValue("2")).hashCode(),
+            Tags.of(TagKey("a") to TagValue("1"), TagKey("b") to TagValue("2")).hashCode(),
+        )
         assertTrue(Tags.Empty.isEmpty)
+    }
+
+    @Test
+    fun `blank metric names and tag keys are rejected at construction`() {
+        val name = assertFailsWith<IllegalArgumentException> { MetricName("") }
+        val key = assertFailsWith<IllegalArgumentException> { TagKey("  ") }
+
+        assertEquals("metric name must not be blank", name.message)
+        assertEquals("tag key must not be blank", key.message)
+    }
+
+    @Test
+    fun `an empty tag value is legal`() {
+        val tags = Tags.of(TagKey("outcome") to TagValue(""))
+
+        assertEquals(mapOf(TagKey("outcome") to TagValue("")), tags.asMap())
     }
 
     // ── 3. A throwing implementation never breaks the measured code ─────
@@ -150,15 +180,15 @@ class MeterLawsTest {
         val failures = mutableListOf<MeterFailure>()
         val meter = Meter.guarded(delegate, failures::add)
 
-        meter.increment("counter")
-        meter.record("timer", duration = 1.milliseconds)
-        meter.gauge("gauge") { 1.0 }
+        meter.increment(MetricName("counter"))
+        meter.record(MetricName("timer"), duration = 1.milliseconds)
+        meter.gauge(MetricName("gauge")) { 1.0 }
 
         assertEquals(
             listOf(MeterOperation.INCREMENT, MeterOperation.RECORD, MeterOperation.GAUGE),
             failures.map { it.operation },
         )
-        assertEquals(listOf("counter", "timer", "gauge"), failures.map { it.name })
+        assertEquals(listOf("counter", "timer", "gauge"), failures.map { it.name.value })
         failures.forEach { assertSame(delegate.error, it.error) }
     }
 
@@ -168,7 +198,7 @@ class MeterLawsTest {
         val failures = mutableListOf<MeterFailure>()
         val meter = Meter.guarded(delegate, failures::add)
 
-        val value = meter.time("op") { 42 }
+        val value = meter.time(MetricName("op")) { 42 }
 
         assertEquals(42, value)
         assertEquals(1, failures.size)
@@ -183,7 +213,7 @@ class MeterLawsTest {
         val boom = IllegalArgumentException("measured code failed")
 
         val thrown = assertFailsWith<IllegalArgumentException> {
-            meter.time<Unit>("op") { throw boom }
+            meter.time<Unit>(MetricName("op")) { throw boom }
         }
 
         assertSame(boom, thrown)
@@ -195,13 +225,13 @@ class MeterLawsTest {
         val delegate = CapturingMeter()
         val failures = mutableListOf<MeterFailure>()
         val meter = Meter.guarded(delegate, failures::add)
-        meter.gauge("outbox.depth") { error("scrape failed") }
+        meter.gauge(MetricName("outbox.depth")) { error("scrape failed") }
 
         val read = delegate.supplier!!.invoke()
 
         assertTrue(read.isNaN(), "a broken gauge reads as NaN, never a fabricated zero")
         assertEquals(MeterOperation.GAUGE_READ, failures.single().operation)
-        assertEquals("outbox.depth", failures.single().name)
+        assertEquals("outbox.depth", failures.single().name.value)
     }
 
     @Test
@@ -210,20 +240,20 @@ class MeterLawsTest {
         val failures = mutableListOf<MeterFailure>()
         val meter = Meter.guarded(delegate, failures::add)
         var depth = 1.0
-        meter.gauge("outbox.depth", Tags.of("lane" to "main")) { depth }
+        meter.gauge(MetricName("outbox.depth"), Tags.of(TagKey("lane") to TagValue("main"))) { depth }
 
         assertEquals(1.0, delegate.supplier!!.invoke())
         depth = 7.0
         assertEquals(7.0, delegate.supplier!!.invoke())
-        assertEquals(Tags.of("lane" to "main"), delegate.registeredTags)
+        assertEquals(Tags.of(TagKey("lane") to TagValue("main")), delegate.registeredTags)
     }
 
     @Test
     fun `a throwing failure reporter cannot break the measured code`() {
         val meter = Meter.guarded(ThrowingMeter()) { error("reporter failed") }
 
-        meter.increment("counter")
-        assertEquals(42, meter.time("op") { 42 })
+        meter.increment(MetricName("counter"))
+        assertEquals(42, meter.time(MetricName("op")) { 42 })
     }
 
     // ── 4. Cancellation records exactly once ────────────────────────────
@@ -232,7 +262,7 @@ class MeterLawsTest {
     fun `cancelling a timed suspend block records once and propagates`() = runTest {
         val meter = RecordingMeter()
         val job = launch {
-            meter.timeSuspending("op") { delay(10.seconds) }
+            meter.timeSuspending(MetricName("op")) { delay(10.seconds) }
         }
         runCurrent()
 
@@ -247,45 +277,45 @@ class MeterLawsTest {
     fun `time records exactly once on success and on failure`() {
         val meter = RecordingMeter()
 
-        assertEquals(42, meter.time("success") { 42 })
-        assertFailsWith<IllegalStateException> { meter.time<Unit>("failure") { error("boom") } }
+        assertEquals(42, meter.time(MetricName("success")) { 42 })
+        assertFailsWith<IllegalStateException> { meter.time<Unit>(MetricName("failure")) { error("boom") } }
 
-        assertEquals(listOf("success", "failure"), meter.records.map { it.name })
+        assertEquals(listOf("success", "failure"), meter.records.map { it.name.value })
     }
 
     // ── Helpers ─────────────────────────────────────────────────────────
 
-    private class Sample(val name: String, val tags: Tags)
+    private class Sample(val name: MetricName, val tags: Tags)
 
-    private class Recorded(val name: String, val tags: Tags, val duration: Duration)
+    private class Recorded(val name: MetricName, val tags: Tags, val duration: Duration)
 
     private class RecordingMeter : Meter {
         val increments = mutableListOf<Sample>()
         val records = mutableListOf<Recorded>()
 
-        override fun increment(name: String, tags: Tags) {
+        override fun increment(name: MetricName, tags: Tags) {
             increments += Sample(name, tags)
         }
 
-        override fun record(name: String, tags: Tags, duration: Duration) {
+        override fun record(name: MetricName, tags: Tags, duration: Duration) {
             records += Recorded(name, tags, duration)
         }
 
-        override fun gauge(name: String, tags: Tags, supplier: () -> Double) = Unit
+        override fun gauge(name: MetricName, tags: Tags, supplier: () -> Double) = Unit
     }
 
     private class ThrowingMeter : Meter {
         val error = IllegalStateException("meter down")
 
-        override fun increment(name: String, tags: Tags) {
+        override fun increment(name: MetricName, tags: Tags) {
             throw error
         }
 
-        override fun record(name: String, tags: Tags, duration: Duration) {
+        override fun record(name: MetricName, tags: Tags, duration: Duration) {
             throw error
         }
 
-        override fun gauge(name: String, tags: Tags, supplier: () -> Double) {
+        override fun gauge(name: MetricName, tags: Tags, supplier: () -> Double) {
             throw error
         }
     }
@@ -294,11 +324,11 @@ class MeterLawsTest {
         var supplier: (() -> Double)? = null
         var registeredTags: Tags = Tags.Empty
 
-        override fun increment(name: String, tags: Tags) = Unit
+        override fun increment(name: MetricName, tags: Tags) = Unit
 
-        override fun record(name: String, tags: Tags, duration: Duration) = Unit
+        override fun record(name: MetricName, tags: Tags, duration: Duration) = Unit
 
-        override fun gauge(name: String, tags: Tags, supplier: () -> Double) {
+        override fun gauge(name: MetricName, tags: Tags, supplier: () -> Double) {
             this.supplier = supplier
             registeredTags = tags
         }

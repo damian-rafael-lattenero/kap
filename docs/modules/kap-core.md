@@ -1103,19 +1103,24 @@ val result = kap(::Dashboard)
 `Meter` is the small multiplatform seam between KAP code and any metrics
 registry: counters by name+tags, timers that take the call, gauges read at
 scrape time. `Meter.Noop` is the strict OFF value: the block runs bare, with
-no clock read and zero allocation.
+no clock read and zero allocation. `MetricName`, `TagKey` and `TagValue` are
+inline value classes, so a blank name or tag key cannot reach a registry and
+the three roles cannot be swapped; an empty tag value stays legal (Prometheus
+allows it).
 
 ```kotlin
 val meter: Meter = if (metricsEnabled) MicrometerMeter(registry) else Meter.Noop
 
-meter.increment("poller.cycles")
-meter.increment("turns.sealed", Tags.of("outcome" to "failed"))
+meter.increment(MetricName("poller.cycles"))
+meter.increment(MetricName("turns.sealed"), Tags.of(TagKey("outcome") to TagValue("failed")))
 
 // timed operations take the call — the OFF meter just runs it
-val answer = meter.time("brain.request") { brain.ask(prompt) }
+val answer = meter.time(MetricName("brain.request")) { brain.ask(prompt) }
 
 // gauges are read at scrape time, never cached
-meter.gauge("outbox.depth", Tags.of("lane" to "main")) { outbox.depth().toDouble() }
+meter.gauge(MetricName("outbox.depth"), Tags.of(TagKey("lane") to TagValue("main"))) {
+    outbox.depth().toDouble()
+}
 ```
 
 Instrumentation must never break the measured code. Wrap a foreign
@@ -1124,7 +1129,7 @@ while the measured block's value and exception pass through untouched:
 
 ```kotlin
 val meter = Meter.guarded(MicrometerMeter(registry)) { failure ->
-    log.warn("metrics failure in ${failure.operation} ${failure.name}", failure.error)
+    log.warn("metrics failure in ${failure.operation} ${failure.name.value}", failure.error)
 }
 ```
 

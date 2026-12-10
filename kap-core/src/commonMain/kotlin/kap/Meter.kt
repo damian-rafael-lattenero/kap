@@ -3,6 +3,23 @@ package kap
 import kotlin.time.Duration
 import kotlin.time.TimeSource
 
+/** The stable identity of a metric. Tags are dimensions of the same name, never part of it. */
+inline value class MetricName(val value: String) {
+    init {
+        require(value.isNotBlank()) { "metric name must not be blank" }
+    }
+}
+
+/** A tag dimension's key. Unique inside one Tags value. */
+inline value class TagKey(val value: String) {
+    init {
+        require(value.isNotBlank()) { "tag key must not be blank" }
+    }
+}
+
+/** A tag dimension's value. Empty is legal (Prometheus allows an empty label value). */
+inline value class TagValue(val value: String)
+
 /**
  * A tiny **multiplatform metrics SPI**: counters, timers and gauges addressed by
  * name and [tags]. It is the seam an integration module (for example
@@ -36,9 +53,11 @@ import kotlin.time.TimeSource
  * ```
  * val meter: Meter = if (metricsEnabled) MicrometerMeter(registry) else Meter.Noop
  *
- * meter.increment("poller.cycles")
- * meter.time("brain.request") { brain.ask(prompt) }
- * meter.gauge("outbox.depth", Tags.of("lane" to "main")) { outbox.depth().toDouble() }
+ * meter.increment(MetricName("poller.cycles"))
+ * meter.time(MetricName("brain.request")) { brain.ask(prompt) }
+ * meter.gauge(MetricName("outbox.depth"), Tags.of(TagKey("lane") to TagValue("main"))) {
+ *     outbox.depth().toDouble()
+ * }
  * ```
  */
 interface Meter {
@@ -47,27 +66,27 @@ interface Meter {
      * Counts one occurrence of the event [name]. [tags] are dimensions of the
      * same metric, never part of its identity.
      */
-    fun increment(name: String, tags: Tags = Tags.Empty)
+    fun increment(name: MetricName, tags: Tags = Tags.Empty)
 
     /**
      * Records one [duration] for the timer [name]. Use this overload for a
      * duration already measured elsewhere; for fresh work use [time].
      */
-    fun record(name: String, tags: Tags = Tags.Empty, duration: Duration)
+    fun record(name: MetricName, tags: Tags = Tags.Empty, duration: Duration)
 
     /**
      * Registers a gauge [name] whose value is read from [supplier] at scrape
      * time. Registration happens once; the supplier is called by the registry
      * on every scrape and must return the current value (never a cached one).
      */
-    fun gauge(name: String, tags: Tags = Tags.Empty, supplier: () -> Double)
+    fun gauge(name: MetricName, tags: Tags = Tags.Empty, supplier: () -> Double)
 
     /**
      * Times [block] and records exactly one sample under [name], on success,
      * failure and cancellation alike. The block's value — or its exception —
      * is returned/rethrown untouched.
      */
-    fun <T> time(name: String, tags: Tags = Tags.Empty, block: () -> T): T {
+    fun <T> time(name: MetricName, tags: Tags = Tags.Empty, block: () -> T): T {
         val mark = TimeSource.Monotonic.markNow()
         try {
             return block()
@@ -81,7 +100,7 @@ interface Meter {
      * cancelled block still records exactly once and the cancellation keeps
      * propagating.
      */
-    suspend fun <T> timeSuspending(name: String, tags: Tags = Tags.Empty, block: suspend () -> T): T {
+    suspend fun <T> timeSuspending(name: MetricName, tags: Tags = Tags.Empty, block: suspend () -> T): T {
         val mark = TimeSource.Monotonic.markNow()
         try {
             return block()
@@ -98,15 +117,15 @@ interface Meter {
      */
     object Noop : Meter {
 
-        override fun increment(name: String, tags: Tags) {}
+        override fun increment(name: MetricName, tags: Tags) {}
 
-        override fun record(name: String, tags: Tags, duration: Duration) {}
+        override fun record(name: MetricName, tags: Tags, duration: Duration) {}
 
-        override fun gauge(name: String, tags: Tags, supplier: () -> Double) {}
+        override fun gauge(name: MetricName, tags: Tags, supplier: () -> Double) {}
 
-        override fun <T> time(name: String, tags: Tags, block: () -> T): T = block()
+        override fun <T> time(name: MetricName, tags: Tags, block: () -> T): T = block()
 
-        override suspend fun <T> timeSuspending(name: String, tags: Tags, block: suspend () -> T): T = block()
+        override suspend fun <T> timeSuspending(name: MetricName, tags: Tags, block: suspend () -> T): T = block()
     }
 
     companion object {
@@ -136,15 +155,15 @@ interface Meter {
  * value can be passed to every sample without allocating again.
  *
  * ```
- * private val FAILED = Tags.of("outcome" to "failed")
+ * private val FAILED = Tags.of(TagKey("outcome") to TagValue("failed"))
  *
- * meter.increment("turns.sealed", FAILED)
+ * meter.increment(MetricName("turns.sealed"), FAILED)
  * ```
  *
  * Tag keys are unique inside a value: [of] rejects duplicates because a
  * registry cannot tell two values for the same key apart.
  */
-class Tags private constructor(private val entries: Array<out Pair<String, String>>) {
+class Tags private constructor(private val entries: Array<out Pair<TagKey, TagValue>>) {
 
     /** True when this value carries no dimensions. */
     val isEmpty: Boolean get() = entries.isEmpty()
@@ -153,19 +172,18 @@ class Tags private constructor(private val entries: Array<out Pair<String, Strin
     val size: Int get() = entries.size
 
     /** Applies [action] to every key/value pair, in insertion order, without allocating a map. */
-    fun forEach(action: (key: String, value: String) -> Unit) {
+    fun forEach(action: (key: TagKey, value: TagValue) -> Unit) {
         for ((key, value) in entries) action(key, value)
     }
 
     /** This value as a read-only map (for adapters and assertions). */
-    fun asMap(): Map<String, String> = entries.toMap()
+    fun asMap(): Map<TagKey, TagValue> = entries.toMap()
 
     override fun equals(other: Any?): Boolean = other is Tags && entries.contentEquals(other.entries)
 
     override fun hashCode(): Int = entries.contentHashCode()
 
-    override fun toString(): String =
-        entries.joinToString(prefix = "{", postfix = "}") { (key, value) -> "$key=$value" }
+    override fun toString(): String = renderTags(entries)
 
     companion object {
         /** No dimensions. */
@@ -175,17 +193,21 @@ class Tags private constructor(private val entries: Array<out Pair<String, Strin
          * Builds a tag set from [tags], rejecting duplicate keys. The array is
          * copied, so later mutation of `tags` cannot change the value.
          */
-        fun of(vararg tags: Pair<String, String>): Tags {
+        fun of(vararg tags: Pair<TagKey, TagValue>): Tags {
             if (tags.isEmpty()) return Empty
-            val seen = HashSet<String>(tags.size)
+            val seen = HashSet<TagKey>(tags.size)
             tags.forEach { (key, _) ->
-                require(seen.add(key)) { "duplicate tag key '$key' in ${tags.toList()}" }
+                require(seen.add(key)) { "duplicate tag key '${key.value}' in ${renderTags(tags)}" }
             }
-            val copy: Array<out Pair<String, String>> = tags.copyOf()
+            val copy: Array<out Pair<TagKey, TagValue>> = tags.copyOf()
             return Tags(copy)
         }
     }
 }
+
+/** The single rendering rule behind `Tags.toString` and the duplicate-key message. */
+private fun renderTags(entries: Array<out Pair<TagKey, TagValue>>): String =
+    entries.joinToString(prefix = "{", postfix = "}") { (key, value) -> "${key.value}=${value.value}" }
 
 /** The meter operation that failed — the honest "who" of a [MeterFailure]. */
 enum class MeterOperation {
@@ -201,7 +223,7 @@ enum class MeterOperation {
  */
 data class MeterFailure(
     val operation: MeterOperation,
-    val name: String,
+    val name: MetricName,
     val tags: Tags,
     val error: Throwable,
 )
@@ -215,16 +237,16 @@ private class GuardedMeter(
     private val onFailure: (MeterFailure) -> Unit,
 ) : Meter {
 
-    override fun increment(name: String, tags: Tags) {
+    override fun increment(name: MetricName, tags: Tags) {
         guarded(MeterOperation.INCREMENT, name, tags) { delegate.increment(name, tags) }
     }
 
-    override fun record(name: String, tags: Tags, duration: Duration) {
+    override fun record(name: MetricName, tags: Tags, duration: Duration) {
         guarded(MeterOperation.RECORD, name, tags) { delegate.record(name, tags, duration) }
     }
 
     @Suppress("TooGenericExceptionCaught") // the scrape must survive every supplier failure
-    override fun gauge(name: String, tags: Tags, supplier: () -> Double) {
+    override fun gauge(name: MetricName, tags: Tags, supplier: () -> Double) {
         guarded(MeterOperation.GAUGE, name, tags) {
             delegate.gauge(name, tags) {
                 try {
@@ -237,7 +259,7 @@ private class GuardedMeter(
         }
     }
 
-    override fun <T> time(name: String, tags: Tags, block: () -> T): T {
+    override fun <T> time(name: MetricName, tags: Tags, block: () -> T): T {
         val mark = TimeSource.Monotonic.markNow()
         try {
             return block()
@@ -246,7 +268,7 @@ private class GuardedMeter(
         }
     }
 
-    override suspend fun <T> timeSuspending(name: String, tags: Tags, block: suspend () -> T): T {
+    override suspend fun <T> timeSuspending(name: MetricName, tags: Tags, block: suspend () -> T): T {
         val mark = TimeSource.Monotonic.markNow()
         try {
             return block()
@@ -259,7 +281,7 @@ private class GuardedMeter(
     // instrumentation call only, and a CancellationException raised by the
     // delegate is instrumentation failure like any other.
     @Suppress("TooGenericExceptionCaught")
-    private inline fun guarded(operation: MeterOperation, name: String, tags: Tags, action: () -> Unit) {
+    private inline fun guarded(operation: MeterOperation, name: MetricName, tags: Tags, action: () -> Unit) {
         try {
             action()
         } catch (t: Throwable) {
