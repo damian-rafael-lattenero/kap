@@ -55,8 +55,9 @@ class HandRolledAtomicWrite(config: Config) : Rule(
     }
 
     private fun KtCallExpression.hasFdReceiver(): Boolean {
-        val qualified = parent as? KtQualifiedExpression
-        return qualified?.receiverExpression?.text?.endsWith(".fd") == true
+        val parentNode = parent
+        return parentNode is KtQualifiedExpression &&
+            parentNode.receiverExpression.text.endsWith(".fd")
     }
 
     private companion object {

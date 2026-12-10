@@ -109,6 +109,16 @@ converter. Prefer `timeoutAsFailure(Timeout(...))` (failure as a value) or
 `timeout(duration, fallback)`. A test asserting the timeout type, or an edge
 that must distinguish a timeout from an external cancel, keeps its catch.
 
+## NoDowncast
+
+Flags every `as` / `as?` cast. A cast is a runtime assertion the compiler
+cannot check: `as` fails with a context-free `ClassCastException`, `as?`
+answers null and the caller's null-handling was never the domain question.
+Replace it with an `is` check plus a smart cast (`when (v) { is T -> v.field }`,
+an early `if (v !is T) return`), or parse once at the boundary into the domain
+type. Upcasts need no syntax in Kotlin — every `as` is a downcast or an
+unchecked assertion — so the rule costs nothing.
+
 ## Enabling in a consumer
 
 ```yaml
@@ -129,5 +139,7 @@ kap:
   HandRolledTimeout:
     active: true
   RunBlockingInSuspend:
+    active: true
+  NoDowncast:
     active: true
 ```
