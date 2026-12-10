@@ -64,7 +64,18 @@ class Store<T>(
      * @throws FlockTimeoutException when the deadline expires with the lock
      *   held elsewhere (the flock law).
      */
-    suspend fun update(transform: (T?) -> T?): T? =
+    suspend fun update(transform: (T?) -> T?): T? = modify(transform).second
+
+    /**
+     * The atomic read-and-replace: [transform] sees the current value and
+     * answers the next one (null = don't write); the call returns the
+     * generation it **replaced**. A queue drain lives here — read the box,
+     * leave it empty, answer what was taken — with one lock acquisition and
+     * no window between the read and the clear.
+     */
+    suspend fun swap(transform: (T?) -> T?): T? = modify(transform).first
+
+    private suspend fun modify(transform: (T?) -> T?): Pair<T?, T?> =
         Flock(lockPath, timeSource).withLock(deadline, poll) {
             val current = Kap.blocking { readTextOrNull() }.evalSettled().getOrNull()
                 ?.let { text -> decodeOrNull(text) }
@@ -73,7 +84,7 @@ class Store<T>(
                 val text = codec.encode(next)
                 Kap.blocking { AtomicFile.writeText(path, text) }.evalGraph()
             }
-            next
+            current to next
         }
 
     private fun readTextOrNull(): String? =

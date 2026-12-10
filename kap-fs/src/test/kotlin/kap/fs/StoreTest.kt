@@ -42,6 +42,18 @@ class StoreTest {
     }
 
     @Test
+    fun `swap writes the next generation and answers the replaced one`() = runTest {
+        val store = store()
+        store.update { 5L }
+
+        assertEquals(5L, store.swap { 9L })
+        assertEquals(9L, store.read())
+        // "don't write" still answers what the lock saw.
+        assertEquals(9L, store.swap { null })
+        assertEquals(9L, store.read())
+    }
+
+    @Test
     fun `null transform keeps the file's generation`() = runTest {
         val store = store()
         store.update { 5L }
