@@ -31,8 +31,8 @@ fallback itself may still fail, so it is conversion with a retry flavor.
 | Every failure reported together (form validation) | `withV` / `zipV` / `traverseV` |
 | Stop at the first failure, no further effects | `andThenV` / `validated { bind() }` / `andThen` |
 | A branch that may fail without cancelling siblings | `settled` (`Result<A>` slot) |
-| A default value/graph when something fails | `recover` / `orElse` / `timeout(d, default)` |
-| A timeout treated as an ordinary (retryable) failure | `timeoutAsFailure(d)` — plain `timeout(d)` throws `TimeoutCancellationException`, a `CancellationException`, which every retry rethrows |
+| A default value/graph when something fails | `recover` / `orElse` / `timeout(Timeout(d), default)` |
+| A timeout treated as an ordinary (retryable) failure | `timeoutAsFailure(Timeout(d))` — plain `timeout(Timeout(d))` throws `TimeoutCancellationException`, a `CancellationException`, which every retry rethrows |
 | Failures from an exception-throwing bridge folded into validation | `catching` |
 
 ## Laws (already enforced by property tests)

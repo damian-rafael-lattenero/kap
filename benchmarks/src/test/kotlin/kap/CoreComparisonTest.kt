@@ -330,13 +330,13 @@ class CoreComparisonTest {
     }
 
     @Test fun `timeout - kap - with default`() = runTest {
-        val result = Kap { fetchUserSlow() }.timeout(100.milliseconds, UserProfile("Default", 0)).evalGraph()
+        val result = Kap { fetchUserSlow() }.timeout(Timeout(100.milliseconds), UserProfile("Default", 0)).evalGraph()
         assertEquals("Default", result.name)
     }
 
     @Test fun `timeout - kap - with fallback computation`() = runTest {
         val result = Kap { fetchUserSlow() }
-            .timeout(100.milliseconds, Kap { UserProfile("FromCache", 0) }).evalGraph()
+            .timeout(Timeout(100.milliseconds), Kap { UserProfile("FromCache", 0) }).evalGraph()
         assertEquals("FromCache", result.name)
     }
 
@@ -383,7 +383,7 @@ class CoreComparisonTest {
     @Test fun `retry - kap`() = runTest {
         attemptCount = 0
         val result = Kap { fetchUserFlaky() }
-            .retry(maxAttempts = 3, delay = 10.milliseconds, backoff = exponential).evalGraph()
+            .retry(maxAttempts = MaxAttempts(3), delay = FixedDelay(10.milliseconds), backoff = exponential).evalGraph()
         assertEquals("Recovered", result.name)
     }
 
@@ -502,8 +502,8 @@ class CoreComparisonTest {
         attemptCount = 0
         val events = mutableListOf<String>()
         val result = Kap { fetchUserFlaky() }
-            .timeout(200.milliseconds)
-            .retry(maxAttempts = 3, delay = 10.milliseconds, backoff = exponential)
+            .timeout(Timeout(200.milliseconds))
+            .retry(maxAttempts = MaxAttempts(3), delay = FixedDelay(10.milliseconds), backoff = exponential)
             .recover { UserProfile("Cache: ${it.message}", 0) }
             .traced("fetchUser", onStart = { events += "start" }, onSuccess = { _, _ -> events += "success" }).evalGraph()
         assertNotNull(result)

@@ -192,7 +192,7 @@ suspend fun main() {
         // timeoutRace: try live pricing, fall back to cache if slow
         .with(FetchedDataKap.pricing from
             Kap { fetchLivePricing(validatedOrder.item.value) }
-                .timeoutRace(100.milliseconds, Kap { fetchCachedPricing(validatedOrder.item.value) })
+                .timeoutRace(Timeout(100.milliseconds), Kap { fetchCachedPricing(validatedOrder.item.value) })
         )
         .evalGraph()
 
@@ -278,7 +278,7 @@ suspend fun main() {
         )
         .with(PlacedOrderKap.pricing from
             Kap { fetchLivePricing(validated.item.value) }
-                .timeoutRace(80.milliseconds, Kap { fetchCachedPricing(validated.item.value) })
+                .timeoutRace(Timeout(80.milliseconds), Kap { fetchCachedPricing(validated.item.value) })
         )
         // Phase: payment (sequential, depends on pricing)
         .then(PlacedOrderKap.payment from

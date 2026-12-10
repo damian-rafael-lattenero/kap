@@ -131,7 +131,7 @@ class EnsureTest {
         val graph = Kap {
             attempts++
             if (attempts < 3) -1 else 42
-        }.ensure({ IllegalStateException("bad") }) { it > 0 }.retry(3)
+        }.ensure({ IllegalStateException("bad") }) { it > 0 }.retry(MaxAttempts(3))
         assertEquals(42, graph.evalGraph())
         assertEquals(3, attempts)
     }

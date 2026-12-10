@@ -9,7 +9,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
-import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -29,7 +28,7 @@ class EnhancedCombinatorsTest {
                 if (attempts == 2) throw IllegalArgumentException("bad input")
                 "ok"
             }.retry(
-                maxAttempts = 5,
+                maxAttempts = MaxAttempts(5),
                 shouldRetry = { it is IOException },
             ).evalGraph()
         }
@@ -47,7 +46,7 @@ class EnhancedCombinatorsTest {
                 attempts++
                 throw IllegalStateException("not retryable")
             }.retry(
-                maxAttempts = 5,
+                maxAttempts = MaxAttempts(5),
                 shouldRetry = { it is IOException },
             ).evalGraph()
         }
@@ -63,7 +62,7 @@ class EnhancedCombinatorsTest {
 
     @Test
     fun `retry onRetry callback receives correct attempt number and error`() = runTest {
-        data class RetryRecord(val attempt: Int, val errorMessage: String, val delay: Duration)
+        data class RetryRecord(val attempt: Attempt, val errorMessage: String, val delay: FixedDelay)
 
         val records = mutableListOf<RetryRecord>()
         var attempts = 0
@@ -73,9 +72,9 @@ class EnhancedCombinatorsTest {
                 attempts++
                 throw RuntimeException("fail #$attempts")
             }.retry(
-                maxAttempts = 3,
-                delay = 100.milliseconds,
-                backoff = { it * 2 },
+                maxAttempts = MaxAttempts(3),
+                delay = FixedDelay(100.milliseconds),
+                backoff = { FixedDelay(it.value * 2) },
                 onRetry = { attempt, error, nextDelay ->
                     records.add(RetryRecord(attempt, error.message!!, nextDelay))
                 },
@@ -87,13 +86,13 @@ class EnhancedCombinatorsTest {
         // onRetry is called for attempt 1 and attempt 2 (not for the final exhausted attempt)
         assertEquals(2, records.size)
 
-        assertEquals(1, records[0].attempt)
+        assertEquals(Attempt(1), records[0].attempt)
         assertEquals("fail #1", records[0].errorMessage)
-        assertEquals(100.milliseconds, records[0].delay)
+        assertEquals(FixedDelay(100.milliseconds), records[0].delay)
 
-        assertEquals(2, records[1].attempt)
+        assertEquals(Attempt(2), records[1].attempt)
         assertEquals("fail #2", records[1].errorMessage)
-        assertEquals(200.milliseconds, records[1].delay)
+        assertEquals(FixedDelay(200.milliseconds), records[1].delay)
     }
 
     @Test
@@ -104,9 +103,9 @@ class EnhancedCombinatorsTest {
                         Kap<String> {
                 throw RuntimeException("fail")
             }.retry(
-                maxAttempts = 4,
-                delay = 100.milliseconds,
-                backoff = { it * 2 },
+                maxAttempts = MaxAttempts(4),
+                delay = FixedDelay(100.milliseconds),
+                backoff = { FixedDelay(it.value * 2) },
                 onRetry = { _, _, _ ->
                     callbackTimes.add(currentTime)
                 },
@@ -130,7 +129,7 @@ class EnhancedCombinatorsTest {
 
     @Test
     fun `retry shouldRetry and onRetry compose with backoff`() = runTest {
-        data class RetryLog(val attempt: Int, val errorType: String, val delay: Duration)
+        data class RetryLog(val attempt: Attempt, val errorType: String, val delay: FixedDelay)
 
         val logs = mutableListOf<RetryLog>()
         var attempts = 0
@@ -145,9 +144,9 @@ class EnhancedCombinatorsTest {
                     else -> "ok"
                 }
             }.retry(
-                maxAttempts = 5,
-                delay = 50.milliseconds,
-                backoff = { it * 2 },
+                maxAttempts = MaxAttempts(5),
+                delay = FixedDelay(50.milliseconds),
+                backoff = { FixedDelay(it.value * 2) },
                 shouldRetry = { it is IOException },
                 onRetry = { attempt, error, nextDelay ->
                     logs.add(RetryLog(attempt, error::class.simpleName!!, nextDelay))
@@ -163,8 +162,8 @@ class EnhancedCombinatorsTest {
         assertEquals(3, attempts)
         assertEquals(2, logs.size)
 
-        assertEquals(RetryLog(1, "IOException", 50.milliseconds), logs[0])
-        assertEquals(RetryLog(2, "IOException", 100.milliseconds), logs[1])
+        assertEquals(RetryLog(Attempt(1), "IOException", FixedDelay(50.milliseconds)), logs[0])
+        assertEquals(RetryLog(Attempt(2), "IOException", FixedDelay(100.milliseconds)), logs[1])
 
         // Timing: 50ms + 100ms delays before attempt 3 threw
         assertEquals(150L, currentTime, "Total virtual time should be 150ms (50 + 100)")
@@ -180,7 +179,7 @@ class EnhancedCombinatorsTest {
             delay(500.milliseconds)
             "primary"
         }.timeoutRace(
-            duration = 100.milliseconds,
+            duration = Timeout(100.milliseconds),
             fallback = Kap {
                 delay(30.milliseconds)
                 "fallback"
@@ -198,7 +197,7 @@ class EnhancedCombinatorsTest {
             delay(20.milliseconds)
             "primary"
         }.timeoutRace(
-            duration = 50.milliseconds,
+            duration = Timeout(50.milliseconds),
             fallback = Kap {
                 delay(100.milliseconds)
                 "fallback"
@@ -218,7 +217,7 @@ class EnhancedCombinatorsTest {
             delay(500.milliseconds)
             "slow-primary"
         }.timeout(
-            duration = 100.milliseconds,
+            duration = Timeout(100.milliseconds),
             fallback = Kap {
                 delay(50.milliseconds)
                 "regular-fallback"
@@ -236,7 +235,7 @@ class EnhancedCombinatorsTest {
             delay(500.milliseconds)
             "slow-primary"
         }.timeoutRace(
-            duration = 100.milliseconds,
+            duration = Timeout(100.milliseconds),
             fallback = Kap {
                 delay(50.milliseconds)
                 "race-fallback"
@@ -263,7 +262,7 @@ class EnhancedCombinatorsTest {
             delay(500.milliseconds)
             "slow-service"
         }.timeoutRace(
-            duration = 100.milliseconds,
+            duration = Timeout(100.milliseconds),
             fallback = Kap {
                 delay(30.milliseconds)
                 "cached"
@@ -276,7 +275,7 @@ class EnhancedCombinatorsTest {
             if (retryAttempts < 3) throw RuntimeException("transient")
             delay(10.milliseconds)
             "retried-ok"
-        }.retry(maxAttempts = 3)
+        }.retry(maxAttempts = MaxAttempts(3))
 
         val result = Kap.of { a: String -> { b: String -> "$a|$b" } }
             .with(timeoutRaceBranch)
@@ -301,7 +300,7 @@ class EnhancedCombinatorsTest {
             delay(10.milliseconds)
             "io-ok"
         }.retry(
-            maxAttempts = 5,
+            maxAttempts = MaxAttempts(5),
             shouldRetry = { it is IOException },
         )
 
@@ -312,7 +311,7 @@ class EnhancedCombinatorsTest {
             delay(20.milliseconds)
             "state-ok"
         }.retry(
-            maxAttempts = 5,
+            maxAttempts = MaxAttempts(5),
             shouldRetry = { it is IllegalStateException },
         )
 

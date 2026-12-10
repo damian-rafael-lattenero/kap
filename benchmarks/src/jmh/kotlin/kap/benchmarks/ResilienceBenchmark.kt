@@ -296,7 +296,10 @@ open class ResilienceBenchmark {
 
     @Benchmark fun kap_timeoutRace_primary_wins(): String = runBlocking {
                 Kap { networkCall("primary", 30) }
-            .timeoutRace(kotlin.time.Duration.parse("100ms"), Kap { networkCall("fallback", 80) }).evalGraph()
+            .timeoutRace(
+                kap.Timeout(kotlin.time.Duration.parse("100ms")),
+                Kap { networkCall("fallback", 80) },
+            ).evalGraph()
     }
 
     // The RAW select+withTimeout race IS the benchmark subject (the baseline
@@ -316,12 +319,15 @@ open class ResilienceBenchmark {
 
     @Benchmark fun kap_timeoutRace_fallback_wins(): String = runBlocking {
                 Kap { networkCall("primary", 200) }
-            .timeoutRace(kotlin.time.Duration.parse("50ms"), Kap { networkCall("fallback", 30) }).evalGraph()
+            .timeoutRace(
+                kap.Timeout(kotlin.time.Duration.parse("50ms")),
+                Kap { networkCall("fallback", 30) },
+            ).evalGraph()
     }
 
     @Benchmark fun kap_timeoutRace_vs_timeout(): String = runBlocking {
                 Kap { networkCall("primary", 200) }
-            .timeout(kotlin.time.Duration.parse("50ms"), Kap { networkCall("fallback", 30) }).evalGraph()
+            .timeout(kap.Timeout(kotlin.time.Duration.parse("50ms")), Kap { networkCall("fallback", 30) }).evalGraph()
     }
 
     // ════════════════════════════════════════════════════════════════════════

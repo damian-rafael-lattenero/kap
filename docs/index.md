@@ -101,13 +101,13 @@ val breaker = CircuitBreaker(maxFailures = MaxFailures(5), retryAfter = RetryAft
 kap(::CheckoutResult)
     .with { user from fetchUser() }                                                  // ┐
     .with { cart from fetchCart() }                                                  // ├─ phase 1: parallel
-    .with(CheckoutResultKap.promos from Kap { fetchPromos() }.timeout(3.seconds))    // ┘
+    .with(CheckoutResultKap.promos from Kap { fetchPromos() }.timeout(Timeout(3.seconds)))    // ┘
     .then(CheckoutResultKap.stock from Kap { validateStock() }.retry(retryPolicy))   // ── phase 2: barrier + retry
     .with { shipping from calcShipping() }                                           // ┐ phase 3: parallel
     .with { tax from calcTax() }                                                     // ┘
     .then(CheckoutResultKap.payment from Kap { reservePayment() }                    // ── phase 4: barrier
         .withCircuitBreaker(breaker)                                                 //    + circuit breaker
-        .timeout(5.seconds))                                                         //    + timeout
+        .timeout(Timeout(5.seconds)))                                                         //    + timeout
     .evalGraph()
 ```
 
@@ -312,7 +312,7 @@ kap(::Dashboard)
         .withCircuitBreaker(breaker)
         .retry(retryPolicy))
     .with(DashboardKap.slowData from Kap { fetchFromSlowApi() }
-        .timeoutRace(100.milliseconds, Kap { fetchFromCache() }))
+        .timeoutRace(Timeout(100.milliseconds), Kap { fetchFromCache() }))
     .with { promos from fetchPromos() }
     .evalGraph()
 ```
@@ -403,7 +403,7 @@ suspend fun placeOrder(input: OrderInput): Either<Nel<OrderError>, OrderResult> 
                 .then(OrderResultKap.paymentId from                     // phase 4: circuit breaker
                     Kap { chargePayment(tx, order) }
                         .withCircuitBreaker(paymentBreaker)
-                        .timeout(5.seconds)
+                        .timeout(Timeout(5.seconds))
                 )
                 .with(OrderResultKap.notifications from listOf(         // phase 5: partial failure OK
                     Kap { sendEmail(order) },
@@ -433,7 +433,7 @@ Every one of these is a method call — no boilerplate, no manual state:
 |---|---|---|
 | **Race** | `raceN(a, b, c)` | First success wins, losers cancelled |
 | **Bounded concurrency** | `ids.traverse(concurrency = 5) { Kap { fetch(it) } }` | Process N items, max M at a time |
-| **Timeout with fallback** | `kap.timeoutRace(2.seconds, fallback)` | Both start at t=0, primary wins if it beats the deadline |
+| **Timeout with fallback** | `kap.timeoutRace(Timeout(2.seconds), fallback)` | Both start at t=0, primary wins if it beats the deadline |
 | **Composable retry** | `kap.retry(Schedule.exponential(Delay(100.milliseconds)).jittered().and(times(RepeatCount(3))))` | Define once, reuse everywhere |
 | **Timed** | `timed { fetchSlowService() }` | Returns `TimedResult(value, duration)` |
 | **Memoize** | `Kap { loadConfig() }.memoizeOnSuccess()` | Compute once, cache thread-safely |
@@ -457,11 +457,11 @@ kap(::User)
     .evalGraph()
 ```
 
-The IDE autocompletes the expected field name when the body is empty — you always know which slot comes next. For Kap-decorated values built outside the lambda (e.g. `Kap { … }.timeout(…)`), use the parens form with the companion-qualified tag:
+The IDE autocompletes the expected field name when the body is empty — you always know which slot comes next. For Kap-decorated values built outside the lambda (e.g. `Kap { … }.timeout(Timeout(…))`), use the parens form with the companion-qualified tag:
 
 ```kotlin
 kap(::User)
-    .with(UserKap.firstName from Kap { fetchFirstName() }.timeout(500.milliseconds))
+    .with(UserKap.firstName from Kap { fetchFirstName() }.timeout(Timeout(500.milliseconds)))
     .with(UserKap.lastName  from Kap { fetchLastName()  })
     .with(UserKap.age       from Kap { fetchAge()       })
     .evalGraph()

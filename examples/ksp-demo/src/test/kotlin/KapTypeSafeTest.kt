@@ -329,7 +329,7 @@ class KapTypeSafeTest {
         val result = kap(::SimpleTwo)
             .with { name from "Alice".also { delay(10) } }
             .with { age from 30.also { delay(10) } }
-            .timeout(1000.milliseconds)
+            .timeout(Timeout(1000.milliseconds))
             .evalGraph()
 
         assertEquals(SimpleTwo("Alice", 30), result)

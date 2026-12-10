@@ -94,7 +94,7 @@ class CancellationPropertyTest {
                 attemptCount.incrementAndGet()
                 delay(work.milliseconds)
                 "done"
-            }.retry(maxAttempts = maxAttempts, delay = retryDelay.milliseconds)
+            }.retry(maxAttempts = MaxAttempts(maxAttempts), delay = FixedDelay(retryDelay.milliseconds))
 
             assertFailsWith<CancellationException> {
                 withTimeout(50.milliseconds) {

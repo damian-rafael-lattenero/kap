@@ -20,34 +20,34 @@ class CombinatorsTest {
 
     @Test
     fun `timeout returns result when computation completes in time`() = runTest {
-        val result = Kap.of(42).timeout(1.seconds).evalGraph()
+        val result = Kap.of(42).timeout(Timeout(1.seconds)).evalGraph()
         assertEquals(42, result)
     }
 
     @Test
     fun `timeout throws when computation exceeds duration`() = runTest {
         val result = runCatching {
-            Kap<Int> { delay(10.seconds); 42 }.timeout(100.milliseconds).evalGraph()
+            Kap<Int> { delay(10.seconds); 42 }.timeout(Timeout(100.milliseconds)).evalGraph()
         }
         assertTrue(result.isFailure)
     }
 
     @Test
     fun `timeout with default returns default on timeout`() = runTest {
-        val result = Kap<Int> { delay(10.seconds); 42 }.timeout(100.milliseconds, default = -1).evalGraph()
+        val result = Kap<Int> { delay(10.seconds); 42 }.timeout(Timeout(100.milliseconds), default = -1).evalGraph()
         assertEquals(-1, result)
     }
 
     @Test
     fun `timeout with default returns result when fast enough`() = runTest {
-        val result = Kap.of(42).timeout(1.seconds, default = -1).evalGraph()
+        val result = Kap.of(42).timeout(Timeout(1.seconds), default = -1).evalGraph()
         assertEquals(42, result)
     }
 
     @Test
     fun `timeout with fallback computation runs fallback on timeout`() = runTest {
         val result = Kap<String> { delay(10.seconds); "slow" }
-                .timeout(100.milliseconds, Kap.of("fallback")).evalGraph()
+                .timeout(Timeout(100.milliseconds), Kap.of("fallback")).evalGraph()
         assertEquals("fallback", result)
     }
 
@@ -108,7 +108,7 @@ class CombinatorsTest {
     @Test
     fun `retry succeeds on first attempt`() = runTest {
         var attempts = 0
-        val result = Kap<String> { attempts++; "ok" }.retry(3).evalGraph()
+        val result = Kap<String> { attempts++; "ok" }.retry(MaxAttempts(3)).evalGraph()
         assertEquals("ok", result)
         assertEquals(1, attempts)
     }
@@ -120,7 +120,7 @@ class CombinatorsTest {
                 attempts++
                 if (attempts < 3) throw RuntimeException("fail #$attempts")
                 "ok"
-            }.retry(3).evalGraph()
+            }.retry(MaxAttempts(3)).evalGraph()
         assertEquals("ok", result)
         assertEquals(3, attempts)
     }
@@ -132,7 +132,7 @@ class CombinatorsTest {
             Kap<String> {
                     attempts++
                     throw RuntimeException("fail #$attempts")
-                }.retry(3).evalGraph()
+                }.retry(MaxAttempts(3)).evalGraph()
         }
         assertTrue(result.isFailure)
         assertEquals(3, attempts)
@@ -146,7 +146,7 @@ class CombinatorsTest {
             Kap<String> {
                     attempts++
                     throw CancellationException("cancelled")
-                }.retry(3).evalGraph()
+                }.retry(MaxAttempts(3)).evalGraph()
         }
         assertTrue(result.isFailure)
         assertEquals(1, attempts) // no retry on cancellation
@@ -159,7 +159,7 @@ class CombinatorsTest {
             attempts++
             if (attempts < 2) throw RuntimeException("fail")
             "retried"
-        }.retry(3)
+        }.retry(MaxAttempts(3))
 
         val result = Kap.of { a: String -> { b: String -> "$a|$b" } }
                 .with { with(retryable) { execute() } }
@@ -174,14 +174,14 @@ class CombinatorsTest {
     @Test
     fun `timeout with default plus recover compose naturally`() = runTest {
         val result = Kap<String> { delay(10.seconds); "slow" }
-                .timeout(100.milliseconds, "timed-out").evalGraph()
+                .timeout(Timeout(100.milliseconds), "timed-out").evalGraph()
         assertEquals("timed-out", result)
     }
 
     @Test
     fun `timeout exception plus fallback compose naturally`() = runTest {
         val result = Kap<String> { delay(10.seconds); "slow" }
-                .timeout(100.milliseconds, Kap.of("fallback-value")).evalGraph()
+                .timeout(Timeout(100.milliseconds), Kap.of("fallback-value")).evalGraph()
         assertEquals("fallback-value", result)
     }
 
@@ -192,7 +192,7 @@ class CombinatorsTest {
                 attempts++
                 if (attempts < 3) throw RuntimeException("fail")
                 "ok"
-            }.retry(3).timeout(5.seconds).evalGraph()
+            }.retry(MaxAttempts(3)).timeout(Timeout(5.seconds)).evalGraph()
         assertEquals("ok", result)
         assertEquals(3, attempts)
     }
@@ -203,20 +203,20 @@ class CombinatorsTest {
 
     @Test
     fun `timeout with default preserves null as a valid result`() = runTest {
-        val result = Kap<String?> { null }.timeout(1.seconds, default = "fallback").evalGraph()
+        val result = Kap<String?> { null }.timeout(Timeout(1.seconds), default = "fallback").evalGraph()
         // The computation completed with null — should NOT fall through to default
         assertEquals(null, result)
     }
 
     @Test
     fun `timeout with fallback preserves null as a valid result`() = runTest {
-        val result = Kap<String?> { null }.timeout(1.seconds, Kap.of("fallback")).evalGraph()
+        val result = Kap<String?> { null }.timeout(Timeout(1.seconds), Kap.of("fallback")).evalGraph()
         assertEquals(null, result)
     }
 
     @Test
     fun `timeout with default still returns default on actual timeout`() = runTest {
-        val result = Kap<String?> { delay(10.seconds); null }.timeout(100.milliseconds, default = "timed-out").evalGraph()
+        val result = Kap<String?> { delay(10.seconds); null }.timeout(Timeout(100.milliseconds), default = "timed-out").evalGraph()
         assertEquals("timed-out", result)
     }
 

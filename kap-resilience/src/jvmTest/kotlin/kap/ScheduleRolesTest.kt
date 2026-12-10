@@ -45,6 +45,11 @@ class ScheduleRolesTest {
     }
 
     @Test
+    fun `total delay rejects a negative sum with its exact message`() {
+        assertRejects("total delay must be >= 0, was -1ns") { TotalDelay((-1).nanoseconds) }
+    }
+
+    @Test
     fun `backoff factor rejects a non-positive multiplier with its exact message`() {
         assertRejects("backoff factor must be > 0, was 0.0") { BackoffFactor(0.0) }
     }

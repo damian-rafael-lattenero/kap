@@ -138,7 +138,7 @@ class CircuitBreakerTest {
         val graph = Kap {
             callCount++
             if (callCount < 3) throw RuntimeException("transient"); "success"
-        }.withCircuitBreaker(breaker).retry(3).recover { "fallback" }
+        }.withCircuitBreaker(breaker).retry(MaxAttempts(3)).recover { "fallback" }
 
         assertEquals("success", graph.evalGraph())
         assertEquals(3, callCount)
@@ -161,7 +161,7 @@ class CircuitBreakerTest {
     @Test
     fun `composes with timeout`() = runTest {
         val breaker = CircuitBreaker(maxFailures = MaxFailures(3), retryAfter = RetryAfter(1.seconds))
-        val graph = Kap { "fast" }.timeout(100.milliseconds).withCircuitBreaker(breaker)
+        val graph = Kap { "fast" }.timeout(Timeout(100.milliseconds)).withCircuitBreaker(breaker)
         assertEquals("fast", graph.evalGraph())
         assertEquals(CircuitBreaker.State.Closed, breaker.currentState)
     }

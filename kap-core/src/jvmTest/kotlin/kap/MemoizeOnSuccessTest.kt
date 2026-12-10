@@ -97,7 +97,7 @@ class MemoizeOnSuccessTest {
             callCount++; if (callCount < 2) throw RuntimeException("transient"); "ok"
         }.memoizeOnSuccess()
 
-        assertEquals("ok", comp.retry(3).evalGraph())
+        assertEquals("ok", comp.retry(MaxAttempts(3)).evalGraph())
         assertEquals("ok", comp.evalGraph()) // cached
         assertEquals(2, callCount)
     }

@@ -157,17 +157,17 @@ val user: User = kap(::User)
     .with { lastName  from fetchLastName()  }
     .with { age       from fetchAge()       }   // ← Kap<User> from here
     .recover { User("Anon", "", 0) }
-    .timeout(2.seconds)
+    .timeout(Timeout(2.seconds))
     .evalGraph()
 ```
 
-**2. `KapLike<F>` on the wrapper.** Partial wrappers (mid-chain) implement `KapLike<F>`, which ships delegate extensions for the kap-core operators (`map`, `andThen`, `recover`, `recoverWith`, `timeout(d)` / `timeout(d, default)` / `timeout(d, fallback)`, `timeoutAsFailure(d)`, `settled`, `memoize`, `timed`, `orElse`, `isolated`, `traced`, `named`, `on(context)`, `evalGraph`) and — with `kap-resilience` on the classpath — `retry(schedule)` / `retry(scheduleFactory)`, `retryOrElse`, `retryWithResult`, `withCircuitBreaker` and `timeoutRace`. A `@KapTypeSafe` chain can therefore apply any of these mid-way, before the chain is complete — no `.asKap` required.
+**2. `KapLike<F>` on the wrapper.** Partial wrappers (mid-chain) implement `KapLike<F>`, which ships delegate extensions for the kap-core operators (`map`, `andThen`, `recover`, `recoverWith`, `timeout(Timeout(d))` / `timeout(Timeout(d), default)` / `timeout(Timeout(d), fallback)`, `timeoutAsFailure(Timeout(d))`, `settled`, `memoize`, `timed`, `orElse`, `isolated`, `traced`, `named`, `on(context)`, `evalGraph`) and — with `kap-resilience` on the classpath — `retry(schedule)` / `retry(scheduleFactory)`, `retryOrElse`, `retryWithResult`, `withCircuitBreaker` and `timeoutRace`. A `@KapTypeSafe` chain can therefore apply any of these mid-way, before the chain is complete — no `.asKap` required.
 
 For Kap-decorated **per-slot** values (timeout/retry on a single field), use the parens form — `from` has a `Kap<T>` overload:
 
 ```kotlin
 kap(::User)
-    .with(UserKap.firstName from Kap { fetchFirstName() }.timeout(500.milliseconds))
+    .with(UserKap.firstName from Kap { fetchFirstName() }.timeout(Timeout(500.milliseconds)))
     .with(UserKap.lastName  from Kap { fetchLastName()  }.retry(retryPolicy))
     .with(UserKap.age       from Kap { fetchAge()       })
     .evalGraph()

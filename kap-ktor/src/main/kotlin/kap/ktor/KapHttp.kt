@@ -10,6 +10,21 @@ import io.ktor.client.statement.HttpResponse
 import kap.Kap
 import kotlin.time.Duration
 
+/** HTTP request timeout. Strictly positive. */
+inline value class RequestTimeout(val value: Duration) {
+    init { require(value > Duration.ZERO) { "request timeout must be positive, was $value" } }
+}
+
+/** HTTP socket timeout. Strictly positive. */
+inline value class SocketTimeout(val value: Duration) {
+    init { require(value > Duration.ZERO) { "socket timeout must be positive, was $value" } }
+}
+
+/** HTTP connect timeout. Strictly positive. */
+inline value class ConnectTimeout(val value: Duration) {
+    init { require(value > Duration.ZERO) { "connect timeout must be positive, was $value" } }
+}
+
 /**
  * The HTTP client edge: a client whose every timeout is explicit, and one
  * call as a [Kap] plan that retries, breaks and times out like any other.
@@ -30,15 +45,15 @@ object KapHttp {
      * structural: a client cannot silently omit it.
      */
     fun cioClient(
-        requestTimeout: Duration,
-        socketTimeout: Duration,
-        connectTimeout: Duration,
+        requestTimeout: RequestTimeout,
+        socketTimeout: SocketTimeout,
+        connectTimeout: ConnectTimeout,
         configure: HttpClientConfig<*>.() -> Unit = {},
     ): HttpClient = HttpClient(CIO) {
         install(HttpTimeout) {
-            requestTimeoutMillis = requestTimeout.inWholeMilliseconds
-            socketTimeoutMillis = socketTimeout.inWholeMilliseconds
-            connectTimeoutMillis = connectTimeout.inWholeMilliseconds
+            requestTimeoutMillis = requestTimeout.value.inWholeMilliseconds
+            socketTimeoutMillis = socketTimeout.value.inWholeMilliseconds
+            connectTimeoutMillis = connectTimeout.value.inWholeMilliseconds
         }
         configure()
     }

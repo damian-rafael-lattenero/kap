@@ -495,7 +495,7 @@ fun Routing.resilienceRoutes() {
             }
             "timeout-race" -> {
                 pricing = Kap { Services.fetchPricingLive(itemId) }
-                        .timeoutRace(100.milliseconds, Kap { Services.fetchPricingCache(itemId) })
+                        .timeoutRace(Timeout(100.milliseconds), Kap { Services.fetchPricingCache(itemId) })
                         .evalGraph()
                 strategyUsed = "timeout-race (100ms deadline, source: ${pricing.source})"
             }
@@ -539,7 +539,7 @@ fun Routing.resilienceRoutes() {
                         .retryWithResult(policy)
                         .evalGraph()
 
-                call.respond(UserResponse(retryResult.value, retryResult.attempts, retryResult.totalDelay.toString()))
+                call.respond(UserResponse(retryResult.value, retryResult.attempts.value, retryResult.totalDelay.value.toString()))
             }
             "fallback" -> {
                 val policy = Schedule.times<Throwable>(RepeatCount(1)) and
@@ -711,7 +711,7 @@ fun Routing.combinedRoutes() {
                         )
                         .with(PlacedOrderKap.pricing from
                             Kap { Services.fetchLivePricing(validated.item.value) }
-                                .timeoutRace(100.milliseconds, Kap { Services.fetchCachedPricing(validated.item.value) })
+                                .timeoutRace(Timeout(100.milliseconds), Kap { Services.fetchCachedPricing(validated.item.value) })
                                 .traced("pricing", tracer)
                         )
                         .then(PlacedOrderKap.payment from

@@ -6,6 +6,33 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration
 
+// ── time and attempt roles ───────────────────────────────────────────────
+
+/** A timeout bound. Non-negative; zero means immediate, INFINITE means no bound. */
+inline value class Timeout(val value: Duration) {
+    init { require(value >= Duration.ZERO) { "timeout must be >= 0, was $value" } }
+}
+
+/** A fixed wait before an attempt. Non-negative; zero means no wait. */
+inline value class FixedDelay(val value: Duration) {
+    init { require(value >= Duration.ZERO) { "delay must be >= 0, was $value" } }
+}
+
+/** Total attempts allowed, including the first. At least one. */
+inline value class MaxAttempts(val value: Int) {
+    init { require(value >= 1) { "maxAttempts must be >= 1, was $value" } }
+}
+
+/** 1-based retry attempt number passed to callbacks; zero is never produced. */
+inline value class Attempt(val value: Int) {
+    init { require(value >= 0) { "attempt must be >= 0, was $value" } }
+}
+
+/** A measured elapsed duration. Non-negative. */
+inline value class ElapsedTime(val value: Duration) {
+    init { require(value >= Duration.ZERO) { "elapsed time must be >= 0, was $value" } }
+}
+
 // ── timeout ──────────────────────────────────────────────────────────────
 
 /**
@@ -13,12 +40,12 @@ import kotlin.time.Duration
  * computation does not complete within [duration].
  *
  * **Not retryable.** The failure is a [CancellationException], which every
- * `retry` rethrows by law, so `timeout(d).retry(policy)` never retries a slow
- * call. To retry on timeout use [timeoutAsFailure] (an ordinary
+ * `retry` rethrows by law, so `timeout(Timeout(d)).retry(policy)` never
+ * retries a slow call. To retry on timeout use [timeoutAsFailure] (an ordinary
  * [KapTimeoutException]) or the fallback overload.
  */
-fun <A> Kap<A>.timeout(duration: Duration): Kap<A> = Kap {
-    withTimeout(duration) { with(this@timeout) { execute() } }
+fun <A> Kap<A>.timeout(duration: Timeout): Kap<A> = Kap {
+    withTimeout(duration.value) { with(this@timeout) { execute() } }
 }
 
 /**
@@ -28,14 +55,26 @@ fun <A> Kap<A>.timeout(duration: Duration): Kap<A> = Kap {
  * computations that return `null` as a valid value — a `null` result is never
  * confused with a timeout.
  */
-fun <A> Kap<A>.timeout(duration: Duration, default: A): Kap<A> = Kap {
-    var holder: ValueHolder<A>? = null
-    withTimeoutOrNull(duration) {
-        holder = ValueHolder(with(this@timeout) { execute() })
+fun <A> Kap<A>.timeout(duration: Timeout, default: A): Kap<A> = Kap {
+    val completed = withTimeoutOrNull(duration.value) {
+        ValueHolder(with(this@timeout) { execute() })
     }
-    val h = holder
-    if (h != null) h.value else default
+    if (completed != null) completed.value else default
 }
+
+/** An ordinary failure (not a cancellation) raised by [timeoutAsFailure]. */
+class KapTimeoutException(val duration: Timeout) : RuntimeException("timed out after ${duration.value}")
+
+/**
+ * Like [timeout], but the expiry is an ordinary [KapTimeoutException], so
+ * `retry`, `recover` and `settled` see it as a failure they may handle:
+ *
+ * ```
+ * Kap { fetch() }.timeoutAsFailure(Timeout(2.seconds)).retry(Schedule.times(RepeatCount(3)))
+ * ```
+ */
+fun <A> Kap<A>.timeoutAsFailure(duration: Timeout): Kap<A> =
+    timeout(duration, Kap.failed(KapTimeoutException(duration)))
 
 /**
  * Runs [fallback] if this computation does not complete within [duration].
@@ -44,27 +83,11 @@ fun <A> Kap<A>.timeout(duration: Duration, default: A): Kap<A> = Kap {
  * computations that return `null` as a valid value — a `null` result is never
  * confused with a timeout.
  */
-/** An ordinary failure (not a cancellation) raised by [timeoutAsFailure]. */
-class KapTimeoutException(val duration: Duration) : RuntimeException("timed out after $duration")
-
-/**
- * Like [timeout], but the expiry is an ordinary [KapTimeoutException], so
- * `retry`, `recover` and `settled` see it as a failure they may handle:
- *
- * ```
- * Kap { fetch() }.timeoutAsFailure(2.seconds).retry(Schedule.times(RepeatCount(3)))
- * ```
- */
-fun <A> Kap<A>.timeoutAsFailure(duration: Duration): Kap<A> =
-    timeout(duration, Kap.failed(KapTimeoutException(duration)))
-
-fun <A> Kap<A>.timeout(duration: Duration, fallback: Kap<A>): Kap<A> = Kap {
-    var holder: ValueHolder<A>? = null
-    withTimeoutOrNull(duration) {
-        holder = ValueHolder(with(this@timeout) { execute() })
+fun <A> Kap<A>.timeout(duration: Timeout, fallback: Kap<A>): Kap<A> = Kap {
+    val completed = withTimeoutOrNull(duration.value) {
+        ValueHolder(with(this@timeout) { execute() })
     }
-    val h = holder
-    if (h != null) h.value else with(fallback) { execute() }
+    if (completed != null) completed.value else with(fallback) { execute() }
 }
 
 // ── recover ──────────────────────────────────────────────────────────────
@@ -138,6 +161,13 @@ infix fun <A> Kap<A>.fallback(other: Kap<A>): Kap<A> =
 
 // ── retry ────────────────────────────────────────────────────────────────
 
+/** The retry fold's state: the attempt about to run and its wait, or the outcome. */
+private sealed interface RetryAttempt<out A> {
+    data class Running(val attempt: Int, val nextDelay: FixedDelay) : RetryAttempt<Nothing>
+    data class Failed(val error: Throwable) : RetryAttempt<Nothing>
+    data class Succeeded<A>(val value: A) : RetryAttempt<A>
+}
+
 /**
  * Retries this computation up to [maxAttempts] times on non-cancellation failure.
  *
@@ -152,33 +182,36 @@ infix fun <A> Kap<A>.fallback(other: Kap<A>): Kap<A> =
  *        Useful for logging and metrics.
  */
 fun <A> Kap<A>.retry(
-    maxAttempts: Int,
-    delay: Duration = Duration.ZERO,
-    backoff: (Duration) -> Duration = { it },
+    maxAttempts: MaxAttempts,
+    delay: FixedDelay = FixedDelay(Duration.ZERO),
+    backoff: (FixedDelay) -> FixedDelay = { it },
     shouldRetry: (Throwable) -> Boolean = { true },
-    onRetry: suspend (attempt: Int, error: Throwable, nextDelay: Duration) -> Unit = { _, _, _ -> },
-): Kap<A> {
-    require(maxAttempts >= 1) { "maxAttempts must be >= 1, was $maxAttempts" }
-    return Kap {
-        var currentDelay = delay
-        var lastException: Throwable? = null
-        repeat(maxAttempts) { attempt ->
-            try {
-                return@Kap this@retry.executeIsolated()
-            } catch (e: Throwable) {
-                if (e is CancellationException) throw e
-                if (!shouldRetry(e)) throw e
-                lastException = e
-                if (attempt < maxAttempts - 1) {
-                    onRetry(attempt + 1, e, currentDelay)
-                    delay(currentDelay)
-                    currentDelay = backoff(currentDelay)
+    onRetry: suspend (attempt: Attempt, error: Throwable, nextDelay: FixedDelay) -> Unit = { _, _, _ -> },
+): Kap<A> = Kap {
+    val end = converge<RetryAttempt<A>>(RetryAttempt.Running(1, delay)) { state ->
+        when (state) {
+            is RetryAttempt.Failed, is RetryAttempt.Succeeded -> Convergence.Stop(state)
+            is RetryAttempt.Running -> {
+                try {
+                    Convergence.Stop(RetryAttempt.Succeeded(this@retry.executeIsolated()))
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Throwable) {
+                    if (!shouldRetry(e) || state.attempt >= maxAttempts.value) {
+                        Convergence.Stop(RetryAttempt.Failed(e))
+                    } else {
+                        onRetry(Attempt(state.attempt), e, state.nextDelay)
+                        delay(state.nextDelay.value)
+                        Convergence.Next(RetryAttempt.Running(state.attempt + 1, backoff(state.nextDelay)))
+                    }
                 }
             }
         }
-        throw checkNotNull(lastException) {
-            "retry: attempts exhausted without capturing an exception"
-        }
+    }
+    when (end) {
+        is RetryAttempt.Succeeded -> end.value
+        is RetryAttempt.Failed -> throw end.error
+        is RetryAttempt.Running -> error("unreachable: the retry fold always stops")
     }
 }
 
@@ -310,7 +343,7 @@ fun <A> settled(block: suspend () -> A): Kap<Result<A>> = Kap { block() }.settle
  * Shorthand for `Kap { block() }.timed()`.
  *
  * Wraps a suspend call so it returns [TimedResult] — the value plus
- * its wall-clock [Duration]:
+ * its wall-clock [ElapsedTime]:
  *
  * ```
  * kap(::Dashboard)
@@ -323,7 +356,7 @@ fun <A> timed(block: suspend () -> A): Kap<TimedResult<A>> = Kap { block() }.tim
 // ── backoff strategies ───────────────────────────────────────────────────
 
 /** Doubles the delay on each retry. */
-val exponential: (Duration) -> Duration = { it * 2 }
+val exponential: (FixedDelay) -> FixedDelay = { FixedDelay(it.value * 2) }
 
 /** Doubles the delay on each retry, capped at [max]. */
-fun exponential(max: Duration): (Duration) -> Duration = { minOf(it * 2, max) }
+fun exponential(max: FixedDelay): (FixedDelay) -> FixedDelay = { FixedDelay(minOf(it.value * 2, max.value)) }

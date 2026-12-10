@@ -22,6 +22,16 @@ import kotlin.time.TimeSource
  */
 private class FlockBusy(path: File) : IOException("flock busy: $path")
 
+/** How long to wait for the lock. Non-negative; zero means one attempt. */
+inline value class LockDeadline(val value: Duration) {
+    init { require(value >= Duration.ZERO) { "lock deadline must be >= 0, was $value" } }
+}
+
+/** Wait between lock attempts. Strictly positive. */
+inline value class PollInterval(val value: Duration) {
+    init { require(value > Duration.ZERO) { "poll interval must be positive, was $value" } }
+}
+
 /**
  * Deadline exhaustion of a [Flock] wait — an [IOException] subtype, the
  * busy poll's verdict: the lock is held by another process, or a caller
@@ -30,9 +40,9 @@ private class FlockBusy(path: File) : IOException("flock busy: $path")
  */
 class FlockTimeoutException(
     val path: File,
-    val deadline: Duration,
+    val deadline: LockDeadline,
     cause: Throwable,
-) : IOException("flock timeout ($deadline): $path — lock held by another process (possible nesting)", cause)
+) : IOException("flock timeout (${deadline.value}): $path — lock held by another process (possible nesting)", cause)
 
 /**
  * Cross-process mutual exclusion on a sidecar lock file: [Flock.withLock]
@@ -73,8 +83,8 @@ class Flock(
      *   same path from this process.
      */
     suspend fun <A> withLock(
-        deadline: Duration,
-        poll: Duration = 100.milliseconds,
+        deadline: LockDeadline,
+        poll: PollInterval = PollInterval(100.milliseconds),
         block: suspend () -> A,
     ): A {
         path.parentFile?.mkdirs()
@@ -101,7 +111,7 @@ class Flock(
      * failure of the block rethrows immediately — the gate), at the poll
      * cadence, for at most the deadline.
      */
-    private fun busySchedule(poll: Duration, deadline: Duration): Schedule<Throwable> =
+    private fun busySchedule(poll: PollInterval, deadline: LockDeadline): Schedule<Throwable> =
         Schedule.doWhile<Throwable> { it is FlockBusy } and
-            Schedule.spaced<Throwable>(Delay(poll)).withMaxDuration(TimeBudget(deadline), timeSource)
+            Schedule.spaced<Throwable>(Delay(poll.value)).withMaxDuration(TimeBudget(deadline.value), timeSource)
 }

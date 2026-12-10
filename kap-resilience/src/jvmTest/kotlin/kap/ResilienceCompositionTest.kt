@@ -71,8 +71,8 @@ class ResilienceCompositionTest {
             "value"
         }.retryWithResult(schedule).evalGraph()
         assertEquals("value", result.value)
-        assertEquals(3, result.attempts, "3 retries before success")
-        assertEquals(30.milliseconds, result.totalDelay, "3 × 10ms = 30ms delay")
+        assertEquals(RepeatCount(3), result.attempts, "3 retries before success")
+        assertEquals(TotalDelay(30.milliseconds), result.totalDelay, "3 × 10ms = 30ms delay")
     }
 
     @Test
@@ -80,8 +80,8 @@ class ResilienceCompositionTest {
         val schedule = Schedule.times<Throwable>(RepeatCount(5))
         val result = Kap { "immediate" }.retryWithResult(schedule).evalGraph()
         assertEquals("immediate", result.value)
-        assertEquals(0, result.attempts)
-        assertEquals(kotlin.time.Duration.ZERO, result.totalDelay)
+        assertEquals(RepeatCount(0), result.attempts)
+        assertEquals(TotalDelay(kotlin.time.Duration.ZERO), result.totalDelay)
     }
 
     @Test
@@ -199,7 +199,7 @@ class ResilienceCompositionTest {
             attempts++
             if (attempts < 3) null else "found"
         }.ensureNotNull({ IllegalStateException("null") }) { it }
-         .retry(5).evalGraph()
+         .retry(MaxAttempts(5)).evalGraph()
         assertEquals("found", result)
         assertEquals(3, attempts)
     }
@@ -216,7 +216,7 @@ class ResilienceCompositionTest {
             if (attempts <= 2) error("transient")
             "recovered"
         }
-        .timeout(50.milliseconds)
+        .timeout(Timeout(50.milliseconds))
         .withCircuitBreaker(breaker)
         .retry(Schedule.times<Throwable>(RepeatCount(5)) and Schedule.spaced(Delay(1.milliseconds)))
         .recover { "fallback" }.evalGraph()
@@ -228,7 +228,7 @@ class ResilienceCompositionTest {
     @Test
     fun `liftA with individual branch resilience`() = runTest {
         val result = combine(
-            { Kap { "user" }.retry(2).evalGraph() },
+            { Kap { "user" }.retry(MaxAttempts(2)).evalGraph() },
             {
                 Kap<String> { error("down") }
                     .recover { "cached-cart" }
@@ -236,7 +236,7 @@ class ResilienceCompositionTest {
             },
             {
                 Kap { delay(200); "slow-promos" }
-                    .timeout(50.milliseconds, default = "cached-promos")
+                    .timeout(Timeout(50.milliseconds), default = "cached-promos")
                     .evalGraph()
             },
         ) { user, cart, promos -> "$user|$cart|$promos" }.evalGraph()

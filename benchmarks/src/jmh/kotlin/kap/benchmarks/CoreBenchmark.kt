@@ -308,7 +308,7 @@ open class CoreBenchmark {
 
     @Benchmark fun kap_timeout_with_default(): String = runBlocking {
                 Kap { networkCall("slow", 200) }
-            .timeout(kotlin.time.Duration.parse("100ms"), default = "cached").evalGraph()
+            .timeout(kap.Timeout(kotlin.time.Duration.parse("100ms")), default = "cached").evalGraph()
     }
 
     // ════════════════════════════════════════════════════════════════════════

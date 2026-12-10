@@ -193,7 +193,7 @@ The litmus test: 11 microservice calls, 5 phases, dependencies between them.
     val breaker = CircuitBreaker(maxFailures = MaxFailures(5), retryAfter = RetryAfter(30.seconds))
 
     val result = Kap { fetchUser() }
-        .timeoutAsFailure(500.milliseconds)   // ordinary failure — retry can handle it
+        .timeoutAsFailure(Timeout(500.milliseconds))   // ordinary failure — retry can handle it
         .withCircuitBreaker(breaker)
         .retry(Schedule.times<Throwable>(RepeatCount(3))
             and Schedule.exponential(Delay(50.milliseconds)).jittered())

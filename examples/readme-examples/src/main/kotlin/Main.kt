@@ -406,7 +406,7 @@ suspend fun quickStartResilience() {
             .withCircuitBreaker(breaker)
             .retry(retryPolicy))
         .with(DashboardKap.cart from Kap { fetchFromSlowApi() }
-            .timeoutRace(100.milliseconds, Kap { fetchFromCache() }))
+            .timeoutRace(Timeout(100.milliseconds), Kap { fetchFromCache() }))
         .with { promos from fetchDashPromos() }
         .evalGraph()
     println("  Resilient dashboard: $result\n")
@@ -580,7 +580,7 @@ suspend fun featureTimeoutRace() {
 
     val start = System.currentTimeMillis()
     val result = Kap { fetchFromPrimary() }
-            .timeoutRace(100.milliseconds, Kap { fetchFromFallback() })
+            .timeoutRace(Timeout(100.milliseconds), Kap { fetchFromFallback() })
             .evalGraph()
     val elapsed = System.currentTimeMillis() - start
     println("  timeoutRace: $result (${elapsed}ms — fallback won)\n")
@@ -614,7 +614,7 @@ suspend fun featureRetrySchedule() {
     val result2 = Kap.of { user: String -> { service: String -> RetryResult(user, service) } }
             .with { fetchDashUser() }
             .with(Kap { flakyService() }
-                .retry(3, delay = 10.milliseconds))
+                .retry(MaxAttempts(3), delay = FixedDelay(10.milliseconds)))
             .evalGraph()
     println("  Inline:  $result2\n")
 }
@@ -760,7 +760,7 @@ suspend fun featureCircuitBreaker() {
     val breaker = CircuitBreaker(maxFailures = MaxFailures(5), retryAfter = RetryAfter(30.seconds))
 
     val result = Kap { fetchDashUser() }
-            .timeout(500.milliseconds)
+            .timeout(Timeout(500.milliseconds))
             .withCircuitBreaker(breaker)
             .retry(Schedule.times<Throwable>(RepeatCount(3)) and Schedule.exponential(Delay(10.milliseconds)))
             .recover { "cached-user" }
@@ -1088,13 +1088,13 @@ suspend fun featureTimeout() {
 
     // timeout with default value
     val result1 = Kap { delay(200); "slow-value" }
-            .timeout(50.milliseconds, "default-value")
+            .timeout(Timeout(50.milliseconds), "default-value")
             .evalGraph()
     println("  timeout(default): $result1")
 
     // timeout with fallback computation
     val result2 = Kap { delay(200); "slow-value" }
-            .timeout(50.milliseconds, Kap { delay(10); "fallback-value" })
+            .timeout(Timeout(50.milliseconds), Kap { delay(10); "fallback-value" })
             .evalGraph()
     println("  timeout(fallback): $result2\n")
 }
@@ -1129,7 +1129,7 @@ suspend fun featureRetrySimple() {
             attempts++
             if (attempts < 3) throw RuntimeException("flake #$attempts")
             "success on attempt $attempts"
-        }.retry(maxAttempts = 5, delay = 10.milliseconds, backoff = exponential)
+        }.retry(maxAttempts = MaxAttempts(5), delay = FixedDelay(10.milliseconds), backoff = exponential)
             .evalGraph()
     println("  retry: $result (took $attempts attempts)\n")
 }
@@ -1307,7 +1307,7 @@ suspend fun featureAwait() {
     println("=== Feature: await ===\n")
 
     val result = Kap.of { a: String -> { b: String -> "$a|$b" } }
-            .with { Kap { delay(30); "fast" }.timeout(100.milliseconds, "cached").evalGraph() }
+            .with { Kap { delay(30); "fast" }.timeout(Timeout(100.milliseconds), "cached").evalGraph() }
             .with { delay(20); "normal" }
             .evalGraph()
     println("  await: $result\n")
@@ -1854,13 +1854,13 @@ suspend fun readmeKapSolution() {
         kap(::ResilientCheckout)
             .with { user from fetchUser() }
             .with { cart from fetchCart() }
-            .with(promos from Kap { fetchPromos() }.timeout(3.seconds))
+            .with(promos from Kap { fetchPromos() }.timeout(Timeout(3.seconds)))
             .then(stock from Kap { validateStock() }.retry(retryPolicy))
             .with { shipping from calcShipping() }
             .with { tax from calcTax() }
             .then(payment from Kap { reservePayment() }
                 .withCircuitBreaker(breaker)
-                .timeout(5.seconds))
+                .timeout(Timeout(5.seconds)))
             .evalGraph()
     }
 
@@ -2024,7 +2024,7 @@ suspend fun readmeComposableSuperpowers() {
 
     // Timeout with parallel fallback
     val data = Kap { fetchFromApi2() }
-        .timeoutRace(2.seconds, fallback = Kap { readFromCache() })
+        .timeoutRace(Timeout(2.seconds), fallback = Kap { readFromCache() })
         .evalGraph()
     println("  timeoutRace: $data")
 
@@ -2132,7 +2132,7 @@ suspend fun readmeFullPicture() {
                 .then(OrderResultKap.paymentId from
                     Kap { chargePayment(tx, order) }
                         .withCircuitBreaker(paymentBreaker)
-                        .timeout(5.seconds)
+                        .timeout(Timeout(5.seconds))
                 )
 
                 // PHASE 5: notifications — if one fails, others still complete

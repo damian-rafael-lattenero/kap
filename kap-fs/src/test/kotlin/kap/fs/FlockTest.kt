@@ -30,8 +30,8 @@ class FlockTest {
         val path = File(tempDir(), "state.lock")
         val flock = Flock(path)
 
-        val first = flock.withLock(1.seconds) { "one" }
-        val second = flock.withLock(1.seconds) { "two" }
+        val first = flock.withLock(LockDeadline(1.seconds)) { "one" }
+        val second = flock.withLock(LockDeadline(1.seconds)) { "two" }
 
         assertEquals("one", first)
         assertEquals("two", second)
@@ -43,10 +43,10 @@ class FlockTest {
         val flock = Flock(path)
 
         assertFailsWith<IllegalStateException> {
-            flock.withLock(1.seconds) { throw IllegalStateException("the block's own failure") }
+            flock.withLock(LockDeadline(1.seconds)) { throw IllegalStateException("the block's own failure") }
         }
 
-        assertEquals("re-acquired", flock.withLock(1.seconds) { "re-acquired" })
+        assertEquals("re-acquired", flock.withLock(LockDeadline(1.seconds)) { "re-acquired" })
     }
 
     @Test
@@ -57,7 +57,7 @@ class FlockTest {
         val started = CompletableDeferred<Unit>()
 
         val held = launch {
-            holder.withLock(2.seconds) {
+            holder.withLock(LockDeadline(2.seconds)) {
                 started.complete(Unit)
                 delay(400.milliseconds)
                 "held"
@@ -65,7 +65,7 @@ class FlockTest {
         }
         started.await()
         val contenderResult = async {
-            runCatching { contender.withLock(100.milliseconds) { "should never run" } }
+            runCatching { contender.withLock(LockDeadline(100.milliseconds)) { "should never run" } }
         }
         val verdict = contenderResult.await()
 

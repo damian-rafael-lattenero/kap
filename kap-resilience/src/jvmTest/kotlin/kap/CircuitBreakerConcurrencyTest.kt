@@ -162,7 +162,7 @@ class CircuitBreakerConcurrencyTest {
         // Cancel via timeout — should NOT increment failure count
         repeat(3) {
             try {
-                slowComp.timeout(10.milliseconds).evalGraph()
+                slowComp.timeout(Timeout(10.milliseconds)).evalGraph()
             } catch (_: Exception) {}
         }
 

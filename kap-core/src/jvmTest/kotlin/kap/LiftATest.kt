@@ -182,7 +182,7 @@ class LiftATest {
                         attempts++
                         if (attempts < 3) error("flaky")
                         "recovered"
-                    }.retry(3).evalGraph()
+                    }.retry(MaxAttempts(3)).evalGraph()
                 },
             ) { a, b -> "$a|$b" }.evalGraph()
         assertEquals("stable|recovered", result)
@@ -194,7 +194,7 @@ class LiftATest {
                 { delay(10); "fast" },
                 { delay(10); "also fast" },
             ) { a, b -> "$a|$b" }
-            .timeout(kotlin.time.Duration.parse("1s")).evalGraph()
+            .timeout(Timeout(kotlin.time.Duration.parse("1s"))).evalGraph()
         assertEquals("fast|also fast", result)
     }
 

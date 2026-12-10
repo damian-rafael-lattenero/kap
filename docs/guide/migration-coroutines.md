@@ -107,7 +107,7 @@ KAP doesn't replace `kotlinx.coroutines` — it uses it internally. `.evalGraph(
 
     ```kotlin
     val result = Kap { fetchSlowService() }
-        .timeout(500.milliseconds, "fallback")
+        .timeout(Timeout(500.milliseconds), "fallback")
         .evalGraph()
     ```
 
@@ -129,7 +129,7 @@ KAP doesn't replace `kotlinx.coroutines` — it uses it internally. `.evalGraph(
     ```kotlin
     // Parallel: both start at t=0
     val result = Kap { fetchFromPrimary() }
-        .timeoutRace(100.milliseconds, Kap { fetchFromFallback() })
+        .timeoutRace(Timeout(100.milliseconds), Kap { fetchFromFallback() })
         .evalGraph()
     // 2.6x faster — fallback already running when primary times out
     ```
@@ -245,7 +245,7 @@ KAP doesn't replace `kotlinx.coroutines` — it uses it internally. `.evalGraph(
 | suspend call between phases | `.then { }` |
 | nested `coroutineScope` | `.andThen { ctx -> }` |
 | `Semaphore` + `async` | `traverse(concurrency)` |
-| `withTimeoutOrNull` | `.timeout(d, default)` |
+| `withTimeoutOrNull` | `.timeout(Timeout(d), default)` |
 | `try/catch` | `.recover { }` |
 | `try/finally` | `bracket(acquire, use, release)` |
 | `supervisorScope` | `.settled()` |

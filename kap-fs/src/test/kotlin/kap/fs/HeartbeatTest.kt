@@ -20,7 +20,7 @@ class HeartbeatTest {
         hb.beat()
         val last = hb.lastBeatMillis()
 
-        assertTrue(last != null && last >= before - 1000, "the mtime is the clock")
+        assertTrue(last != null && last.value >= before - 1000, "the mtime is the clock")
     }
 
     @Test
@@ -28,10 +28,10 @@ class HeartbeatTest {
         val hb = Heartbeat(File(tempDir(), "hb-test"))
         hb.beat()
 
-        val fresh = hb.isStale(olderThan = 1.minutes, nowMillis = System.currentTimeMillis())
+        val fresh = hb.isStale(olderThan = StaleAfter(1.minutes), nowMillis = EpochMillis(System.currentTimeMillis()))
         val stale = hb.isStale(
-            olderThan = 1.minutes,
-            nowMillis = System.currentTimeMillis() + 2.minutes.inWholeMilliseconds,
+            olderThan = StaleAfter(1.minutes),
+            nowMillis = EpochMillis(System.currentTimeMillis() + 2.minutes.inWholeMilliseconds),
         )
 
         assertTrue(!fresh, "a just-taken beat is fresh within the window")
@@ -41,7 +41,7 @@ class HeartbeatTest {
     @Test
     fun `no beat ever landed reads stale`() {
         val hb = Heartbeat(File(tempDir(), "hb-never"))
-        assertTrue(hb.isStale(olderThan = 10.seconds), "an absent beat file is stale")
+        assertTrue(hb.isStale(olderThan = StaleAfter(10.seconds)), "an absent beat file is stale")
     }
 
     @Test

@@ -28,7 +28,7 @@ class ImprovementPlanTest {
     @Test
     fun `await executes computation and returns result`() = runTest {
         val result = Kap.of { a: String -> { b: String -> "$a|$b" } }
-                .with { Kap { delay(30); "fast" }.timeout(100.milliseconds, "timeout").evalGraph() }
+                .with { Kap { delay(30); "fast" }.timeout(Timeout(100.milliseconds), "timeout").evalGraph() }
                 .with { delay(30); "other" }.evalGraph()
 
         assertEquals("fast|other", result)
@@ -39,7 +39,7 @@ class ImprovementPlanTest {
     fun `await with timeout fallback inside with branch`() = runTest {
         val result = Kap.of { a: String -> { b: String -> { c: String -> "$a|$b|$c" } } }
                 .with { delay(30); "A" }
-                .with { Kap { delay(500); "slow-B" }.timeout(50.milliseconds, "timeout-B").evalGraph() }
+                .with { Kap { delay(500); "slow-B" }.timeout(Timeout(50.milliseconds), "timeout-B").evalGraph() }
                 .with { delay(30); "C" }.evalGraph()
 
         assertEquals("A|timeout-B|C", result)
@@ -55,7 +55,7 @@ class ImprovementPlanTest {
                         attempts++
                         if (attempts < 3) throw RuntimeException("flaky")
                         delay(20); "recovered"
-                    }.retry(3, delay = 10.milliseconds).evalGraph()
+                    }.retry(MaxAttempts(3), delay = FixedDelay(10.milliseconds)).evalGraph()
                 }
                 .with { delay(30); "stable" }.evalGraph()
 

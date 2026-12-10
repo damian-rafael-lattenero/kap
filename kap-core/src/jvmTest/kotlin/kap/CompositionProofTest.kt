@@ -125,7 +125,7 @@ class CompositionProofTest {
                 .with { delay(30); "fast-A" }
                 .with {
                     with(Kap { delay(500); "slow-B" }
-                        .timeout(50.milliseconds, "timeout-B")) { execute() }
+                        .timeout(Timeout(50.milliseconds), "timeout-B")) { execute() }
                 }
                 .with { delay(30); "fast-C" }.evalGraph()
 
@@ -140,7 +140,7 @@ class CompositionProofTest {
         val result = Kap.of { a: String -> { b: String -> "$a|$b" } }
                 .with {
                     with(Kap { delay(20); "fast" }
-                        .timeout(100.milliseconds, "timeout")) { execute() }
+                        .timeout(Timeout(100.milliseconds), "timeout")) { execute() }
                 }
                 .with { delay(30); "other" }.evalGraph()
 
@@ -162,7 +162,7 @@ class CompositionProofTest {
                         attempts++
                         if (attempts < 3) throw RuntimeException("flaky")
                         delay(20); "recovered-B"
-                    }.retry(3, delay = 10.milliseconds)) { execute() }
+                    }.retry(MaxAttempts(3), delay = FixedDelay(10.milliseconds))) { execute() }
                 }
                 .with { delay(30); "stable-A" }.evalGraph()
 
@@ -279,12 +279,12 @@ class CompositionProofTest {
                         fetchAttempts++
                         if (fetchAttempts < 2) throw RuntimeException("flaky")
                         delay(20); "cart-data"
-                    }.retry(3, delay = 10.milliseconds)) { execute() }
+                    }.retry(MaxAttempts(3), delay = FixedDelay(10.milliseconds))) { execute() }
                 }
                 // Branch 3: slow service with timeout + fallback
                 .with {
                     with(Kap { delay(500); "promos-fresh" }
-                        .timeout(40.milliseconds, "promos-cached")) { execute() }
+                        .timeout(Timeout(40.milliseconds), "promos-cached")) { execute() }
                 }
                 // Branch 4: race between primary and cache
                 .with {

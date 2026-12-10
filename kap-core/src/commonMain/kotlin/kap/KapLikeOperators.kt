@@ -4,9 +4,9 @@ import kotlin.time.Duration
 
 // ── 4.1.0: operators a @KapTypeSafe chain may apply mid-way (SPEC F-06) ──
 
-fun <F> KapLike<F>.timeout(duration: Duration, fallback: Kap<F>): Kap<F> = asKap.timeout(duration, fallback)
+fun <F> KapLike<F>.timeout(duration: Timeout, fallback: Kap<F>): Kap<F> = asKap.timeout(duration, fallback)
 
-fun <F> KapLike<F>.timeoutAsFailure(duration: Duration): Kap<F> = asKap.timeoutAsFailure(duration)
+fun <F> KapLike<F>.timeoutAsFailure(duration: Timeout): Kap<F> = asKap.timeoutAsFailure(duration)
 
 infix fun <F> KapLike<F>.orElse(other: Kap<F>): Kap<F> = asKap.orElse(other)
 

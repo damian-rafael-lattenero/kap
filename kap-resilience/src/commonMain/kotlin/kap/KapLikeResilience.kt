@@ -75,4 +75,4 @@ fun <F> KapLike<F>.withCircuitBreaker(breaker: CircuitBreaker): Kap<F> = asKap.w
  * @return a [Kap] yielding whichever finishes first.
  * @see Kap.timeoutRace
  */
-fun <F> KapLike<F>.timeoutRace(duration: Duration, fallback: Kap<F>): Kap<F> = asKap.timeoutRace(duration, fallback)
+fun <F> KapLike<F>.timeoutRace(duration: Timeout, fallback: Kap<F>): Kap<F> = asKap.timeoutRace(duration, fallback)

@@ -6,7 +6,8 @@ import kotlin.time.Duration
  * Marker interface implemented by generated KSP wrappers (`${T}Kap<F>`).
  *
  * Exposes kap-core operators (.map, .andThen, .recover, .recoverWith,
- * .timeout(d) / .timeout(d, default) / .timeout(d, fallback), .timeoutAsFailure,
+ * .timeout(Timeout(d)) / .timeout(Timeout(d), default) / .timeout(Timeout(d), fallback),
+ * .timeoutAsFailure(Timeout(d)),
  * .settled, .memoize, .timed, .orElse, .isolated, .traced, .named, .on(context),
  * .evalGraph) directly on partial wrappers — without forcing the wrapper to
  * extend `Kap<F>` (which would trigger K2 overload-resolution issues against
@@ -32,9 +33,9 @@ fun <F> KapLike<F>.recover(f: suspend (Throwable) -> F): Kap<F> = asKap.recover(
 
 fun <F> KapLike<F>.recoverWith(f: suspend (Throwable) -> Kap<F>): Kap<F> = asKap.recoverWith(f)
 
-fun <F> KapLike<F>.timeout(duration: Duration): Kap<F> = asKap.timeout(duration)
+fun <F> KapLike<F>.timeout(duration: Timeout): Kap<F> = asKap.timeout(duration)
 
-fun <F> KapLike<F>.timeout(duration: Duration, default: F): Kap<F> = asKap.timeout(duration, default)
+fun <F> KapLike<F>.timeout(duration: Timeout, default: F): Kap<F> = asKap.timeout(duration, default)
 
 fun <F> KapLike<F>.settled(): Kap<Result<F>> = asKap.settled()
 

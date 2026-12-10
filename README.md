@@ -23,7 +23,7 @@
 
 ---
 
-> **Imports.** Everything lives in package `kap`: `import kap.*` brings the DSL and `Kap.of`/`Kap.failed`/`Kap.empty` (companion members since 4.1.0). The KSP annotations are `kap.KapTypeSafe` and `kap.KapBridge` (not `kap.ksp.*`). A timeout you want to **retry** must be `timeoutAsFailure(d)`: a plain `timeout(d)` is a `CancellationException`, which `retry` rethrows by law.
+> **Imports.** Everything lives in package `kap`: `import kap.*` brings the DSL and `Kap.of`/`Kap.failed`/`Kap.empty` (companion members since 4.1.0). The KSP annotations are `kap.KapTypeSafe` and `kap.KapBridge` (not `kap.ksp.*`). A timeout you want to **retry** must be `timeoutAsFailure(Timeout(d))`: a plain `timeout(Timeout(d))` is a `CancellationException`, which `retry` rethrows by law.
 
 # What is KAP?
 KAP is a type-safe coroutine orchestration library for Kotlin Multiplatform that lets you write complex asynchronous flows—parallel phases, retries, and resilience policies—declaratively, so the code reads like a diagram and the compiler prevents wiring errors. It solves the problem of mixing business logic with infrastructure concerns (timeouts, retries, circuit breakers) when orchestrating calls to multiple services by keeping those concerns separate and the flow readable.
@@ -120,13 +120,13 @@ val breaker = CircuitBreaker(maxFailures = MaxFailures(5), retryAfter = RetryAft
 kap(::CheckoutResult)
     .with { user from fetchUser() }                                  // ┐
     .with { cart from fetchCart() }                                  // ├─ phase 1: parallel
-    .with(promos from Kap { fetchPromos() }.timeout(3.seconds))      // ┘  + timeout on promos
+    .with(promos from Kap { fetchPromos() }.timeout(Timeout(3.seconds)))      // ┘  + timeout on promos
     .then(stock from Kap { validateStock() }.retry(retryPolicy))     // ── phase 2: barrier + retry
     .with { shipping from calcShipping() }                           // ┐ phase 3: parallel
     .with { tax from calcTax() }                                     // ┘
     .then(payment from Kap { reservePayment() }                      // ── phase 4: barrier
         .withCircuitBreaker(breaker)                               //    + circuit breaker
-        .timeout(5.seconds))
+        .timeout(Timeout(5.seconds)))
     .evalGraph()
 ```
 
@@ -144,7 +144,7 @@ Same 7 calls, same 4 phases, same retry, same circuit breaker, same timeouts. `.
 | `.then { field from value }` | Waits for all above, then continues | "once that's done..." |
 | `.andThen { result -> }` | Waits, passes the result, builds the next graph | "using what we got..." |
 
-> When `value` is itself a `Kap<T>` (e.g. `Kap { fetchX() }.timeout(...)`), use parens: `.with(field from Kap { ... })`. Either `import MyTypeKap.*` at the top of the file, or qualify inline as `MyTypeKap.field`. Inside the braces form `.with { field from ... }` the lambda's implicit receiver brings tags into scope — no import needed there.
+> When `value` is itself a `Kap<T>` (e.g. `Kap { fetchX() }.timeout(Timeout(...))`), use parens: `.with(field from Kap { ... })`. Either `import MyTypeKap.*` at the top of the file, or qualify inline as `MyTypeKap.field`. Inside the braces form `.with { field from ... }` the lambda's implicit receiver brings tags into scope — no import needed there.
 
 ---
 
@@ -332,7 +332,7 @@ val users = userIds.traverse(concurrency = 5) { id ->
 
 ```kotlin
 val data = Kap { fetchFromApi() }
-    .timeoutRace(2.seconds, fallback = Kap { readFromCache() })
+    .timeoutRace(Timeout(2.seconds), fallback = Kap { readFromCache() })
     .evalGraph()  // both start at t=0, API wins if fast enough, cache if not
 ```
 
@@ -451,7 +451,7 @@ suspend fun placeOrder(input: OrderInput): Either<Nel<OrderError>, OrderResult> 
                 .then(paymentId from
                     Kap { chargePayment(tx, order) }
                         .withCircuitBreaker(paymentBreaker)
-                        .timeout(5.seconds)
+                        .timeout(Timeout(5.seconds))
                 )
 
                 // PHASE 5: notifications — if one fails, others still complete

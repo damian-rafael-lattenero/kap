@@ -110,13 +110,13 @@ class RepeatTest {
     @Test
     fun `awaitUntil is true when the condition arrives in time and false when it does not`() = runTest {
         var ticks = 0
-        val arrives = Kap.awaitUntil(every = 100.milliseconds, upTo = 5.seconds, timeSource = testScheduler.timeSource) { ++ticks >= 4 }
+        val arrives = Kap.awaitUntil(every = Delay(100.milliseconds), upTo = TimeBudget(5.seconds), timeSource = testScheduler.timeSource) { ++ticks >= 4 }
         val start = currentTime
         assertTrue(arrives.evalGraph())
         assertEquals(300, currentTime - start)   // 3 gaps of 100 ms before the 4th observation
         assertEquals(4, ticks)
 
-        val never = Kap.awaitUntil(every = 100.milliseconds, upTo = 1.seconds, timeSource = testScheduler.timeSource) { false }
+        val never = Kap.awaitUntil(every = Delay(100.milliseconds), upTo = TimeBudget(1.seconds), timeSource = testScheduler.timeSource) { false }
         val t0 = currentTime
         assertEquals(false, never.evalGraph())
         assertTrue(currentTime - t0 in 1_000..1_100)

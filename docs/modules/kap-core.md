@@ -479,7 +479,7 @@ Like `settled { }`, `timed { }` is a top-level shorthand for `Kap { block() }.ti
 
 **Use this when:** you need fallbacks, timeouts, or retries.
 
-#### `.timeout(duration, default)`
+#### `.timeout(duration: Timeout, default)`
 
 === "Raw Coroutines"
 
@@ -498,22 +498,22 @@ Like `settled { }`, `timed { }` is a top-level shorthand for `Kap { block() }.ti
 
     ```kotlin
     val result = Kap { fetchSlowService() }
-        .timeout(500.milliseconds, "fallback-value")
+        .timeout(Timeout(500.milliseconds), "fallback-value")
         .evalGraph()
     ```
 
-#### `.timeoutAsFailure(duration)` — a timeout that retry/recover can handle
+#### `.timeoutAsFailure(duration: Timeout)` — a timeout that retry/recover can handle
 
-`timeout(duration)` fails with `TimeoutCancellationException`, which is a `CancellationException` — and by law every `retry` rethrows cancellations, so `timeout(d).retry(...)` **never retries a slow call**. Use `timeoutAsFailure(d)` when the timeout should be an ordinary failure (`KapTimeoutException`) that `retry`, `recover` and `settled` can handle:
+`timeout(duration: Timeout)` fails with `TimeoutCancellationException`, which is a `CancellationException` — and by law every `retry` rethrows cancellations, so `timeout(Timeout(d)).retry(...)` **never retries a slow call**. Use `timeoutAsFailure(Timeout(d))` when the timeout should be an ordinary failure (`KapTimeoutException`) that `retry`, `recover` and `settled` can handle:
 
 ```kotlin
 val result = Kap { fetchSlowService() }
-    .timeoutAsFailure(2.seconds)   // KapTimeoutException, not a cancellation
+    .timeoutAsFailure(Timeout(2.seconds))   // KapTimeoutException, not a cancellation
     .retry(Schedule.times<Throwable>(RepeatCount(3)))  // retries slow calls too (kap-resilience)
     .evalGraph()
 ```
 
-There is also a `timeout(duration, fallback: Kap<A>)` overload that runs a fallback graph on expiry.
+There is also a `timeout(duration: Timeout, fallback: Kap<A>)` overload that runs a fallback graph on expiry.
 
 #### `.recover { }` / `.recoverWith { }`
 
@@ -542,7 +542,7 @@ There is also a `timeout(duration, fallback: Kap<A>)` overload that runs a fallb
         .evalGraph()
     ```
 
-#### `.retry(maxAttempts, delay, backoff)`
+#### `.retry(maxAttempts: MaxAttempts, delay: FixedDelay, backoff)`
 
 Simple retry (for composable Schedule-based retry, see [kap-resilience](kap-resilience.md)):
 
@@ -576,7 +576,7 @@ Simple retry (for composable Schedule-based retry, see [kap-resilience](kap-resi
 
     ```kotlin
     val result = Kap { flakyService() }
-        .retry(3, delay = 10.milliseconds)
+        .retry(MaxAttempts(3), delay = FixedDelay(10.milliseconds))
         .evalGraph()
     ```
 
@@ -1252,9 +1252,9 @@ val result: Dashboard = plan.evalGraph()  // NOW it runs
 | Use previous result in next phase | `.andThen { ctx -> }` |
 | Handle one failure without cancelling rest | `settled { }` |
 | Process a list with bounded concurrency | `traverse(concurrency) { }` |
-| Retry on failure | `.retry(maxAttempts, delay = …)` (core) / `.retry(schedule)` (kap-resilience) |
-| Timeout with fallback | `.timeout(duration, default)` |
-| Timeout that retry can handle | `.timeoutAsFailure(duration)` |
+| Retry on failure | `.retry(maxAttempts: MaxAttempts, delay = FixedDelay(…))` (core) / `.retry(schedule)` (kap-resilience) |
+| Timeout with fallback | `.timeout(duration: Timeout, default)` |
+| Timeout that retry can handle | `.timeoutAsFailure(duration: Timeout)` |
 | Recover from errors | `.recover { }` |
 | Race multiple sources | `raceN(c1, c2, c3)` |
 | Cache computation result | `.memoizeOnSuccess()` |

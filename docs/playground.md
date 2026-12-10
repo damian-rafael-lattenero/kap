@@ -301,7 +301,7 @@ suspend fun fetchFromFallback(): String { delay(30); return "fallback-data" }
 suspend fun main() {
     val start = System.currentTimeMillis()
     val result = Kap { fetchFromPrimary() }
-        .timeoutRace(100.milliseconds, Kap { fetchFromFallback() })
+        .timeoutRace(Timeout(100.milliseconds), Kap { fetchFromFallback() })
         .evalGraph()
     val elapsed = System.currentTimeMillis() - start
     println("$result (${elapsed}ms — fallback won, both started at t=0)")

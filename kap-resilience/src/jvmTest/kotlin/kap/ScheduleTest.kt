@@ -405,8 +405,8 @@ class ScheduleTest {
         }.retryWithResult(policy).evalGraph()
 
         assertEquals("ok", retryResult.value)
-        assertEquals(2, retryResult.attempts, "2 retries before success")
-        assertEquals(100.milliseconds, retryResult.totalDelay, "50ms + 50ms = 100ms")
+        assertEquals(RepeatCount(2), retryResult.attempts, "2 retries before success")
+        assertEquals(TotalDelay(100.milliseconds), retryResult.totalDelay, "50ms + 50ms = 100ms")
         assertEquals(100L, currentTime)
     }
 
@@ -417,8 +417,8 @@ class ScheduleTest {
         val retryResult = Kap { "instant" }.retryWithResult(policy).evalGraph()
 
         assertEquals("instant", retryResult.value)
-        assertEquals(0, retryResult.attempts)
-        assertEquals(Duration.ZERO, retryResult.totalDelay)
+        assertEquals(RepeatCount(0), retryResult.attempts)
+        assertEquals(TotalDelay(Duration.ZERO), retryResult.totalDelay)
     }
 
     @Test

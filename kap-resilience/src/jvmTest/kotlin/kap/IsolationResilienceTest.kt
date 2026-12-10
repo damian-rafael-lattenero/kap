@@ -35,7 +35,7 @@ class IsolationResilienceTest {
         val flaky = listOf(1, 2).traverse { n -> Kap { if (n == 2 && attempts++ < 1) throw ChildFailed() else n } }
         val r = flaky.retryWithResult(Schedule.times(RepeatCount(2))).evalGraph()
         assertEquals(listOf(1, 2), r.value)
-        assertEquals(1, r.attempts) // retries, not total calls (KDoc: 0 = succeeded on first try)
+        assertEquals(RepeatCount(1), r.attempts) // retries, not total calls (KDoc: 0 = succeeded on first try)
     }
 
     @Test
@@ -66,8 +66,8 @@ class IsolationResilienceTest {
         }
         assertEquals(21, wrapper.retry(Schedule.times(RepeatCount(1))).evalGraph())
         assertEquals(21, wrapper.withCircuitBreaker(CircuitBreaker(maxFailures = MaxFailures(1), retryAfter = RetryAfter(1.seconds))).evalGraph())
-        assertEquals(21, wrapper.timeoutRace(100.milliseconds, Kap.of(0)).evalGraph())
-        assertEquals(21, wrapper.timeoutAsFailure(1.seconds).evalGraph())
+        assertEquals(21, wrapper.timeoutRace(Timeout(100.milliseconds), Kap.of(0)).evalGraph())
+        assertEquals(21, wrapper.timeoutAsFailure(Timeout(1.seconds)).evalGraph())
         assertEquals(21, (wrapper orElse Kap.of(0)).evalGraph())
     }
 }

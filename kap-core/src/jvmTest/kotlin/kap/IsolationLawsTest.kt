@@ -80,9 +80,9 @@ class IsolationLawsTest {
         val flaky = listOf(1, 2).traverse { n ->
             Kap { if (n == 2 && attempts++ < 2) throw ChildFailed(n) else n }
         }
-        assertEquals(listOf(1, 2), flaky.retry(maxAttempts = 3).evalGraph())
+        assertEquals(listOf(1, 2), flaky.retry(maxAttempts = MaxAttempts(3)).evalGraph())
         assertEquals(3, attempts)
-        assertFailsWith<ChildFailed> { nested().retry(maxAttempts = 2).evalGraph() }
+        assertFailsWith<ChildFailed> { nested().retry(maxAttempts = MaxAttempts(2)).evalGraph() }
     }
 
     @Test
@@ -107,11 +107,11 @@ class IsolationLawsTest {
     fun `timeoutAsFailure is an ordinary failure, so retry retries it`() = runTest {
         var calls = 0
         val slowOnce = Kap { if (calls++ == 0) delay(10.minutes); "ok" }
-        assertEquals("ok", slowOnce.timeoutAsFailure(1.seconds).retry(maxAttempts = 2).evalGraph())
+        assertEquals("ok", slowOnce.timeoutAsFailure(Timeout(1.seconds)).retry(maxAttempts = MaxAttempts(2)).evalGraph())
         assertEquals(2, calls)
         val always = Kap { delay(10.minutes); "never" }
-        val e = assertFailsWith<KapTimeoutException> { always.timeoutAsFailure(1.seconds).retry(maxAttempts = 2).evalGraph() }
-        assertEquals(1.seconds, e.duration)
+        val e = assertFailsWith<KapTimeoutException> { always.timeoutAsFailure(Timeout(1.seconds)).retry(maxAttempts = MaxAttempts(2)).evalGraph() }
+        assertEquals(Timeout(1.seconds), e.duration)
     }
 
     @Test
@@ -119,7 +119,7 @@ class IsolationLawsTest {
         var calls = 0
         val slow = Kap { calls++; delay(10.minutes); "never" }
         assertFailsWith<kotlinx.coroutines.TimeoutCancellationException> {
-            slow.timeout(1.seconds).retry(maxAttempts = 3).evalGraph()
+            slow.timeout(Timeout(1.seconds)).retry(maxAttempts = MaxAttempts(3)).evalGraph()
         }
         assertEquals(1, calls)
     }

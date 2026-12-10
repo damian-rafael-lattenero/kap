@@ -78,7 +78,7 @@ class OverloadsAndEdgeCasesTest {
         val fallback = Kap { "fallback-value" }
 
         val result = Kap<String> { delay(10.seconds); "too-slow" }
-                .timeout(50.milliseconds, fallback).evalGraph()
+                .timeout(Timeout(50.milliseconds), fallback).evalGraph()
 
         assertEquals("fallback-value", result)
     }
@@ -87,7 +87,7 @@ class OverloadsAndEdgeCasesTest {
     fun `timeout with fallback Kap returns original on success`() = runTest {
         val fallback = Kap { "fallback-value" }
 
-        val result = Kap.of("fast").timeout(1.seconds, fallback).evalGraph()
+        val result = Kap.of("fast").timeout(Timeout(1.seconds), fallback).evalGraph()
 
         assertEquals("fast", result)
     }
@@ -109,18 +109,18 @@ class OverloadsAndEdgeCasesTest {
 
     @Test
     fun `exponential val doubles the duration`() {
-        val backoff: (Duration) -> Duration = exponential
-        val d = 100.milliseconds
-        assertEquals(200.milliseconds, backoff(d))
-        assertEquals(400.milliseconds, backoff(backoff(d)))
+        val backoff: (FixedDelay) -> FixedDelay = exponential
+        val d = FixedDelay(100.milliseconds)
+        assertEquals(FixedDelay(200.milliseconds), backoff(d))
+        assertEquals(FixedDelay(400.milliseconds), backoff(backoff(d)))
     }
 
     @Test
     fun `exponential with max caps at maximum`() {
-        val capped = exponential(max = 500.milliseconds)
-        assertEquals(200.milliseconds, capped(100.milliseconds))
-        assertEquals(500.milliseconds, capped(300.milliseconds))
-        assertEquals(500.milliseconds, capped(500.milliseconds))
+        val capped = exponential(max = FixedDelay(500.milliseconds))
+        assertEquals(FixedDelay(200.milliseconds), capped(FixedDelay(100.milliseconds)))
+        assertEquals(FixedDelay(500.milliseconds), capped(FixedDelay(300.milliseconds)))
+        assertEquals(FixedDelay(500.milliseconds), capped(FixedDelay(500.milliseconds)))
     }
 
     @Test
@@ -131,7 +131,7 @@ class OverloadsAndEdgeCasesTest {
                 attempts++
                 if (attempts < 3) throw RuntimeException("fail #$attempts")
                 "success on attempt $attempts"
-            }.retry(maxAttempts = 5, delay = 10.milliseconds, backoff = exponential).evalGraph()
+            }.retry(maxAttempts = MaxAttempts(5), delay = FixedDelay(10.milliseconds), backoff = exponential).evalGraph()
 
         assertEquals("success on attempt 3", result)
         assertEquals(3, attempts)

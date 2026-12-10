@@ -209,12 +209,12 @@ class StressTest {
                         attempts++
                         if (attempts < 2) error("flaky")
                         "stable"
-                    }.retry(3).evalGraph()
+                    }.retry(MaxAttempts(3)).evalGraph()
                 },
                 {
                     // Branch 2: slow, falls back to cached
                     Kap { delay(500); "slow" }
-                        .timeout(kotlin.time.Duration.parse("100ms"), default = "cached")
+                        .timeout(Timeout(kotlin.time.Duration.parse("100ms")), default = "cached")
                         .evalGraph()
                 },
                 {

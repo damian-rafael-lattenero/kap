@@ -355,7 +355,7 @@ The state-transition bookkeeping (`shouldAttempt`/`recordSuccess`/`recordFailure
 
 ```kotlin
 val result = Kap { fetchUser() }
-    .timeoutAsFailure(500.milliseconds)           // hard timeout, as an ORDINARY failure
+    .timeoutAsFailure(Timeout(500.milliseconds))           // hard timeout, as an ORDINARY failure
     .withCircuitBreaker(breaker)                  // circuit breaker
     .retry(Schedule.times<Throwable>(RepeatCount(3))           // retry with backoff
         and Schedule.exponential(Delay(10.milliseconds)))
@@ -364,8 +364,8 @@ val result = Kap { fetchUser() }
 // timeout -> circuit breaker -> retry -> recover. All composable.
 ```
 
-!!! warning "timeout(d) is not retryable"
-    `timeout(d)` fails with `TimeoutCancellationException` — a `CancellationException`, which every `retry` rethrows by law. Chain `timeout(d)` into `retry(...)` and slow calls are never retried. Use `timeoutAsFailure(d)` (kap-core) whenever a timeout feeds a RETRY operator — it raises an ordinary `KapTimeoutException` instead.
+!!! warning "timeout(Timeout(d)) is not retryable"
+    `timeout(Timeout(d))` fails with `TimeoutCancellationException` — a `CancellationException`, which every `retry` rethrows by law. Chain `timeout(Timeout(d))` into `retry(...)` and slow calls are never retried. Use `timeoutAsFailure(Timeout(d))` (kap-core) whenever a timeout feeds a RETRY operator — it raises an ordinary `KapTimeoutException` instead.
 
 ---
 
@@ -501,7 +501,7 @@ The laws (`LAWS.md` — Signal laws):
 
     ```kotlin
     val result = Kap { fetchFromPrimary() }
-        .timeoutRace(100.milliseconds, Kap { fetchFromFallback() })
+        .timeoutRace(Timeout(100.milliseconds), Kap { fetchFromFallback() })
         .evalGraph()
     // Both start at t=0. Fallback wins at ~30ms. Primary cancelled.
     ```
@@ -889,7 +889,7 @@ All features composed in one chain:
     val breaker = CircuitBreaker(maxFailures = MaxFailures(5), retryAfter = RetryAfter(30.seconds))
 
     val result = Kap { fetchData() }
-        .timeoutAsFailure(2.seconds)                     // hard timeout (retryable failure)
+        .timeoutAsFailure(Timeout(2.seconds))                     // hard timeout (retryable failure)
         .withCircuitBreaker(breaker)                     // circuit breaker
         .retry(Schedule.times<Throwable>(RepeatCount(3))              // retry with backoff + jitter
             and Schedule.exponential(Delay(50.milliseconds))

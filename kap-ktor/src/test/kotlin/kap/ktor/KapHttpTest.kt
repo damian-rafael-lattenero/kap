@@ -12,6 +12,9 @@ import kap.evalGraph
 import kap.retry
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * [kapCall]'s contract on the mock engine: one call = one plan; the
@@ -49,5 +52,21 @@ class KapHttpTest {
             assertEquals("second try", body)
             assertEquals(2, calls)
         }
+    }
+
+    @Test
+    fun `the three HTTP bounds reject non-positive values with their exact messages`() {
+        assertEquals(
+            "request timeout must be positive, was 0s",
+            assertFailsWith<IllegalArgumentException> { RequestTimeout(Duration.ZERO) }.message,
+        )
+        assertEquals(
+            "socket timeout must be positive, was -1s",
+            assertFailsWith<IllegalArgumentException> { SocketTimeout((-1).seconds) }.message,
+        )
+        assertEquals(
+            "connect timeout must be positive, was 0s",
+            assertFailsWith<IllegalArgumentException> { ConnectTimeout(Duration.ZERO) }.message,
+        )
     }
 }

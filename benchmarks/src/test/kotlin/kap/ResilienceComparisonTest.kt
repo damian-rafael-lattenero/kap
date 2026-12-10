@@ -285,13 +285,13 @@ class ResilienceComparisonTest {
 
     @Test fun `timeoutRace - kap - primary wins`() = runTest {
         val result = Kap { networkCall("primary", 30) }
-            .timeoutRace(100.milliseconds, Kap { networkCall("fallback", 80) }).evalGraph()
+            .timeoutRace(Timeout(100.milliseconds), Kap { networkCall("fallback", 80) }).evalGraph()
         assertEquals("primary", result)
     }
 
     @Test fun `timeoutRace - kap - fallback wins`() = runTest {
         val result = Kap { networkCall("primary", 200) }
-            .timeoutRace(50.milliseconds, Kap { networkCall("fallback", 30) }).evalGraph()
+            .timeoutRace(Timeout(50.milliseconds), Kap { networkCall("fallback", 30) }).evalGraph()
         assertEquals("fallback", result)
     }
 

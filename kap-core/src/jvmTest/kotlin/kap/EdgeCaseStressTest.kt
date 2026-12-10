@@ -368,7 +368,7 @@ class EdgeCaseStressTest {
         val graph = Kap<String?> {
             delay(10.milliseconds)
             null
-        }.timeout(100.milliseconds, "default")
+        }.timeout(Timeout(100.milliseconds), "default")
 
         val result: String? = graph.evalGraph()
         assertEquals(null, result)
@@ -379,7 +379,7 @@ class EdgeCaseStressTest {
         val graph = Kap {
             delay(200.milliseconds)
             "slow"
-        }.timeout(50.milliseconds, Kap { "fast fallback" })
+        }.timeout(Timeout(50.milliseconds), Kap { "fast fallback" })
 
         assertEquals("fast fallback", graph.evalGraph())
     }

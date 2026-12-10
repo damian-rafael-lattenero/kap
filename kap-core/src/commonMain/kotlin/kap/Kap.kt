@@ -9,7 +9,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.CoroutineContext
 import kotlin.time.Duration
-import kotlin.time.measureTimedValue
+import kotlin.time.TimeSource
 
 
 /**
@@ -681,7 +681,7 @@ private class MemoizedOnSuccess<A>(private val original: Kap<A>) : Kap<A> {
  *
  * ```
  * kap(::Dashboard)
- *     .with { Kap { fetchUser() }.timeout(200.milliseconds, User.cached()).evalGraph() }
+ *     .with { Kap { fetchUser() }.timeout(Timeout(200.milliseconds), User.cached()).evalGraph() }
  *     .with { fetchCart() }
  * ```
  */
@@ -694,49 +694,48 @@ suspend fun <A> Kap<A>.evalGraph(): A =
 /**
  * The result of a [timed] computation: the produced value and how long it took.
  */
-data class TimedResult<out A>(val value: A, val duration: Duration)
+data class TimedResult<out A>(val value: A, val duration: ElapsedTime)
 
 /**
- * Wraps this computation to measure its total execution [Duration].
+ * Wraps this computation to measure its total execution time.
  *
  * Returns a [Kap] that produces a [TimedResult] containing both
- * the original value and the wall-clock time of the execution.
+ * the original value and the wall-clock [ElapsedTime] of the execution.
  *
  * Composable — chain it with [map], [andThen], [memoize], etc.:
  *
  * ```
- * val (dashboard, duration) = kap(::Dashboard)
+ * val (dashboard, elapsed) = kap(::Dashboard)
  *     .with { user from fetchUser() }
  *     .with { cart from fetchCart() }
  *     .with { promos from fetchPromos() }
  *     .timed()
  *     .evalGraph()
  *
- * println("Built in ${duration.inWholeMilliseconds}ms")
+ * println("Built in ${elapsed.value.inWholeMilliseconds}ms")
  * ```
  *
  * For per-branch timing, apply [timed] to individual branches:
  *
  * ```
  * kap(::Dashboard)
- *     .with(DashboardKap.user from Kap { fetchUser() }.timed().map { log("user: ${it.duration}"); it.value })
+ *     .with(DashboardKap.user from Kap { fetchUser() }.timed().map { log("user: ${it.duration.value}"); it.value })
  *     .with { cart from fetchCart() }
  * ```
  */
 fun <A> Kap<A>.timed(): Kap<TimedResult<A>> = Kap {
-    val (value, duration) = measureTimedValue {
-        with(this@timed) { execute() }
-    }
-    TimedResult(value, duration)
+    val mark = TimeSource.Monotonic.markNow()
+    val value = with(this@timed) { execute() }
+    TimedResult(value, ElapsedTime(mark.elapsedNow()))
 }
 
 /**
- * Executes this [Kap] and returns the result with its execution [Duration].
+ * Executes this [Kap] and returns the result with its execution [ElapsedTime].
  *
  * Convenience for `.timed().evalGraph()`:
  *
  * ```
- * val (result, duration) = kap(::Dashboard)
+ * val (result, elapsed) = kap(::Dashboard)
  *     .with { user from fetchUser() }
  *     .with { cart from fetchCart() }
  *     .evalGraphTimed()

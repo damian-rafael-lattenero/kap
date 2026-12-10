@@ -17,10 +17,10 @@ import kotlinx.coroutines.CancellationException
  *
  * ```
  * Kap { fetchFromSlowService() }
- *     .timeoutRace(200.milliseconds, Kap { fetchFromCache() })
+ *     .timeoutRace(Timeout(200.milliseconds), Kap { fetchFromCache() })
  * ```
  */
-fun <A> Kap<A>.timeoutRace(duration: Duration, fallback: Kap<A>): Kap<A> = Kap {
+fun <A> Kap<A>.timeoutRace(duration: Timeout, fallback: Kap<A>): Kap<A> = Kap {
     val primary = this@timeoutRace
     with(race(
         primary.timeout(duration),
@@ -143,17 +143,22 @@ fun <A> Kap<A>.retryOrElse(
 
 // ── retry with result metadata ───────────────────────────────────────────
 
+/** Sum of the scheduled waits between retries. Non-negative. */
+inline value class TotalDelay(val value: Duration) {
+    init { require(value >= Duration.ZERO) { "total delay must be >= 0, was $value" } }
+}
+
 /**
  * Metadata about a successful retry execution.
  *
  * @param value the successful result
- * @param attempts number of retry attempts (0 = succeeded on first try)
+ * @param attempts retries that actually ran (0 = succeeded on first try)
  * @param totalDelay cumulative delay spent waiting between retries
  */
 data class RetryResult<out A>(
     val value: A,
-    val attempts: Int,
-    val totalDelay: Duration,
+    val attempts: RepeatCount,
+    val totalDelay: TotalDelay,
 )
 
 /**
@@ -168,7 +173,7 @@ data class RetryResult<out A>(
  *         Schedule.times<Throwable>(RepeatCount(3)) and Schedule.exponential(Delay(100.milliseconds)),
  *     )
  *     .evalGraph()
- * logger.info("Fetched user after $attempts retries (${totalDelay} delay)")
+ * logger.info("Fetched user after ${attempts.value} retries (${totalDelay.value} delay)")
  * ```
  */
 fun <A> Kap<A>.retryWithResult(
@@ -176,7 +181,7 @@ fun <A> Kap<A>.retryWithResult(
 ): Kap<RetryResult<A>> = Kap {
     val end = retryFold(schedule, { _, _, _ -> }) { with(this@retryWithResult.isolated()) { execute() } }
     when (end) {
-        is RetryState.Done -> RetryResult(end.value, end.attempts, end.totalDelay)
+        is RetryState.Done -> RetryResult(end.value, RepeatCount(end.attempts), TotalDelay(end.totalDelay))
         is RetryState.Failed -> throw end.error
         is RetryState.Run -> error("unreachable: the retry fold always stops")
     }
@@ -247,17 +252,19 @@ fun <A> Kap<A>.repeatUntil(predicate: (A) -> Boolean): Kap<A> =
  * ("await until the counter reaches N") as a denotation.
  *
  * ```
- * val landed = Kap.awaitUntil(every = 250.milliseconds, upTo = 30.seconds) { status().dbEvents >= 6 }
- *     .evalGraph()
+ * val landed = Kap.awaitUntil(
+ *     upTo = TimeBudget(30.seconds),
+ *     every = Delay(250.milliseconds),
+ * ) { status().dbEvents >= 6 }.evalGraph()
  * check(landed) { "events never landed" }
  * ```
  */
 fun Kap.Companion.awaitUntil(
-    every: Duration,
-    upTo: Duration,
+    upTo: TimeBudget,
+    every: Delay,
     timeSource: TimeSource = TimeSource.Monotonic,
     condition: suspend () -> Boolean,
 ): Kap<Boolean> = Kap { condition() }.repeat(
     Schedule.doUntil<Boolean> { it } and
-        Schedule.spaced<Boolean>(Delay(every)).withMaxDuration(TimeBudget(upTo), timeSource),
+        Schedule.spaced<Boolean>(every).withMaxDuration(upTo, timeSource),
 )

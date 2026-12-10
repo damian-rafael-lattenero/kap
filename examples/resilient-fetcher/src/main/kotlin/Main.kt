@@ -188,7 +188,7 @@ suspend fun main() {
     println("=== 5. timeoutRace: slow source vs cache (200ms deadline) ===\n")
 
     val audit = Kap { fetchAuditLogSlow() }
-            .timeoutRace(200.milliseconds, Kap { fetchAuditLogCache() })
+            .timeoutRace(Timeout(200.milliseconds), Kap { fetchAuditLogCache() })
             .evalGraph()
 
     println("  Audit log: $audit")
@@ -273,7 +273,7 @@ suspend fun main() {
         // Phase 4: audit with timeout fallback
         .with(FetcherResultKap.audit from
             Kap { fetchAuditLogSlow() }
-                .timeoutRace(100.milliseconds, Kap { fetchAuditLogCache() })
+                .timeoutRace(Timeout(100.milliseconds), Kap { fetchAuditLogCache() })
         )
         .evalGraph()
 

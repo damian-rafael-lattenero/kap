@@ -20,7 +20,7 @@ class TimedTest {
             .evalGraph()
 
         assertEquals("hello", result.value)
-        assertTrue(result.duration >= Duration.ZERO)
+        assertTrue(result.duration.value >= Duration.ZERO)
     }
 
     @Test
@@ -28,7 +28,7 @@ class TimedTest {
         val result = Kap { 42 }.evalGraphTimed()
 
         assertEquals(42, result.value)
-        assertTrue(result.duration >= Duration.ZERO)
+        assertTrue(result.duration.value >= Duration.ZERO)
     }
 
     // ── Parallel: value correctness ─────────────────────────────────
@@ -92,7 +92,7 @@ class TimedTest {
     fun `timed composes with recover`() = runTest {
         val result = Kap<String> { throw RuntimeException("boom") }
             .timed()
-            .recover { TimedResult("fallback", Duration.ZERO) }
+            .recover { TimedResult("fallback", ElapsedTime(Duration.ZERO)) }
             .evalGraph()
 
         assertEquals("fallback", result.value)
@@ -160,7 +160,7 @@ class TimedTest {
         assertEquals("slow", result.first.value)
         assertEquals("fast", result.second.value)
         // Branch A took real time, branch B was instant
-        assertTrue(result.first.duration > result.second.duration,
+        assertTrue(result.first.duration.value > result.second.duration.value,
             "Slow branch should have longer duration than fast branch")
     }
 
@@ -201,8 +201,8 @@ class TimedTest {
             .evalGraph()
 
         assertEquals("inner", result.value.value)
-        assertTrue(result.duration >= Duration.ZERO)
-        assertTrue(result.value.duration >= Duration.ZERO)
+        assertTrue(result.duration.value >= Duration.ZERO)
+        assertTrue(result.value.duration.value >= Duration.ZERO)
     }
 
     // ── Zero-cost: timed on pure value ──────────────────────────────
@@ -221,7 +221,7 @@ class TimedTest {
         val (value, duration) = Kap { "hello" }.evalGraphTimed()
 
         assertEquals("hello", value)
-        assertTrue(duration >= Duration.ZERO)
+        assertTrue(duration.value >= Duration.ZERO)
     }
 
     // ── Real timing: a real dispatcher bypasses virtual time ───────────
@@ -234,8 +234,8 @@ class TimedTest {
         }.evalGraphTimed()
 
         assertEquals("done", result.value)
-        assertTrue(result.duration.inWholeMilliseconds >= 90,
-            "Expected >=90ms real time, got ${result.duration.inWholeMilliseconds}ms")
+        assertTrue(result.duration.value.inWholeMilliseconds >= 90,
+            "Expected >=90ms real time, got ${result.duration.value.inWholeMilliseconds}ms")
     }
 
     @Test
