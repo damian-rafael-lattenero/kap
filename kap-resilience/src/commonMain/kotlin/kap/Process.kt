@@ -162,8 +162,8 @@ class Process<A> internal constructor(
     private val body: Kap<A>,
     private val restart: RestartPolicy,
     private val heartbeatEvery: HeartbeatInterval,
-    private val onRestart: (attempt: AttemptIndex, error: Throwable, nextDelay: Delay) -> Unit,
-    private val onHeartbeat: () -> Unit,
+    private val onRestart: suspend (attempt: AttemptIndex, error: Throwable, nextDelay: Delay) -> Unit,
+    private val onHeartbeat: suspend () -> Unit,
     private val timeSource: TimeSource,
 ) {
 
@@ -284,7 +284,7 @@ class Process<A> internal constructor(
     // scope's own cancellation speaking through the hook, and error-semantics
     // Law 1 says CE is never caught by ANY operator. The hook's own failure
     // is still swallowed; the caller's cancellation always propagates.
-    private fun tryBeat() {
+    private suspend fun tryBeat() {
         try {
             onHeartbeat()
         } catch (e: CancellationException) {
@@ -294,7 +294,7 @@ class Process<A> internal constructor(
         }
     }
 
-    private fun notifyRestart(attempt: AttemptIndex, error: Throwable, nextDelay: Delay) {
+    private suspend fun notifyRestart(attempt: AttemptIndex, error: Throwable, nextDelay: Delay) {
         try {
             onRestart(attempt, error, nextDelay)
         } catch (e: CancellationException) {
@@ -427,8 +427,11 @@ class ProcessStoppedException(
  * @param heartbeatEvery beat period while the process is alive;
  *   `HeartbeatInterval(ZERO)` disables.
  * @param onRestart observer invoked before each restart delay (attempt
- *   number, the failure, the delay about to be waited).
- * @param onHeartbeat observer invoked on every beat.
+ *   number, the failure, the delay about to be waited). It MAY suspend: a
+ *   blocking observer belongs behind `withContext`/`Kap.blocking`, never on
+ *   the loop's thread.
+ * @param onHeartbeat observer invoked on every beat. Same rule: it MAY
+ *   suspend, and blocking IO must not run on the process loop's thread.
  * @param timeSource injectable time source for [ProcessHandle.heartbeatAge].
  */
 // The parameter list IS the API (SPEC-5.0 names every one of them); no config object.
@@ -437,7 +440,7 @@ fun <A> Kap<A>.process(
     name: ProcessName,
     restart: RestartPolicy = RestartPolicy.exponential(),
     heartbeatEvery: HeartbeatInterval = HeartbeatInterval(1.seconds),
-    onRestart: (attempt: AttemptIndex, error: Throwable, nextDelay: Delay) -> Unit = { _, _, _ -> },
-    onHeartbeat: () -> Unit = {},
+    onRestart: suspend (attempt: AttemptIndex, error: Throwable, nextDelay: Delay) -> Unit = { _, _, _ -> },
+    onHeartbeat: suspend () -> Unit = {},
     timeSource: TimeSource = TimeSource.Monotonic,
 ): Process<A> = Process(name, this, restart, heartbeatEvery, onRestart, onHeartbeat, timeSource)

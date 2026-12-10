@@ -239,8 +239,9 @@ class KapProcess<A>(
      * @param handler the per-item effect.
      * @param restart delays and cap applied to a fatal drain failure.
      * @param heartbeatEvery beat period; `Duration.ZERO` disables it.
-     * @param onRestart observer invoked before each restart delay.
-     * @param onHeartbeat observer invoked on every beat.
+     * @param onRestart observer invoked before each restart delay; it MAY
+     *   suspend, so blocking IO belongs behind `withContext`/`Kap.blocking`.
+     * @param onHeartbeat observer invoked on every beat; same rule.
      * @param timeSource injectable time source for the handle's heartbeat age.
      */
     // The parameter list IS the API (the same shape as Kap.process); no config object.
@@ -249,8 +250,8 @@ class KapProcess<A>(
         handler: suspend (A) -> Unit,
         restart: RestartPolicy = RestartPolicy.exponential(),
         heartbeatEvery: Duration = 1.seconds,
-        onRestart: (attempt: Int, error: Throwable, nextDelay: Duration) -> Unit = { _, _, _ -> },
-        onHeartbeat: () -> Unit = {},
+        onRestart: suspend (attempt: Int, error: Throwable, nextDelay: Duration) -> Unit = { _, _, _ -> },
+        onHeartbeat: suspend () -> Unit = {},
         timeSource: TimeSource = TimeSource.Monotonic,
     ): Process<Unit> = Kap { consume(handler) }.process(
         name = ProcessName(name.value),

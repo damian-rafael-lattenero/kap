@@ -105,6 +105,13 @@ KapHttp.cioClient(requestTimeout = 2.seconds) -> KapHttp.cioClient(requestTimeou
 
 ### Changed
 
+- **The process hooks may suspend** (kap-resilience, kap-stream).
+  `Process`'s and `KapProcess.asProcess`'s `onRestart`/`onHeartbeat` are now
+  `suspend` lambdas, so a blocking observer leaves the process loop's thread
+  (`onHeartbeat = { Kap.blocking { touch(file) }.evalGraph() }`) instead of
+  pinning it. Lambda call sites compile unchanged; a stored `() -> Unit` hook
+  variable changes type. A suspending hook delays the next beat by its own
+  duration. Rule in the KDoc and `docs/guide/coroutines-traps.md`.
 - **`raceN` / `raceQuorum` stop reifying cancellation as a value**
   (kap-core, kap-resilience). Their racer wrapper now rethrows
   `CancellationException` and keeps ordinary failures as values, so a racer's

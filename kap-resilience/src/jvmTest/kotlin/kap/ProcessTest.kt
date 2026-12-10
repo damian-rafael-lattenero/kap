@@ -159,6 +159,22 @@ class ProcessTest {
     }
 
     @Test
+    fun `the heartbeat hook may suspend without stopping the beats`() = runTest {
+        val beats = java.util.concurrent.atomic.AtomicInteger(0)
+        val handle = Kap { delay(3.5.seconds); "slow" }
+            .process(
+                name = ProcessName("suspending-beat"),
+                restart = RestartPolicy.constant(RestartDelay(1.seconds)),
+                heartbeatEvery = HeartbeatInterval(1.seconds),
+                onHeartbeat = { delay(10.milliseconds); beats.incrementAndGet() },
+            )
+            .startIn(this)
+
+        assertEquals("slow", handle.await())
+        assertEquals(4, beats.get())   // t = 0, 1.01, 2.02, 3.03 — the hook's suspension counts
+    }
+
+    @Test
     fun `a disabled heartbeat reports INFINITE age`() = runTest {
         var beats = 0
         val handle = Kap { "quick" }

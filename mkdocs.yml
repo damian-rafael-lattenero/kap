@@ -45,6 +45,7 @@ nav:
   - Home: index.md
   - Getting Started: guide/quickstart.md
   - Coroutine traps: guide/coroutines-traps.md
+  - Applying KAP 6: guide/applying-kap-6.md
   - KDocs:
     - kap-core: modules/kap-core.md
     - kap-resilience: modules/kap-resilience.md

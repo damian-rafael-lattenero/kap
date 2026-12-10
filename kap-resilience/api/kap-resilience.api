@@ -287,8 +287,8 @@ public final class kap/ProcessHandle$DefaultImpls {
 }
 
 public final class kap/ProcessKt {
-	public static final fun process-LebzeWM (Lkap/Kap;Ljava/lang/String;Lkap/RestartPolicy;JLkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function0;Lkotlin/time/TimeSource;)Lkap/Process;
-	public static synthetic fun process-LebzeWM$default (Lkap/Kap;Ljava/lang/String;Lkap/RestartPolicy;JLkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function0;Lkotlin/time/TimeSource;ILjava/lang/Object;)Lkap/Process;
+	public static final fun process-LebzeWM (Lkap/Kap;Ljava/lang/String;Lkap/RestartPolicy;JLkotlin/jvm/functions/Function4;Lkotlin/jvm/functions/Function1;Lkotlin/time/TimeSource;)Lkap/Process;
+	public static synthetic fun process-LebzeWM$default (Lkap/Kap;Ljava/lang/String;Lkap/RestartPolicy;JLkotlin/jvm/functions/Function4;Lkotlin/jvm/functions/Function1;Lkotlin/time/TimeSource;ILjava/lang/Object;)Lkap/Process;
 }
 
 public final class kap/ProcessName {
