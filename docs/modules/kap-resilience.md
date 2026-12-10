@@ -313,9 +313,9 @@ Unlike the pointwise factories above, `debounce` is **stateful** (like `withMaxD
 
     ```kotlin
     val breaker = CircuitBreaker(
-        maxFailures = 5,
-        retryAfter = 30.seconds,          // open-state cooldown (4.3 name; resetTimeout is the deprecated alias)
-        successThreshold = 2,             // two consecutive HalfOpen probes to close (4.3)
+        maxFailures = MaxFailures(5),
+        retryAfter = RetryAfter(30.seconds),      // open-state cooldown (4.3 name; resetTimeout is the deprecated alias)
+        successThreshold = SuccessThreshold(2),   // two consecutive HalfOpen probes to close (4.3)
         onStateChange = { old, new -> println("CircuitBreaker: $old -> $new") }
     )
 
@@ -886,7 +886,7 @@ All features composed in one chain:
 === "KAP"
 
     ```kotlin
-    val breaker = CircuitBreaker(maxFailures = 5, retryAfter = 30.seconds)
+    val breaker = CircuitBreaker(maxFailures = MaxFailures(5), retryAfter = RetryAfter(30.seconds))
 
     val result = Kap { fetchData() }
         .timeoutAsFailure(2.seconds)                     // hard timeout (retryable failure)

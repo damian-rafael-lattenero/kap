@@ -95,8 +95,8 @@ Track state transitions:
 ```kotlin
 val tracker = CircuitBreakerTracker()
 val breaker = CircuitBreaker(
-    maxFailures = 3,
-    retryAfter = 1.seconds,
+    maxFailures = MaxFailures(3),
+    retryAfter = RetryAfter(1.seconds),
     onStateChange = tracker::record
 )
 

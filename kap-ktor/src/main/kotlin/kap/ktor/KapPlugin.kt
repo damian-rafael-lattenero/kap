@@ -5,8 +5,19 @@ import io.ktor.util.*
 import kap.KapTracer
 import kap.TraceEvent
 import kap.CircuitBreaker
-import kotlin.time.Duration
+import kap.CircuitName
+import kap.MaxFailures
+import kap.RetryAfter
 import kotlin.time.Duration.Companion.seconds
+
+/** Failures that open a plugin-registered breaker by default. */
+private const val DEFAULT_MAX_FAILURES = 5
+
+/** Open-state cooldown, in seconds, of a plugin-registered breaker by default. */
+private const val DEFAULT_RETRY_AFTER_SECONDS = 30
+
+/** Open-state cooldown of a plugin-registered breaker by default. */
+private val DEFAULT_RETRY_AFTER = RetryAfter(DEFAULT_RETRY_AFTER_SECONDS.seconds)
 
 /**
  * KAP plugin configuration for Ktor.
@@ -21,21 +32,23 @@ class KapConfig {
     /**
      * Named circuit breakers shared across routes.
      */
-    internal val circuitBreakers = mutableMapOf<String, CircuitBreaker>()
+    internal val circuitBreakers = mutableMapOf<CircuitName, CircuitBreaker>()
 
     /**
-     * Register a named circuit breaker.
+     * Register a named circuit breaker. The [name] doubles as the breaker's
+     * [CircuitBreaker.name], so rejections and state transitions carry it.
      */
     fun circuitBreaker(
-        name: String,
-        maxFailures: Int = 5,
-        resetTimeout: Duration = 30.seconds,
+        name: CircuitName,
+        maxFailures: MaxFailures = MaxFailures(DEFAULT_MAX_FAILURES),
+        retryAfter: RetryAfter = DEFAULT_RETRY_AFTER,
         onStateChange: (CircuitBreaker.State, CircuitBreaker.State) -> Unit = { _, _ -> }
     ) {
         circuitBreakers[name] = CircuitBreaker(
             maxFailures = maxFailures,
-            retryAfter = resetTimeout,
-            onStateChange = onStateChange
+            retryAfter = retryAfter,
+            onStateChange = onStateChange,
+            name = name,
         )
     }
 }
@@ -52,8 +65,8 @@ class KapConfig {
  *             is TraceEvent.Failed -> logger.error("${event.name} failed", event.error)
  *         }
  *     }
- *     circuitBreaker("user-api", maxFailures = 5, resetTimeout = 30.seconds)
- *     circuitBreaker("payment-api", maxFailures = 3, resetTimeout = 60.seconds)
+ *     circuitBreaker(CircuitName("user-api"), maxFailures = MaxFailures(5), retryAfter = RetryAfter(30.seconds))
+ *     circuitBreaker(CircuitName("payment-api"), maxFailures = MaxFailures(3), retryAfter = RetryAfter(60.seconds))
  * }
  * ```
  */
@@ -81,10 +94,11 @@ val ApplicationCall.kapTracer: KapTracer
  *
  * @throws IllegalArgumentException if the circuit breaker is not registered.
  */
-fun ApplicationCall.circuitBreaker(name: String): CircuitBreaker =
+fun ApplicationCall.circuitBreaker(name: CircuitName): CircuitBreaker =
     kapConfig.circuitBreakers[name]
         ?: throw IllegalArgumentException(
-            "CircuitBreaker '$name' not registered. Available: ${kapConfig.circuitBreakers.keys}"
+            "CircuitBreaker '${name.value}' not registered. " +
+                "Available: ${kapConfig.circuitBreakers.keys.map { it.value }}"
         )
 
 /** The same plugin under a name that does not collide with [kap.Kap] when both packages are star-imported (4.1.0). */

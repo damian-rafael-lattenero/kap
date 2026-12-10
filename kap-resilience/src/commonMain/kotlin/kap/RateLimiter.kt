@@ -10,6 +10,16 @@ import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 import kotlin.time.ExperimentalTime
 
+/** Admissions allowed per window. Positive by construction. */
+inline value class PermitCount(val value: Int) {
+    init { require(value >= 1) { "permits must be >= 1, was $value" } }
+}
+
+/** The sliding window's length. Strictly positive. */
+inline value class RateWindow(val value: Duration) {
+    init { require(value > Duration.ZERO) { "per must be positive, was $value" } }
+}
+
 /**
  * # The rate limiter — admission as a lawful value
  *
@@ -21,7 +31,7 @@ import kotlin.time.ExperimentalTime
  *
  * | Value | Denotes |
  * |---|---|
- * | `RateLimiter.of(n, per)` | at most `n` admissions in any window of `per` |
+ * | `RateLimiter(PermitCount(n), RateWindow(per))` | at most `n` admissions in any window of `per` |
  * | `RateLimiter.Unbounded` | always admits, consumes nothing — the identity of `and` |
  * | `RateLimiter.Never` | never admits — the annihilator of `and`, the identity of `or` |
  * | `a and b` | both gates in sequence — the composite never exceeds either bound |
@@ -76,13 +86,13 @@ sealed interface RateLimiter {
  * admission history deterministically (the fleet's clock law).
  */
 class Window internal constructor(
-    val permits: Int,
-    private val per: Duration,
+    val permits: PermitCount,
+    private val per: RateWindow,
     private val timeSource: TimeSource = TimeSource.Monotonic,
     private val waitFn: suspend (Duration) -> Unit = { delay(it) },
 ) : RateLimiter {
 
-    private val windowMs: Long = per.inWholeMilliseconds
+    private val windowMs: Long = per.value.inWholeMilliseconds
 
     // admission marks under the FIFO mutex — never @Volatile RMW (detekt)
     private val mutex = Mutex()
@@ -94,11 +104,11 @@ class Window internal constructor(
                 // The expired prefix leaves the window; repeat is bounded by its size.
                 val expired = admissions.takeWhile { it.elapsedNow().inWholeMilliseconds >= windowMs }.size
                 repeat(expired) { admissions.removeFirst() }
-                if (admissions.size < permits) {
+                if (admissions.size < permits.value) {
                     admissions.addLast(timeSource.markNow())
                     null // admitted
                 } else {
-                    per - admissions.first().elapsedNow()
+                    per.value - admissions.first().elapsedNow()
                 }
             }
             if (wait == null) {
@@ -139,15 +149,11 @@ private class EitherGate(val a: RateLimiter, val b: RateLimiter) : RateLimiter {
  * [waitFn] are the injected clock and wait edges (see [Window]).
  */
 fun RateLimiter(
-    permits: Int,
-    per: Duration,
+    permits: PermitCount,
+    per: RateWindow,
     timeSource: TimeSource = TimeSource.Monotonic,
     waitFn: suspend (Duration) -> Unit = { delay(it) },
-): RateLimiter {
-    require(permits >= 1) { "permits must be >= 1, was $permits" }
-    require(per > Duration.ZERO) { "per must be positive, was $per" }
-    return Window(permits, per, timeSource, waitFn)
-}
+): RateLimiter = Window(permits, per, timeSource, waitFn)
 
 /**
  * Gates this computation behind [limiter]: one token is consumed BEFORE the
@@ -156,7 +162,7 @@ fun RateLimiter(
  *
  * ```
  * Kap { tg.sendMessage(chat, text) }
- *     .rateLimited(RateLimiter(30, 1.seconds))   // Telegram's 1 msg/s floor
+ *     .rateLimited(RateLimiter(PermitCount(30), RateWindow(1.seconds)))   // Telegram's 1 msg/s floor
  *     .retry(Schedule.exponential<Throwable>(1.seconds))
  * ```
  */

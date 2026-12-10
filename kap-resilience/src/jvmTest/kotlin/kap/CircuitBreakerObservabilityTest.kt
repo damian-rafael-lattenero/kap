@@ -23,9 +23,9 @@ class CircuitBreakerObservabilityTest {
     fun `the rejection carries the breaker name and the remaining window`() = runTest {
         val timeSource = TestTimeSource()
         val breaker = CircuitBreaker(
-            maxFailures = 1,
-            retryAfter = 30.seconds,
-            name = "payment",
+            maxFailures = MaxFailures(1),
+            retryAfter = RetryAfter(30.seconds),
+            name = CircuitName("payment"),
             timeSource = timeSource,
         )
 
@@ -35,9 +35,10 @@ class CircuitBreakerObservabilityTest {
         val e = assertFailsWith<CircuitBreakerOpenException> {
             Kap { "x" }.withCircuitBreaker(breaker).evalGraph()
         }
-        assertEquals("payment", e.name)
+        assertEquals(CircuitName("payment"), e.name)
         assertEquals(CircuitBreaker.State.Open, e.state)
-        assertTrue(e.remaining != null && e.remaining > kotlin.time.Duration.ZERO)
+        val remaining = e.remaining
+        assertTrue(remaining != null && remaining.value > kotlin.time.Duration.ZERO)
         assertTrue(e.message!!.contains("payment"))
         assertTrue(e.message!!.contains("retry allowed in"))
     }
@@ -46,9 +47,9 @@ class CircuitBreakerObservabilityTest {
     fun `the remaining window counts down inside the open state`() = runTest {
         val timeSource = TestTimeSource()
         val breaker = CircuitBreaker(
-            maxFailures = 1,
-            retryAfter = 30.seconds,
-            name = "email",
+            maxFailures = MaxFailures(1),
+            retryAfter = RetryAfter(30.seconds),
+            name = CircuitName("email"),
             timeSource = timeSource,
         )
 
@@ -58,13 +59,13 @@ class CircuitBreakerObservabilityTest {
         val e1 = assertFailsWith<CircuitBreakerOpenException> {
             Kap { "x" }.withCircuitBreaker(breaker).evalGraph()
         }
-        assertEquals(30.seconds, e1.remaining)
+        assertEquals(RemainingTime(30.seconds), e1.remaining)
 
         timeSource += 10.seconds
         val e2 = assertFailsWith<CircuitBreakerOpenException> {
             Kap { "x" }.withCircuitBreaker(breaker).evalGraph()
         }
-        assertEquals(20.seconds, e2.remaining)
+        assertEquals(RemainingTime(20.seconds), e2.remaining)
         assertTrue(e2.message!!.contains("retry allowed in"))
     }
 
@@ -73,9 +74,9 @@ class CircuitBreakerObservabilityTest {
         val timeSource = TestTimeSource()
         val probeGate = CompletableDeferred<Unit>()
         val breaker = CircuitBreaker(
-            maxFailures = 1,
-            retryAfter = 100.milliseconds,
-            name = "probe",
+            maxFailures = MaxFailures(1),
+            retryAfter = RetryAfter(100.milliseconds),
+            name = CircuitName("probe"),
             timeSource = timeSource,
         )
 
@@ -90,7 +91,7 @@ class CircuitBreakerObservabilityTest {
         val e = assertFailsWith<CircuitBreakerOpenException> {
             Kap { "x" }.withCircuitBreaker(breaker).evalGraph()
         }
-        assertEquals("probe", e.name)
+        assertEquals(CircuitName("probe"), e.name)
         assertEquals(CircuitBreaker.State.HalfOpen, e.state)
         assertEquals(null, e.remaining)
         assertTrue(e.message!!.contains("half-open"))
@@ -104,9 +105,9 @@ class CircuitBreakerObservabilityTest {
         val timeSource = TestTimeSource()
         var transitions = 0
         val breaker = CircuitBreaker(
-            maxFailures = 1,
-            retryAfter = 400.milliseconds,
-            name = "payment",
+            maxFailures = MaxFailures(1),
+            retryAfter = RetryAfter(400.milliseconds),
+            name = CircuitName("payment"),
             timeSource = timeSource,
             onStateChange = { _, _ -> transitions++ },
         )
@@ -129,8 +130,8 @@ class CircuitBreakerObservabilityTest {
 
     @Test
     fun `the default name and toString still work`() = runTest {
-        val breaker = CircuitBreaker(maxFailures = 2, retryAfter = 1.seconds)
-        assertEquals("circuit", breaker.name)
+        val breaker = CircuitBreaker(maxFailures = MaxFailures(2), retryAfter = RetryAfter(1.seconds))
+        assertEquals(CircuitName("circuit"), breaker.name)
         assertTrue(breaker.toString().contains("circuit"))
 
         val e = CircuitBreakerOpenException()
@@ -149,9 +150,9 @@ class CircuitBreakerObservabilityTest {
     fun `protect rejects with the enriched exception too`() = runTest {
         val timeSource = TestTimeSource()
         val breaker = CircuitBreaker(
-            maxFailures = 1,
-            retryAfter = 30.seconds,
-            name = "inventory",
+            maxFailures = MaxFailures(1),
+            retryAfter = RetryAfter(30.seconds),
+            name = CircuitName("inventory"),
             timeSource = timeSource,
         )
 
@@ -161,7 +162,7 @@ class CircuitBreakerObservabilityTest {
         assertFalse(breaker.tryAcquire())
 
         val e = assertFailsWith<CircuitBreakerOpenException> { breaker.protect { "x" } }
-        assertEquals("inventory", e.name)
+        assertEquals(CircuitName("inventory"), e.name)
         assertEquals(CircuitBreaker.State.Open, e.state)
     }
 }

@@ -28,13 +28,13 @@ public final class kap/CircuitBreaker {
 	public synthetic fun <init> (IJLkotlin/jvm/functions/Function2;Lkotlin/time/TimeSource;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public synthetic fun <init> (IJLkotlin/jvm/functions/Function2;Lkotlin/time/TimeSource;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getCurrentState ()Lkap/CircuitBreaker$State;
-	public final fun getMaxFailures ()I
-	public final fun getName ()Ljava/lang/String;
+	public final fun getMaxFailures-FoEc2bo ()I
+	public final fun getName-Zjw-W0k ()Ljava/lang/String;
 	public final fun getObservedState ()Lkap/CircuitBreaker$State;
 	public final fun getOnStateChange ()Lkotlin/jvm/functions/Function2;
 	public final fun getResetTimeout-UwyO8pc ()J
-	public final fun getRetryAfter-UwyO8pc ()J
-	public final fun getSuccessThreshold ()I
+	public final fun getRetryAfter-qYB8dgM ()J
+	public final fun getSuccessThreshold-rXyB6Ls ()I
 	public final fun onFailure (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun onSuccess (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun protect (Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -58,11 +58,25 @@ public final class kap/CircuitBreakerKt {
 public final class kap/CircuitBreakerOpenException : java/lang/RuntimeException {
 	public fun <init> ()V
 	public fun <init> (Ljava/lang/String;)V
-	public synthetic fun <init> (Ljava/lang/String;Lkap/CircuitBreaker$State;Lkotlin/time/Duration;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Ljava/lang/String;Lkap/CircuitBreaker$State;Lkotlin/time/Duration;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun getName ()Ljava/lang/String;
-	public final fun getRemaining-FghU774 ()Lkotlin/time/Duration;
+	public synthetic fun <init> (Ljava/lang/String;Lkap/CircuitBreaker$State;Lkap/RemainingTime;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Lkap/CircuitBreaker$State;Lkap/RemainingTime;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getName-EwxBop8 ()Ljava/lang/String;
+	public final fun getRemaining-wj6I1ak ()Lkap/RemainingTime;
 	public final fun getState ()Lkap/CircuitBreaker$State;
+}
+
+public final class kap/CircuitName {
+	public static final synthetic fun box-impl (Ljava/lang/String;)Lkap/CircuitName;
+	public static fun constructor-impl (Ljava/lang/String;)Ljava/lang/String;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
+	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public static fun hashCode-impl (Ljava/lang/String;)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()Ljava/lang/String;
 }
 
 public abstract class kap/ExitCase {
@@ -106,6 +120,34 @@ public final class kap/KapLikeResilienceKt {
 	public static final fun retryWithResult (Lkap/KapLike;Lkap/Schedule;)Lkap/Kap;
 	public static final fun timeoutRace-8Mi8wO0 (Lkap/KapLike;JLkap/Kap;)Lkap/Kap;
 	public static final fun withCircuitBreaker (Lkap/KapLike;Lkap/CircuitBreaker;)Lkap/Kap;
+}
+
+public final class kap/MaxFailures {
+	public static final synthetic fun box-impl (I)Lkap/MaxFailures;
+	public static fun constructor-impl (I)I
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (ILjava/lang/Object;)Z
+	public static final fun equals-impl0 (II)Z
+	public final fun getValue ()I
+	public fun hashCode ()I
+	public static fun hashCode-impl (I)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (I)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()I
+}
+
+public final class kap/PermitCount {
+	public static final synthetic fun box-impl (I)Lkap/PermitCount;
+	public static fun constructor-impl (I)I
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (ILjava/lang/Object;)Z
+	public static final fun equals-impl0 (II)Z
+	public final fun getValue ()I
+	public fun hashCode ()I
+	public static fun hashCode-impl (I)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (I)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()I
 }
 
 public final class kap/Process {
@@ -178,9 +220,37 @@ public final class kap/RateLimiter$Unbounded : kap/RateLimiter {
 }
 
 public final class kap/RateLimiterKt {
-	public static final fun RateLimiter-dWUq8MI (IJLkotlin/time/TimeSource;Lkotlin/jvm/functions/Function2;)Lkap/RateLimiter;
-	public static synthetic fun RateLimiter-dWUq8MI$default (IJLkotlin/time/TimeSource;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)Lkap/RateLimiter;
+	public static final fun RateLimiter-7IAmZXo (IJLkotlin/time/TimeSource;Lkotlin/jvm/functions/Function2;)Lkap/RateLimiter;
+	public static synthetic fun RateLimiter-7IAmZXo$default (IJLkotlin/time/TimeSource;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)Lkap/RateLimiter;
 	public static final fun rateLimited (Lkap/Kap;Lkap/RateLimiter;)Lkap/Kap;
+}
+
+public final class kap/RateWindow {
+	public static final synthetic fun box-impl (J)Lkap/RateWindow;
+	public static fun constructor-impl (J)J
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (JLjava/lang/Object;)Z
+	public static final fun equals-impl0 (JJ)Z
+	public final fun getValue-UwyO8pc ()J
+	public fun hashCode ()I
+	public static fun hashCode-impl (J)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (J)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()J
+}
+
+public final class kap/RemainingTime {
+	public static final synthetic fun box-impl (J)Lkap/RemainingTime;
+	public static fun constructor-impl (J)J
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (JLjava/lang/Object;)Z
+	public static final fun equals-impl0 (JJ)Z
+	public final fun getValue-UwyO8pc ()J
+	public fun hashCode ()I
+	public static fun hashCode-impl (J)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (J)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()J
 }
 
 public final class kap/ResilienceCombinatorsKt {
@@ -250,6 +320,20 @@ public final class kap/RestartPolicy$Companion {
 	public static synthetic fun constant-VtjQ1oo$default (Lkap/RestartPolicy$Companion;JIILjava/lang/Object;)Lkap/RestartPolicy;
 	public final fun exponential-t_idYME (JDJI)Lkap/RestartPolicy;
 	public static synthetic fun exponential-t_idYME$default (Lkap/RestartPolicy$Companion;JDJIILjava/lang/Object;)Lkap/RestartPolicy;
+}
+
+public final class kap/RetryAfter {
+	public static final synthetic fun box-impl (J)Lkap/RetryAfter;
+	public static fun constructor-impl (J)J
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (JLjava/lang/Object;)Z
+	public static final fun equals-impl0 (JJ)Z
+	public final fun getValue-UwyO8pc ()J
+	public fun hashCode ()I
+	public static fun hashCode-impl (J)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (J)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()J
 }
 
 public final class kap/RetryResult {
@@ -333,6 +417,20 @@ public final class kap/Signal {
 	public final fun send ()V
 }
 
+public final class kap/SuccessThreshold {
+	public static final synthetic fun box-impl (I)Lkap/SuccessThreshold;
+	public static fun constructor-impl (I)I
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (ILjava/lang/Object;)Z
+	public static final fun equals-impl0 (II)Z
+	public final fun getValue ()I
+	public fun hashCode ()I
+	public static fun hashCode-impl (I)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (I)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()I
+}
+
 public final class kap/SupervisionStrategy : java/lang/Enum {
 	public static final field AllForOne Lkap/SupervisionStrategy;
 	public static final field OneForOne Lkap/SupervisionStrategy;
@@ -380,7 +478,7 @@ public final class kap/Window : kap/RateLimiter {
 	public synthetic fun <init> (IJLkotlin/time/TimeSource;Lkotlin/jvm/functions/Function2;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun acquire (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun and (Lkap/RateLimiter;)Lkap/RateLimiter;
-	public final fun getPermits ()I
+	public final fun getPermits-SpU9BrE ()I
 	public fun or (Lkap/RateLimiter;)Lkap/RateLimiter;
 }
 

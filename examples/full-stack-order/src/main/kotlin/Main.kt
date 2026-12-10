@@ -204,8 +204,8 @@ suspend fun main() {
     println("=== Phase 3: Payment processing with CircuitBreaker ===\n")
 
     val breaker = CircuitBreaker(
-        maxFailures = 3,
-        retryAfter = 5.seconds,
+        maxFailures = MaxFailures(3),
+        retryAfter = RetryAfter(5.seconds),
         onStateChange = { old, new -> println("  Circuit: $old -> $new") },
     )
 

@@ -201,8 +201,8 @@ suspend fun main() {
     println("=== 6. CircuitBreaker: protect calls to failing service ===\n")
 
     val breaker = CircuitBreaker(
-        maxFailures = 3,
-        retryAfter = 1.seconds,
+        maxFailures = MaxFailures(3),
+        retryAfter = RetryAfter(1.seconds),
         onStateChange = { old, new -> println("  Circuit: $old -> $new") },
     )
 

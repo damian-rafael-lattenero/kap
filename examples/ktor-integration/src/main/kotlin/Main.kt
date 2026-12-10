@@ -294,8 +294,8 @@ object Services {
 // ═══════════════════════════════════════════════════════════════════════════
 
 val userCircuitBreaker = CircuitBreaker(
-    maxFailures = 5,
-    retryAfter = 10.seconds,
+    maxFailures = MaxFailures(5),
+    retryAfter = RetryAfter(10.seconds),
     onStateChange = { old, new -> println("  [CircuitBreaker] User API: $old -> $new") },
 )
 
@@ -688,8 +688,8 @@ fun Routing.combinedRoutes() {
             Schedule.exponential<Throwable>(20.milliseconds).jittered()
 
         val paymentBreaker = CircuitBreaker(
-            maxFailures = 3,
-            retryAfter = 5.seconds,
+            maxFailures = MaxFailures(3),
+            retryAfter = RetryAfter(5.seconds),
         )
 
         val order = kapV<OrderError, ValidatedItem, ValidatedQuantity, ValidatedAddress, ValidatedOrder>(::ValidatedOrder)

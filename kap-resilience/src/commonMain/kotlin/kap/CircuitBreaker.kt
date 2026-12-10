@@ -6,6 +6,31 @@ import kotlin.time.Duration
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 
+/** Consecutive failures that open the circuit. Positive by construction. */
+inline value class MaxFailures(val value: Int) {
+    init { require(value >= 1) { "maxFailures must be >= 1, was $value" } }
+}
+
+/** Consecutive successful HalfOpen probes required to close the circuit. */
+inline value class SuccessThreshold(val value: Int) {
+    init { require(value >= 1) { "successThreshold must be >= 1, was $value" } }
+}
+
+/** How long the circuit stays Open before admitting a probe. Strictly positive. */
+inline value class RetryAfter(val value: Duration) {
+    init { require(value > Duration.ZERO) { "retryAfter must be positive, was $value" } }
+}
+
+/** The breaker's identity in logs, state snapshots and rejections. Non-blank. */
+inline value class CircuitName(val value: String) {
+    init { require(value.isNotBlank()) { "circuit name must not be blank" } }
+}
+
+/** Time left before a probe is admitted. Zero is legal (the window has elapsed). */
+inline value class RemainingTime(val value: Duration) {
+    init { require(value >= Duration.ZERO) { "remaining time must be >= 0, was $value" } }
+}
+
 /**
  * A circuit breaker that protects downstream services from cascading failures.
  *
@@ -19,9 +44,9 @@ import kotlin.time.TimeSource
  *
  * ```
  * val breaker = CircuitBreaker(
- *     maxFailures = 5,
- *     retryAfter = 30.seconds,
- *     successThreshold = 2,   // two consecutive HalfOpen probes to close
+ *     maxFailures = MaxFailures(5),
+ *     retryAfter = RetryAfter(30.seconds),
+ *     successThreshold = SuccessThreshold(2),   // two consecutive HalfOpen probes to close
  * )
  *
  * Kap { callExternalService() }
@@ -41,47 +66,45 @@ import kotlin.time.TimeSource
  * @param timeSource injectable time source for testing.
  */
 class CircuitBreaker(
-    val maxFailures: Int,
-    val retryAfter: Duration,
-    val successThreshold: Int = 1,
+    val maxFailures: MaxFailures,
+    val retryAfter: RetryAfter,
+    val successThreshold: SuccessThreshold = SuccessThreshold(1),
     val onStateChange: (State, State) -> Unit = { _, _ -> },
-    val name: String = "circuit",
+    val name: CircuitName = CircuitName("circuit"),
     private val timeSource: TimeSource = TimeSource.Monotonic,
 ) {
     /**
      * Source-compatible constructor kept for the pre-4.3 name `resetTimeout`.
      *
      * The new name for the open-state cooldown is [retryAfter]; this overload
-     * exists so call sites written against the old name keep compiling.
+     * exists so call sites written against the old name keep compiling. It
+     * takes [MaxFailures] because a raw `Int` would erase to the same JVM
+     * signature as the primary constructor's first parameter.
      */
     @Deprecated(
         message = "resetTimeout was renamed to retryAfter",
         replaceWith = ReplaceWith(
-            "CircuitBreaker(maxFailures, retryAfter, successThreshold, onStateChange, timeSource)",
+            "CircuitBreaker(maxFailures, RetryAfter(resetTimeout), " +
+                "onStateChange = onStateChange, timeSource = timeSource)",
         ),
     )
     constructor(
-        maxFailures: Int,
+        maxFailures: MaxFailures,
         resetTimeout: Duration,
         onStateChange: (State, State) -> Unit = { _, _ -> },
         timeSource: TimeSource = TimeSource.Monotonic,
     ) : this(
         maxFailures = maxFailures,
-        retryAfter = resetTimeout,
-        successThreshold = 1,
+        retryAfter = RetryAfter(resetTimeout),
+        successThreshold = SuccessThreshold(1),
         onStateChange = onStateChange,
         timeSource = timeSource,
     )
 
     /** Deprecated alias for [retryAfter]. */
-    @Deprecated("resetTimeout was renamed to retryAfter", ReplaceWith("retryAfter"))
-    val resetTimeout: Duration get() = retryAfter
+    @Deprecated("resetTimeout was renamed to retryAfter", ReplaceWith("retryAfter.value"))
+    val resetTimeout: Duration get() = retryAfter.value
 
-    init {
-        require(maxFailures >= 1) { "maxFailures must be >= 1, was $maxFailures" }
-        require(retryAfter > Duration.ZERO) { "retryAfter must be positive" }
-        require(successThreshold >= 1) { "successThreshold must be >= 1, was $successThreshold" }
-    }
 
     /**
      * The three states of the circuit lifecycle.
@@ -127,10 +150,10 @@ class CircuitBreaker(
             val current = state
             if (current != State.Open) return current
             val mark = openedAt ?: return current
-            return if (mark.elapsedNow() >= retryAfter) State.HalfOpen else State.Open
+            return if (mark.elapsedNow() >= retryAfter.value) State.HalfOpen else State.Open
         }
 
-    override fun toString(): String = "CircuitBreaker(name=$name, state=$currentState)"
+    override fun toString(): String = "CircuitBreaker(name=${name.value}, state=$currentState)"
 
     // ── Public, mutex-taking API (4.1.0): guard code that is not a Kap ──
 
@@ -199,19 +222,23 @@ class CircuitBreaker(
     internal fun openException(): CircuitBreakerOpenException {
         val mark = openedAt
         val remaining = if (state == State.Open && mark != null) {
-            val left = retryAfter - mark.elapsedNow()
+            val left = retryAfter.value - mark.elapsedNow()
             if (left > Duration.ZERO) left else Duration.ZERO
         } else {
             null
         }
-        return CircuitBreakerOpenException(name = name, state = state, remaining = remaining)
+        return CircuitBreakerOpenException(
+            name = name,
+            state = state,
+            remaining = remaining?.let(::RemainingTime),
+        )
     }
 
     internal fun recordSuccess() {
-        if (state == State.HalfOpen && successThreshold > 1) {
+        if (state == State.HalfOpen && successThreshold.value > 1) {
             successCount++
             probeInFlight = false
-            if (successCount < successThreshold) return
+            if (successCount < successThreshold.value) return
         }
         failureCount = 0
         successCount = 0
@@ -223,7 +250,7 @@ class CircuitBreaker(
         failureCount++
         successCount = 0
         probeInFlight = false
-        if (failureCount >= maxFailures) {
+        if (failureCount >= maxFailures.value) {
             transitionTo(State.Open)
             openedAt = timeSource.markNow()
         }
@@ -241,7 +268,7 @@ class CircuitBreaker(
                 }
             State.Open -> {
                 val mark = openedAt ?: return true
-                if (mark.elapsedNow() >= retryAfter) {
+                if (mark.elapsedNow() >= retryAfter.value) {
                     transitionTo(State.HalfOpen)
                     successCount = 0
                     probeInFlight = true
@@ -263,7 +290,7 @@ class CircuitBreaker(
  *
  * ```
  * catch (e: CircuitBreakerOpenException) {
- *     log.warn("breaker ${e.name} rejected the call (state=${e.state}, retry in ${e.remaining})")
+ *     log.warn("breaker ${e.name?.value} rejected the call (state=${e.state}, retry in ${e.remaining?.value})")
  * }
  * ```
  *
@@ -275,9 +302,9 @@ class CircuitBreaker(
  *   (a HalfOpen rejection means a probe is in flight, not a window).
  */
 class CircuitBreakerOpenException(
-    val name: String? = null,
+    val name: CircuitName? = null,
     val state: CircuitBreaker.State? = null,
-    val remaining: Duration? = null,
+    val remaining: RemainingTime? = null,
     message: String? = null,
 ) : RuntimeException(message ?: buildMessage(name, state, remaining)) {
 
@@ -293,13 +320,13 @@ class CircuitBreakerOpenException(
     constructor(legacyMessage: String) : this(message = legacyMessage)
 
     private companion object {
-        fun buildMessage(name: String?, state: CircuitBreaker.State?, remaining: Duration?): String = when {
+        fun buildMessage(name: CircuitName?, state: CircuitBreaker.State?, remaining: RemainingTime?): String = when {
             name == null -> "Circuit breaker is open"
             state == CircuitBreaker.State.HalfOpen ->
-                "Circuit breaker '$name' is half-open — a probe is already in flight"
-            remaining != null && remaining > Duration.ZERO ->
-                "Circuit breaker '$name' is open — retry allowed in $remaining"
-            else -> "Circuit breaker '$name' is open"
+                "Circuit breaker '${name.value}' is half-open — a probe is already in flight"
+            remaining != null && remaining.value > Duration.ZERO ->
+                "Circuit breaker '${name.value}' is open — retry allowed in ${remaining.value}"
+            else -> "Circuit breaker '${name.value}' is open"
         }
     }
 }
@@ -316,7 +343,10 @@ class CircuitBreakerOpenException(
  * structured concurrency cancellation always propagates without affecting the circuit.
  *
  * ```
- * val breaker = CircuitBreaker(maxFailures = 3, retryAfter = 10.seconds)
+ * val breaker = CircuitBreaker(
+ *     maxFailures = MaxFailures(3),
+ *     retryAfter = RetryAfter(10.seconds),
+ * )
  *
  * val result = kap(::Dashboard)
  *     .with { fetchUser().withCircuitBreaker(breaker) }

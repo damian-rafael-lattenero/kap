@@ -20,13 +20,13 @@ class KapPluginTest {
     @Test
     fun `plugin installs and provides config`() = testApplication {
         install(Kap) {
-            circuitBreaker("test-api", maxFailures = 3, resetTimeout = 10.seconds)
+            circuitBreaker(CircuitName("test-api"), maxFailures = MaxFailures(3), retryAfter = RetryAfter(10.seconds))
         }
         install(ContentNegotiation) { json() }
 
         routing {
             get("/test") {
-                val breaker = call.circuitBreaker("test-api")
+                val breaker = call.circuitBreaker(CircuitName("test-api"))
                 assertNotNull(breaker)
                 call.respondText("ok")
             }
@@ -45,7 +45,7 @@ class KapPluginTest {
         routing {
             get("/test") {
                 try {
-                    call.circuitBreaker("nonexistent")
+                    call.circuitBreaker(CircuitName("nonexistent"))
                     call.respondText("should not reach")
                 } catch (e: IllegalArgumentException) {
                     call.respondText(e.message ?: "error", status = HttpStatusCode.InternalServerError)
@@ -89,15 +89,15 @@ class KapPluginTest {
     @Test
     fun `multiple circuit breakers can be registered and retrieved independently`() = testApplication {
         install(Kap) {
-            circuitBreaker("user-api", maxFailures = 5, resetTimeout = 30.seconds)
-            circuitBreaker("payment-api", maxFailures = 3, resetTimeout = 60.seconds)
+            circuitBreaker(CircuitName("user-api"), maxFailures = MaxFailures(5), retryAfter = RetryAfter(30.seconds))
+            circuitBreaker(CircuitName("payment-api"), maxFailures = MaxFailures(3), retryAfter = RetryAfter(60.seconds))
         }
         install(ContentNegotiation) { json() }
 
         routing {
             get("/test") {
-                val userBreaker = call.circuitBreaker("user-api")
-                val paymentBreaker = call.circuitBreaker("payment-api")
+                val userBreaker = call.circuitBreaker(CircuitName("user-api"))
+                val paymentBreaker = call.circuitBreaker(CircuitName("payment-api"))
                 assertNotNull(userBreaker)
                 assertNotNull(paymentBreaker)
                 assertTrue(userBreaker !== paymentBreaker, "Should be different instances")
@@ -112,13 +112,13 @@ class KapPluginTest {
     @Test
     fun `circuit breaker state persists across requests`() = testApplication {
         install(Kap) {
-            circuitBreaker("flaky-api", maxFailures = 2, resetTimeout = 60.seconds)
+            circuitBreaker(CircuitName("flaky-api"), maxFailures = MaxFailures(2), retryAfter = RetryAfter(60.seconds))
         }
         install(ContentNegotiation) { json() }
 
         routing {
             get("/fail") {
-                val breaker = call.circuitBreaker("flaky-api")
+                val breaker = call.circuitBreaker(CircuitName("flaky-api"))
                 try {
                                         Kap<String> { throw RuntimeException("fail") }
                         .withCircuitBreaker(breaker).evalGraph()

@@ -26,8 +26,8 @@ install(Kap) {
             is TraceEvent.Failed -> logger.error("${event.name} failed", event.error)
         }
     }
-    circuitBreaker("user-api", maxFailures = 5, resetTimeout = 30.seconds)
-    circuitBreaker("payment-api", maxFailures = 3, resetTimeout = 60.seconds)
+    circuitBreaker(CircuitName("user-api"), maxFailures = MaxFailures(5), retryAfter = RetryAfter(30.seconds))
+    circuitBreaker(CircuitName("payment-api"), maxFailures = MaxFailures(3), retryAfter = RetryAfter(60.seconds))
 }
 ```
 
@@ -51,12 +51,12 @@ Register circuit breakers once, use them in any route:
 
 ```kotlin
 install(Kap) {
-    circuitBreaker("user-api", maxFailures = 5, resetTimeout = 30.seconds)
+    circuitBreaker(CircuitName("user-api"), maxFailures = MaxFailures(5), retryAfter = RetryAfter(30.seconds))
 }
 
 routing {
     get("/users/{id}") {
-        val breaker = call.circuitBreaker("user-api")
+        val breaker = call.circuitBreaker(CircuitName("user-api"))
         val user = Kap { fetchUser(call.parameters["id"]!!) }
             .withCircuitBreaker(breaker)
             .retry(Schedule.times(3) and Schedule.exponential(50.milliseconds))
@@ -132,7 +132,7 @@ fun Application.module() {
     install(ContentNegotiation) { json() }
     install(Kap) {
         tracer = application.ktorTracer()
-        circuitBreaker("user-api", maxFailures = 5, resetTimeout = 30.seconds)
+        circuitBreaker(CircuitName("user-api"), maxFailures = MaxFailures(5), retryAfter = RetryAfter(30.seconds))
     }
     install(StatusPages) {
         kapExceptionHandlers()
@@ -141,7 +141,7 @@ fun Application.module() {
     routing {
         get("/dashboard/{userId}") {
             val userId = call.parameters["userId"]!!
-            val breaker = call.circuitBreaker("user-api")
+            val breaker = call.circuitBreaker(CircuitName("user-api"))
             val tracer = call.kapTracer
 
             val dashboard = kap(::Dashboard)

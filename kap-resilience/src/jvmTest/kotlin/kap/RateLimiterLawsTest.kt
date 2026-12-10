@@ -41,7 +41,7 @@ class RateLimiterLawsTest {
     }
 
     /** A limiter whose wait edge advances [clock] — no yield: the mutex serializes every waiter's clock math. */
-    private fun manual(permits: Int, per: Duration, clock: ManualTime): RateLimiter =
+    private fun manual(permits: PermitCount, per: RateWindow, clock: ManualTime): RateLimiter =
         RateLimiter(permits, per, clock) { clock.advanceBy(it.inWholeMilliseconds) }
 
     /** Runs the SAME 10-arrival sequence, stamping each admission's clock value. */
@@ -57,7 +57,7 @@ class RateLimiterLawsTest {
     @Test
     fun `law 1 - capacity - at most n admissions in any window`() = runTest {
         val clock = ManualTime()
-        val limiter = manual(3, 1.seconds, clock)
+        val limiter = manual(PermitCount(3), RateWindow(1.seconds), clock)
 
         val admitted = arrivals(limiter, clock)
 
@@ -76,15 +76,15 @@ class RateLimiterLawsTest {
         val plain = ManualTime()
         val composed = ManualTime()
         assertEquals(
-            arrivals(manual(3, 1.seconds, plain), plain),
-            arrivals(manual(3, 1.seconds, composed) and RateLimiter.Unbounded, composed),
+            arrivals(manual(PermitCount(3), RateWindow(1.seconds), plain), plain),
+            arrivals(manual(PermitCount(3), RateWindow(1.seconds), composed) and RateLimiter.Unbounded, composed),
         )
     }
 
     @Test
     fun `law 2b - l and Never never admits - the withTimeout escape is cancellation`() = runTest {
         val clock = ManualTime()
-        val limiter = manual(3, 1.seconds, clock) and RateLimiter.Never
+        val limiter = manual(PermitCount(3), RateWindow(1.seconds), clock) and RateLimiter.Never
 
         assertFailsWith<CancellationException> {
             withTimeout(100.milliseconds) {
@@ -96,7 +96,7 @@ class RateLimiterLawsTest {
     @Test
     fun `law 2c - l or Unbounded admits every arrival, the window bound still holds`() = runTest {
         val clock = ManualTime()
-        val limiter = manual(3, 1.seconds, clock) or RateLimiter.Unbounded
+        val limiter = manual(PermitCount(3), RateWindow(1.seconds), clock) or RateLimiter.Unbounded
 
         val admitted = arrivals(limiter, clock)
 
@@ -114,8 +114,8 @@ class RateLimiterLawsTest {
         val plain = ManualTime()
         val composed = ManualTime()
         assertEquals(
-            arrivals(manual(3, 1.seconds, plain), plain),
-            arrivals(manual(3, 1.seconds, composed) or RateLimiter.Never, composed),
+            arrivals(manual(PermitCount(3), RateWindow(1.seconds), plain), plain),
+            arrivals(manual(PermitCount(3), RateWindow(1.seconds), composed) or RateLimiter.Never, composed),
         )
     }
 
@@ -128,7 +128,7 @@ class RateLimiterLawsTest {
         // a spin loop whose admit order was scheduling-dependent — it
         // inverted on a loaded CI runner.)
         val clock = ManualTime()
-        val limiter = manual(1, 1.seconds, clock)
+        val limiter = manual(PermitCount(1), RateWindow(1.seconds), clock)
         val order = mutableListOf<Int>()
         val first = CompletableDeferred<Unit>()
 
@@ -142,5 +142,14 @@ class RateLimiterLawsTest {
         jobs.joinAll()
 
         assertEquals(listOf(0, 1, 2), order, "admission order must follow arrival order")
+    }
+
+    @Test
+    fun `invalid rate-limit roles are rejected with their messages`() {
+        val permits = assertFailsWith<IllegalArgumentException> { PermitCount(0) }
+        assertEquals("permits must be >= 1, was 0", permits.message)
+
+        val per = assertFailsWith<IllegalArgumentException> { RateWindow(Duration.ZERO) }
+        assertEquals("per must be positive, was 0s", per.message)
     }
 }
