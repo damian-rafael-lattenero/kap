@@ -124,7 +124,7 @@
                   </span></span></div>
               <div>
                 <div class="title">
-                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kap-resilience/commonMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="-circuit-breaker/index.html">CircuitBreaker</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter "><span class="token keyword">val </span>maxFailures<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a><span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>retryAfter<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.time/-duration/index.html">Duration</a><span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>successThreshold<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a><span class="token operator"> = </span><span class="token constant">1</span><span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>onStateChange<span class="token operator">: </span><span class="token punctuation">(</span><a href="-circuit-breaker/-state/index.html">CircuitBreaker.State</a><span class="token punctuation">, </span><a href="-circuit-breaker/-state/index.html">CircuitBreaker.State</a><span class="token punctuation">)</span><span class="token operator"> -&gt; </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-unit/index.html">Unit</a><span class="token operator"> = </span>{ _, _ -&gt; }<span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>name<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator"> = </span><span class="token string">"circuit"</span><span class="token punctuation">, </span></span><span class="parameter ">timeSource<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.time/-time-source/index.html">TimeSource</a><span class="token operator"> = </span>TimeSource.Monotonic</span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">A circuit breaker that protects downstream services from cascading failures.</p></div></div></div>
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kap-resilience/commonMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="-circuit-breaker/index.html">CircuitBreaker</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter "><span class="token keyword">val </span>maxFailures<span class="token operator">: </span><a href="-max-failures/index.html">MaxFailures</a><span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>retryAfter<span class="token operator">: </span><a href="-retry-after/index.html">RetryAfter</a><span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>successThreshold<span class="token operator">: </span><a href="-success-threshold/index.html">SuccessThreshold</a><span class="token operator"> = </span>SuccessThreshold(1)<span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>onStateChange<span class="token operator">: </span><span class="token punctuation">(</span><a href="-circuit-breaker/-state/index.html">CircuitBreaker.State</a><span class="token punctuation">, </span><a href="-circuit-breaker/-state/index.html">CircuitBreaker.State</a><span class="token punctuation">)</span><span class="token operator"> -&gt; </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-unit/index.html">Unit</a><span class="token operator"> = </span>{ _, _ -&gt; }<span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>name<span class="token operator">: </span><a href="-circuit-name/index.html">CircuitName</a><span class="token operator"> = </span>CircuitName("circuit")<span class="token punctuation">, </span></span><span class="parameter ">timeSource<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.time/-time-source/index.html">TimeSource</a><span class="token operator"> = </span>TimeSource.Monotonic</span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">A circuit breaker that protects downstream services from cascading failures.</p></div></div></div>
                 </div>
               </div>
             </div>
@@ -139,7 +139,22 @@
                   </span></span></div>
               <div>
                 <div class="title">
-                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kap-resilience/commonMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="-circuit-breaker-open-exception/index.html">CircuitBreakerOpenException</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter "><span class="token keyword">val </span>name<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>state<span class="token operator">: </span><a href="-circuit-breaker/-state/index.html">CircuitBreaker.State</a><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>remaining<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.time/-duration/index.html">Duration</a><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter ">message<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">?</span><span class="token operator"> = </span>null</span></span><span class="token punctuation">)</span> : <a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-runtime-exception/index.html">RuntimeException</a></div><div class="brief "><p class="paragraph">Exception thrown when a circuit breaker rejects a call.</p></div></div></div>
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kap-resilience/commonMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="-circuit-breaker-open-exception/index.html">CircuitBreakerOpenException</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter "><span class="token keyword">val </span>name<span class="token operator">: </span><a href="-circuit-name/index.html">CircuitName</a><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>state<span class="token operator">: </span><a href="-circuit-breaker/-state/index.html">CircuitBreaker.State</a><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>remaining<span class="token operator">: </span><a href="-remaining-time/index.html">RemainingTime</a><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter ">message<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">?</span><span class="token operator"> = </span>null</span></span><span class="token punctuation">)</span> : <a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-runtime-exception/index.html">RuntimeException</a></div><div class="brief "><p class="paragraph">Exception thrown when a circuit breaker rejects a call.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1973948974%2FClasslikes%2F-865208273" anchor-label="CircuitName" id="-1973948974%2FClasslikes%2F-865208273" data-filterable-set=":kap-resilience/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":kap-resilience/commonMain" data-filterable-set=":kap-resilience/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-circuit-name/index.html"><span>Circuit</span><wbr><span><span>Name</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1973948974%2FClasslikes%2F-865208273"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kap-resilience/commonMain"><div class="symbol monospace"><span class="token keyword">inline value </span><span class="token keyword">class </span><a href="-circuit-name/index.html">CircuitName</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter "><span class="token keyword">val </span>value<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">The breaker's identity in logs, state snapshots and rejections. Non-blank.</p></div></div></div>
                 </div>
               </div>
             </div>
@@ -155,6 +170,36 @@
               <div>
                 <div class="title">
                   <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kap-resilience/commonMain"><div class="symbol monospace"><span class="token keyword">sealed </span><span class="token keyword">class </span><a href="-exit-case/index.html">ExitCase</a></div><div class="brief "><p class="paragraph">Outcome of a computation, passed to <a href="guarantee-case.html">guaranteeCase</a>'s finalizer.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-90871719%2FClasslikes%2F-865208273" anchor-label="MaxFailures" id="-90871719%2FClasslikes%2F-865208273" data-filterable-set=":kap-resilience/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":kap-resilience/commonMain" data-filterable-set=":kap-resilience/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-max-failures/index.html"><span>Max</span><wbr><span><span>Failures</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-90871719%2FClasslikes%2F-865208273"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kap-resilience/commonMain"><div class="symbol monospace"><span class="token keyword">inline value </span><span class="token keyword">class </span><a href="-max-failures/index.html">MaxFailures</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter "><span class="token keyword">val </span>value<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">Consecutive failures that open the circuit. Positive by construction.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1678320078%2FClasslikes%2F-865208273" anchor-label="PermitCount" id="-1678320078%2FClasslikes%2F-865208273" data-filterable-set=":kap-resilience/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":kap-resilience/commonMain" data-filterable-set=":kap-resilience/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-permit-count/index.html"><span>Permit</span><wbr><span><span>Count</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1678320078%2FClasslikes%2F-865208273"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kap-resilience/commonMain"><div class="symbol monospace"><span class="token keyword">inline value </span><span class="token keyword">class </span><a href="-permit-count/index.html">PermitCount</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter "><span class="token keyword">val </span>value<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">Admissions allowed per window. Positive by construction.</p></div></div></div>
                 </div>
               </div>
             </div>
@@ -234,6 +279,36 @@
               </div>
             </div>
           </div>
+<a data-name="-872582804%2FClasslikes%2F-865208273" anchor-label="RateWindow" id="-872582804%2FClasslikes%2F-865208273" data-filterable-set=":kap-resilience/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":kap-resilience/commonMain" data-filterable-set=":kap-resilience/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-rate-window/index.html"><span>Rate</span><wbr><span><span>Window</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-872582804%2FClasslikes%2F-865208273"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kap-resilience/commonMain"><div class="symbol monospace"><span class="token keyword">inline value </span><span class="token keyword">class </span><a href="-rate-window/index.html">RateWindow</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter "><span class="token keyword">val </span>value<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.time/-duration/index.html">Duration</a></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">The sliding window's length. Strictly positive.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1289792605%2FClasslikes%2F-865208273" anchor-label="RemainingTime" id="-1289792605%2FClasslikes%2F-865208273" data-filterable-set=":kap-resilience/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":kap-resilience/commonMain" data-filterable-set=":kap-resilience/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-remaining-time/index.html"><span>Remaining</span><wbr><span><span>Time</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1289792605%2FClasslikes%2F-865208273"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kap-resilience/commonMain"><div class="symbol monospace"><span class="token keyword">inline value </span><span class="token keyword">class </span><a href="-remaining-time/index.html">RemainingTime</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter "><span class="token keyword">val </span>value<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.time/-duration/index.html">Duration</a></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">Time left before a probe is admitted. Zero is legal (the window has elapsed).</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
 <a data-name="1777387214%2FClasslikes%2F-865208273" anchor-label="Resource" id="1777387214%2FClasslikes%2F-865208273" data-filterable-set=":kap-resilience/commonMain"></a>
           <div class="table-row table-row_content" data-filterable-current=":kap-resilience/commonMain" data-filterable-set=":kap-resilience/commonMain">
             <div class="main-subrow keyValue ">
@@ -260,6 +335,21 @@
               <div>
                 <div class="title">
                   <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kap-resilience/commonMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="-restart-policy/index.html">RestartPolicy</a></div><div class="brief "><p class="paragraph">The restart half of a <a href="-process/index.html">Process</a>: the delay schedule between restarts plus the hard cap on restart count.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-754478392%2FClasslikes%2F-865208273" anchor-label="RetryAfter" id="-754478392%2FClasslikes%2F-865208273" data-filterable-set=":kap-resilience/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":kap-resilience/commonMain" data-filterable-set=":kap-resilience/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-retry-after/index.html"><span>Retry</span><wbr><span><span>After</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-754478392%2FClasslikes%2F-865208273"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kap-resilience/commonMain"><div class="symbol monospace"><span class="token keyword">inline value </span><span class="token keyword">class </span><a href="-retry-after/index.html">RetryAfter</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter "><span class="token keyword">val </span>value<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.time/-duration/index.html">Duration</a></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">How long the circuit stays Open before admitting a probe. Strictly positive.</p></div></div></div>
                 </div>
               </div>
             </div>
@@ -305,6 +395,21 @@
               <div>
                 <div class="title">
                   <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kap-resilience/commonMain"><div class="symbol monospace"><span class="token keyword">class </span><a href="-signal/index.html">Signal</a></div><div class="brief "><p class="paragraph">A <strong>hot, conflated wake-up signal</strong> — the primitive a supervised publisher needs to say "wake NOW, or after <code class="lang-kotlin">every</code>" (the bot's <code class="lang-kotlin">LiveHub.requestTick</code> / <code class="lang-kotlin">awaitBeat</code>, SPEC-5.0). Unlike a cold KapStream, a <a href="-signal/index.html">Signal</a> carries no elements: it is one pending wake at most, and <a href="-signal/send.html">send</a> is non-suspending and callable from any thread, callback or coroutine.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-973948556%2FClasslikes%2F-865208273" anchor-label="SuccessThreshold" id="-973948556%2FClasslikes%2F-865208273" data-filterable-set=":kap-resilience/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":kap-resilience/commonMain" data-filterable-set=":kap-resilience/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-success-threshold/index.html"><span>Success</span><wbr><span><span>Threshold</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-973948556%2FClasslikes%2F-865208273"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kap-resilience/commonMain"><div class="symbol monospace"><span class="token keyword">inline value </span><span class="token keyword">class </span><a href="-success-threshold/index.html">SuccessThreshold</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter "><span class="token keyword">val </span>value<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">Consecutive successful HalfOpen probes required to close the circuit.</p></div></div></div>
                 </div>
               </div>
             </div>
@@ -553,17 +658,17 @@
               </div>
             </div>
           </div>
-<a data-name="-526467378%2FFunctions%2F-865208273" anchor-label="RateLimiter" id="-526467378%2FFunctions%2F-865208273" data-filterable-set=":kap-resilience/commonMain"></a>
+<a data-name="113770764%2FFunctions%2F-865208273" anchor-label="RateLimiter" id="113770764%2FFunctions%2F-865208273" data-filterable-set=":kap-resilience/commonMain"></a>
           <div class="table-row table-row_content" data-filterable-current=":kap-resilience/commonMain" data-filterable-set=":kap-resilience/commonMain">
             <div class="main-subrow keyValue ">
               <div class=""><span class="inline-flex">
                   <div><a href="-rate-limiter.html"><span>Rate</span><wbr><span><span>Limiter</span></span></a></div>
-<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-526467378%2FFunctions%2F-865208273"></span>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="113770764%2FFunctions%2F-865208273"></span>
                     <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
                   </span></span></div>
               <div>
                 <div class="title">
-                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kap-resilience/commonMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="-rate-limiter.html"><span class="token function">RateLimiter</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">permits<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a><span class="token punctuation">, </span></span><span class="parameter ">per<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.time/-duration/index.html">Duration</a><span class="token punctuation">, </span></span><span class="parameter ">timeSource<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.time/-time-source/index.html">TimeSource</a><span class="token operator"> = </span>TimeSource.Monotonic<span class="token punctuation">, </span></span><span class="parameter ">waitFn<span class="token operator">: </span><span class="token keyword">suspend </span><span class="token punctuation">(</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.time/-duration/index.html">Duration</a><span class="token punctuation">)</span><span class="token operator"> -&gt; </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-unit/index.html">Unit</a><span class="token operator"> = </span>{ delay(it) }</span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-rate-limiter/index.html">RateLimiter</a></div><div class="brief "><p class="paragraph">At most <a href="-rate-limiter.html">permits</a> admissions in any window of <a href="-rate-limiter.html">per</a>. <a href="-rate-limiter.html">timeSource</a> and <a href="-rate-limiter.html">waitFn</a> are the injected clock and wait edges (see <a href="-window/index.html">Window</a>).</p></div></div></div>
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kap-resilience/commonMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="-rate-limiter.html"><span class="token function">RateLimiter</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">permits<span class="token operator">: </span><a href="-permit-count/index.html">PermitCount</a><span class="token punctuation">, </span></span><span class="parameter ">per<span class="token operator">: </span><a href="-rate-window/index.html">RateWindow</a><span class="token punctuation">, </span></span><span class="parameter ">timeSource<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.time/-time-source/index.html">TimeSource</a><span class="token operator"> = </span>TimeSource.Monotonic<span class="token punctuation">, </span></span><span class="parameter ">waitFn<span class="token operator">: </span><span class="token keyword">suspend </span><span class="token punctuation">(</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.time/-duration/index.html">Duration</a><span class="token punctuation">)</span><span class="token operator"> -&gt; </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-unit/index.html">Unit</a><span class="token operator"> = </span>{ delay(it) }</span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-rate-limiter/index.html">RateLimiter</a></div><div class="brief "><p class="paragraph">At most <a href="-rate-limiter.html">permits</a> admissions in any window of <a href="-rate-limiter.html">per</a>. <a href="-rate-limiter.html">timeSource</a> and <a href="-rate-limiter.html">waitFn</a> are the injected clock and wait edges (see <a href="-window/index.html">Window</a>).</p></div></div></div>
                 </div>
               </div>
             </div>
