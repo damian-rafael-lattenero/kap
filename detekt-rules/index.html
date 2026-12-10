@@ -1155,6 +1155,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#runblockinginsuspend" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        RunBlockingInSuspend
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#handrolledtimeout" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1662,6 +1673,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#runblockinginsuspend" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        RunBlockingInSuspend
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#handrolledtimeout" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1774,6 +1796,11 @@ thread). A client that cannot be interrupted (a socket read unblocked by
 pid-tmp + fsync + atomic-replace dance belongs to <code>kap.fs.AtomicFile</code>, which
 has the laws (tear-free, pid-suffixed tmp, concurrent-writer safe). The
 implementation itself is skipped.</p>
+<h2 id="runblockinginsuspend">RunBlockingInSuspend<a class="headerlink" href="#runblockinginsuspend" title="Permanent link">&para;</a></h2>
+<p>Flags <code>runBlocking</code> inside a <code>suspend</code> function: it starts an event loop on
+the caller's thread — a dispatcher worker inside a coroutine — and can
+deadlock against the dispatcher it blocks. The one lawful home is the process
+edge (a non-suspend <code>main</code>); there, the bridge is expected and not flagged.</p>
 <h2 id="handrolledtimeout">HandRolledTimeout<a class="headerlink" href="#handrolledtimeout" title="Permanent link">&para;</a></h2>
 <p>Flags <code>catch (e: TimeoutCancellationException)</code> in a file that calls
 <code>withTimeout</code>/<code>withTimeoutOrNull</code>: the bespoke deadline-to-domain-error
@@ -1797,6 +1824,8 @@ that must distinguish a timeout from an external cancel, keeps its catch.</p>
 </span><span id="__span-4-14"><a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a><span class="w">    </span><span class="nt">active</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
 </span><span id="__span-4-15"><a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a><span class="w">  </span><span class="nt">HandRolledTimeout</span><span class="p">:</span>
 </span><span id="__span-4-16"><a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a><span class="w">    </span><span class="nt">active</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+</span><span id="__span-4-17"><a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a><span class="w">  </span><span class="nt">RunBlockingInSuspend</span><span class="p">:</span>
+</span><span id="__span-4-18"><a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a><span class="w">    </span><span class="nt">active</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
 </span></code></pre></div>
 
 
