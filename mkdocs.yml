@@ -46,6 +46,7 @@ nav:
   - Getting Started: guide/quickstart.md
   - Coroutine traps: guide/coroutines-traps.md
   - Applying KAP 6: guide/applying-kap-6.md
+  - kap and kotlinx: guide/kap-and-kotlinx.md
   - KDocs:
     - kap-core: modules/kap-core.md
     - kap-resilience: modules/kap-resilience.md

@@ -58,3 +58,67 @@ kap:
 The rule is not enabled on KAP's own build; the ruleset ships for consumers.
 Suppress a justified exception at the declaration with
 `@Suppress("ManualWaitLoop")`.
+
+## RunCatchingInSuspend
+
+Flags `runCatching` inside a `suspend` function: on the JVM
+`CancellationException` extends `RuntimeException`, so a `runCatching` turns a
+cancellation into a `Result.failure` and structured concurrency can never
+cancel through it. Replace with `settled()`, `bestEffort { }`, `recoverKinds`,
+or the synchronous `catchingResult { }`; a hand-written `try/catch` must arm
+the `CancellationException` rethrow first.
+
+Shipped in 5.6.0. **Activate it explicitly** — a ruleset entry alone does not
+run it:
+
+```yaml
+kap:
+  active: true
+  RunCatchingInSuspend:
+    active: true
+```
+
+## BlockingIoInSuspend
+
+Flags `DriverManager.getConnection`, `RandomAccessFile`, `FileInputStream`
+and `FileOutputStream` inside suspend code. `withContext(Dispatchers.IO)`
+moves the call but does not make it cancellable; the lawful edge is
+`Kap.blocking { … }` (`runInterruptible` — cancellation interrupts the
+thread). A client that cannot be interrupted (a socket read unblocked by
+`kill()`) stays legal: the finding is a review prompt.
+
+## HandRolledAtomicWrite
+
+Flags `StandardCopyOption.ATOMIC_MOVE` and `fd.sync()` outside `kap.fs`: the
+pid-tmp + fsync + atomic-replace dance belongs to `kap.fs.AtomicFile`, which
+has the laws (tear-free, pid-suffixed tmp, concurrent-writer safe). The
+implementation itself is skipped.
+
+## HandRolledTimeout
+
+Flags `catch (e: TimeoutCancellationException)` in a file that calls
+`withTimeout`/`withTimeoutOrNull`: the bespoke deadline-to-domain-error
+converter. Prefer `timeoutAsFailure(Timeout(...))` (failure as a value) or
+`timeout(duration, fallback)`. A test asserting the timeout type, or an edge
+that must distinguish a timeout from an external cancel, keeps its catch.
+
+## Enabling in a consumer
+
+```yaml
+kap:
+  active: true
+  ManualWaitLoop:
+    active: true
+  CancellationArmBeforeCatchAll:
+    active: true
+  VolatileReadModifyWrite:
+    active: true
+  RunCatchingInSuspend:
+    active: true
+  BlockingIoInSuspend:
+    active: true
+  HandRolledAtomicWrite:
+    active: true
+  HandRolledTimeout:
+    active: true
+```

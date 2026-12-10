@@ -191,6 +191,9 @@ class ManualWaitLoopTest {
                 "CancellationArmBeforeCatchAll",
                 "VolatileReadModifyWrite",
                 "RunCatchingInSuspend",
+                "BlockingIoInSuspend",
+                "HandRolledAtomicWrite",
+                "HandRolledTimeout",
             ),
             provider.instance().rules.keys.map { it.value }.toSet(),
         )

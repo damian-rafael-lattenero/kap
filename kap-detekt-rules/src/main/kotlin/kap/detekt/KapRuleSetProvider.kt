@@ -22,6 +22,9 @@ class KapRuleSetProvider : RuleSetProvider {
                 ::CancellationArmBeforeCatchAll,
                 ::VolatileReadModifyWrite,
                 ::RunCatchingInSuspend,
+                ::BlockingIoInSuspend,
+                ::HandRolledAtomicWrite,
+                ::HandRolledTimeout,
             ),
         )
 }
