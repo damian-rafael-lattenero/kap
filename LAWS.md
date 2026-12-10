@@ -239,7 +239,7 @@ loop, `Done` and zero-delay windows).
 
 A `KapStream` (kap-stream, 5.0.0) is a backpressured pipeline whose stages are `Kap`s and whose backpressure policy is a named value ([`Backpressure`](kap-stream/src/commonMain/kotlin/kap/Backpressure.kt)) at every stage. The default is `Suspend` — exact.
 
-1. **Exact strategies never drop.** `Backpressure.Suspend` (the default at every stage) and `Backpressure.Buffer(n)` deliver every element, in upstream order: the producer suspends instead of discarding.
+1. **Exact strategies never drop.** `Backpressure.Suspend` (the default at every stage) and `Backpressure.Buffer(BufferCapacity.slots(n))` deliver every element, in upstream order: the producer suspends instead of discarding.
 2. **Lossy strategies drop only what they say.**
    - `Conflate` = `Latest(1)`: superseded elements are dropped; the element buffered at completion is never dropped.
    - `DropOldest(n)` / `Latest(n)`: the oldest elements are the victims; the newest `n` survive.

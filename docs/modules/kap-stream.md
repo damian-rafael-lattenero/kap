@@ -127,28 +127,30 @@ Every stage takes a `backpressure` parameter; it defaults to `Backpressure.Suspe
 
 ```kotlin
 source
-    .buffer(64)                 // exact, decoupled: the producer waits when full
+    .buffer(BufferCapacity.slots(64))   // exact, decoupled: the producer waits when full
     .mapKap(concurrency = 4) { value -> Kap { transform(value) } }
-    .conflate()                 // keep only the latest while the consumer is busy
+    .conflate()                         // keep only the latest while the consumer is busy
     .drainTo(viewerChannel)
 ```
 
 | Strategy | Drops | Never drops |
 |---|---|---|
 | `Backpressure.Suspend` (default) | nothing | every element, exact order |
-| `Backpressure.Buffer(n)` | nothing — the producer suspends | every element, exact order |
-| `Backpressure.Conflate` = `latest(1)` | every superseded element | the element buffered at completion |
-| `Backpressure.DropOldest(n)` | the oldest buffered element | the most recent element |
-| `Backpressure.DropLatest(n)` | the incoming element | the buffered (older) elements |
-| `Backpressure.Latest(n)` | everything older than the last `n` | the last `n` elements |
+| `Backpressure.Buffer(BufferCapacity.slots(n))` | nothing — the producer suspends | every element, exact order |
+| `Backpressure.Conflate` = `latest(SlotCount(1))` | every superseded element | the element buffered at completion |
+| `Backpressure.DropOldest(SlotCount(n))` | the oldest buffered element | the most recent element |
+| `Backpressure.DropLatest(SlotCount(n))` | the incoming element | the buffered (older) elements |
+| `Backpressure.Latest(SlotCount(n))` | everything older than the last `n` | the last `n` elements |
 
 All strategies preserve the upstream order of the elements they keep, and never duplicate one.
 
 ```kotlin
 // per-stage naming: the map stage's input uses a 32-slot exact buffer
 KapStream.from(events)
-    .mapKap(concurrency = 4, backpressure = Backpressure.Buffer(32)) { e -> Kap { handle(e) } }
-    .dropLatest(capacity = 8)   // explicitly lossy downstream: freshness of the oldest wins
+    .mapKap(concurrency = 4, backpressure = Backpressure.Buffer(BufferCapacity.slots(32))) { e ->
+        Kap { handle(e) }
+    }
+    .dropLatest(capacity = SlotCount(8))   // explicitly lossy downstream: freshness of the oldest wins
 ```
 
 ## Sinks
@@ -174,7 +176,8 @@ data class RefreshMenu(val taskId: String, val options: List<Option>) : Command
 
 val mailbox = KapProcess<Command>(
     name = "stream-effects",
-    backpressure = Backpressure.Buffer(256),   // exact: the producer waits when full
+    // exact: the producer waits when full
+    backpressure = Backpressure.Buffer(BufferCapacity.slots(256)),
     itemBudget = 45.seconds,                    // a stuck effect is abandoned, never the loop
     observe = { event -> log(event) },          // drops, failures, timeouts as a typed ADT
 )

@@ -2,8 +2,10 @@ package kap.benchmarks
 
 import io.reactivex.rxjava3.core.Observable
 import kap.Backpressure
+import kap.BufferCapacity
 import kap.Kap
 import kap.KapStream
+import kap.SlotCount
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.count
 import kotlinx.coroutines.flow.filter
@@ -117,19 +119,23 @@ open class StreamMapBenchmark {
     fun kapStreamMapSuspend(): Long = runBlocking { kapMap(Backpressure.Suspend) }
 
     @Benchmark
-    fun kapStreamMapBuffer64(): Long = runBlocking { kapMap(Backpressure.Buffer(StreamSources.BUFFER)) }
+    fun kapStreamMapBuffer64(): Long =
+        runBlocking { kapMap(Backpressure.Buffer(BufferCapacity.slots(StreamSources.BUFFER))) }
 
     @Benchmark
     fun kapStreamMapConflate(): Long = runBlocking { kapMap(Backpressure.Conflate) }
 
     @Benchmark
-    fun kapStreamMapDropOldest8(): Long = runBlocking { kapMap(Backpressure.DropOldest(StreamSources.SMALL_BUFFER)) }
+    fun kapStreamMapDropOldest8(): Long =
+        runBlocking { kapMap(Backpressure.DropOldest(SlotCount(StreamSources.SMALL_BUFFER))) }
 
     @Benchmark
-    fun kapStreamMapDropLatest8(): Long = runBlocking { kapMap(Backpressure.DropLatest(StreamSources.SMALL_BUFFER)) }
+    fun kapStreamMapDropLatest8(): Long =
+        runBlocking { kapMap(Backpressure.DropLatest(SlotCount(StreamSources.SMALL_BUFFER))) }
 
     @Benchmark
-    fun kapStreamMapLatest8(): Long = runBlocking { kapMap(Backpressure.Latest(StreamSources.SMALL_BUFFER)) }
+    fun kapStreamMapLatest8(): Long =
+        runBlocking { kapMap(Backpressure.Latest(SlotCount(StreamSources.SMALL_BUFFER))) }
 
     private suspend fun kapMap(backpressure: Backpressure): Long =
         KapStream.from(StreamSources.flow())
@@ -158,7 +164,8 @@ open class StreamFilterBenchmark {
     fun kapStreamFilterSuspend(): Long = runBlocking { kapFilter(Backpressure.Suspend) }
 
     @Benchmark
-    fun kapStreamFilterBuffer64(): Long = runBlocking { kapFilter(Backpressure.Buffer(StreamSources.BUFFER)) }
+    fun kapStreamFilterBuffer64(): Long =
+        runBlocking { kapFilter(Backpressure.Buffer(BufferCapacity.slots(StreamSources.BUFFER))) }
 
     private suspend fun kapFilter(backpressure: Backpressure): Long =
         KapStream.from(StreamSources.flow())
@@ -191,7 +198,8 @@ open class StreamFlatMapBenchmark {
     fun kapStreamFlatMapSuspend(): Long = runBlocking { kapFlatMap(Backpressure.Suspend) }
 
     @Benchmark
-    fun kapStreamFlatMapBuffer64(): Long = runBlocking { kapFlatMap(Backpressure.Buffer(StreamSources.BUFFER)) }
+    fun kapStreamFlatMapBuffer64(): Long =
+        runBlocking { kapFlatMap(Backpressure.Buffer(BufferCapacity.slots(StreamSources.BUFFER))) }
 
     private suspend fun kapFlatMap(backpressure: Backpressure): Long =
         KapStream.from(StreamSources.flow())

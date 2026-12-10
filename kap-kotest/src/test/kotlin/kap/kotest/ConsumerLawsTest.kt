@@ -1,7 +1,9 @@
 package kap.kotest
 
 import kap.Backpressure
+import kap.BufferCapacity
 import kap.Convergence
+import kap.SlotCount
 import kap.converge
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -34,7 +36,7 @@ class ConsumerLawsTest {
 
     @Test
     fun `a buffered mailbox obeys the consumer laws`() = runTest {
-        consumerLaws({ QueueMailbox<Int>(Backpressure.Buffer(4)) }, items).verify()
+        consumerLaws({ QueueMailbox<Int>(Backpressure.Buffer(BufferCapacity.slots(4))) }, items).verify()
     }
 
     @Test
@@ -44,18 +46,19 @@ class ConsumerLawsTest {
 
     @Test
     fun `a drop-oldest mailbox obeys the consumer laws`() = runTest {
-        consumerLaws({ QueueMailbox<Int>(Backpressure.DropOldest(3)) }, items).verify()
+        consumerLaws({ QueueMailbox<Int>(Backpressure.DropOldest(SlotCount(3))) }, items).verify()
     }
 
     @Test
     fun `a drop-latest mailbox obeys the consumer laws`() = runTest {
-        consumerLaws({ QueueMailbox<Int>(Backpressure.DropLatest(3)) }, items).verify()
+        consumerLaws({ QueueMailbox<Int>(Backpressure.DropLatest(SlotCount(3))) }, items).verify()
     }
 
     @Test
     fun `the FIFO law catches a mailbox that reorders`() = runTest {
         assertFailsWith<AssertionError> {
-            consumerLaws({ ReorderingMailbox(Backpressure.Buffer(4)) }, items).fifoForExactStrategies()
+            consumerLaws({ ReorderingMailbox(Backpressure.Buffer(BufferCapacity.slots(4))) }, items)
+                .fifoForExactStrategies()
         }
     }
 }
@@ -69,10 +72,14 @@ private class QueueMailbox<A>(override val backpressure: Backpressure) : Mailbox
 
     private val capacity: Int = when (val strategy = backpressure) {
         Backpressure.Suspend, Backpressure.Conflate -> 1
-        is Backpressure.Buffer -> strategy.capacity
-        is Backpressure.DropOldest -> strategy.capacity
-        is Backpressure.DropLatest -> strategy.capacity
-        is Backpressure.Latest -> strategy.n
+        is Backpressure.Buffer -> when (val size = strategy.capacity) {
+            // The reference mailbox has no runtime to inherit a default size from.
+            BufferCapacity.Default -> error("QueueMailbox needs an explicit slot count: BufferCapacity.slots(n)")
+            is BufferCapacity.Slots -> size.count.value
+        }
+        is Backpressure.DropOldest -> strategy.capacity.value
+        is Backpressure.DropLatest -> strategy.capacity.value
+        is Backpressure.Latest -> strategy.n.value
     }
 
     private val mutex = Mutex()
@@ -121,7 +128,7 @@ private class QueueMailbox<A>(override val backpressure: Backpressure) : Mailbox
                     queue.addLast(item)
                 }
                 is Backpressure.DropOldest -> {
-                    val overflow = queue.size - strategy.capacity + 1
+                    val overflow = queue.size - strategy.capacity.value + 1
                     repeat(overflow.coerceAtLeast(0)) {
                         queue.removeFirst()
                         dropped += 1
@@ -129,7 +136,7 @@ private class QueueMailbox<A>(override val backpressure: Backpressure) : Mailbox
                     queue.addLast(item)
                 }
                 is Backpressure.Latest -> {
-                    val overflow = queue.size - strategy.n + 1
+                    val overflow = queue.size - strategy.n.value + 1
                     repeat(overflow.coerceAtLeast(0)) {
                         queue.removeFirst()
                         dropped += 1
@@ -137,7 +144,7 @@ private class QueueMailbox<A>(override val backpressure: Backpressure) : Mailbox
                     queue.addLast(item)
                 }
                 is Backpressure.DropLatest -> {
-                    if (queue.size >= strategy.capacity) {
+                    if (queue.size >= strategy.capacity.value) {
                         dropped += 1
                     } else {
                         queue.addLast(item)

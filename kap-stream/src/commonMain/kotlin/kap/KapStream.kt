@@ -1,6 +1,5 @@
 package kap
 
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.SendChannel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -31,7 +30,10 @@ import kotlin.time.Duration.Companion.ZERO
  * KapStream.emitted(Kap { bus.read() })
  *     .every(Schedule.spaced(500.milliseconds))
  *     .filterKap { event -> Kap { !event.isHeartbeat } }
- *     .mapKap(concurrency = 4, backpressure = Backpressure.Buffer(64)) { event -> Kap { enrich(event) } }
+ *     .mapKap(
+ *         concurrency = 4,
+ *         backpressure = Backpressure.Buffer(BufferCapacity.slots(64)),
+ *     ) { event -> Kap { enrich(event) } }
  *     .drainTo(outbox)
  * ```
  *
@@ -60,10 +62,11 @@ class KapStream<out A> internal constructor(
     fun withBackpressure(strategy: Backpressure): KapStream<A> = KapStream(flow.withBackpressure(strategy))
 
     /**
-     * Decouples producer and consumer with [capacity] slots. **Exact**: nothing
-     * is dropped; the producer suspends only when the buffer is full.
+     * Decouples producer and consumer with [capacity]'s slots
+     * ([BufferCapacity.Default] is the runtime's own buffer size). **Exact**:
+     * nothing is dropped; the producer suspends only when the buffer is full.
      */
-    fun buffer(capacity: Int = Channel.BUFFERED): KapStream<A> =
+    fun buffer(capacity: BufferCapacity = BufferCapacity.Default): KapStream<A> =
         withBackpressure(Backpressure.Buffer(capacity))
 
     /**
@@ -78,16 +81,18 @@ class KapStream<out A> internal constructor(
      * a new one arrives and the buffer is full: the freshest data survives, the
      * producer never waits.
      */
-    fun dropOldest(capacity: Int = 1): KapStream<A> = withBackpressure(Backpressure.DropOldest(capacity))
+    fun dropOldest(capacity: SlotCount = SlotCount(1)): KapStream<A> =
+        withBackpressure(Backpressure.DropOldest(capacity))
 
     /**
      * A [capacity]-slot buffer that drops the **incoming** element when the
      * buffer is full: the oldest data survives, the producer never waits.
      */
-    fun dropLatest(capacity: Int = 1): KapStream<A> = withBackpressure(Backpressure.DropLatest(capacity))
+    fun dropLatest(capacity: SlotCount = SlotCount(1)): KapStream<A> =
+        withBackpressure(Backpressure.DropLatest(capacity))
 
     /** Keeps the last [n] elements; everything older is dropped. Exact for `n` slots of slack. */
-    fun latest(n: Int = 1): KapStream<A> = withBackpressure(Backpressure.Latest(n))
+    fun latest(n: SlotCount = SlotCount(1)): KapStream<A> = withBackpressure(Backpressure.Latest(n))
 
     /**
      * Maps every element through a [Kap], with at most [concurrency] elements

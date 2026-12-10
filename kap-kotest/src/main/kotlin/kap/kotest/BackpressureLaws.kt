@@ -1,6 +1,8 @@
 package kap.kotest
 
 import kap.Backpressure
+import kap.BufferCapacity
+import kap.SlotCount
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -98,17 +100,20 @@ class BackpressureLaws<A> internal constructor(
                 }
                 is Backpressure.Latest -> {
                     assertEquals(
-                        items.takeLast(strategy.n),
-                        received.takeLast(strategy.n),
-                        "Latest(${strategy.n}) must keep the newest ${strategy.n}",
+                        items.takeLast(strategy.n.value),
+                        received.takeLast(strategy.n.value),
+                        "Latest(${strategy.n.value}) must keep the newest ${strategy.n.value}",
                     )
-                    assertTrue(received.size < items.size, "Latest(${strategy.n}) should have dropped older elements")
+                    assertTrue(
+                        received.size < items.size,
+                        "Latest(${strategy.n.value}) should have dropped older elements",
+                    )
                 }
                 is Backpressure.DropOldest -> {
                     assertEquals(
-                        items.takeLast(strategy.capacity),
-                        received.takeLast(strategy.capacity),
-                        "DropOldest(${strategy.capacity}) must keep the newest ${strategy.capacity}",
+                        items.takeLast(strategy.capacity.value),
+                        received.takeLast(strategy.capacity.value),
+                        "DropOldest(${strategy.capacity.value}) must keep the newest ${strategy.capacity.value}",
                     )
                     assertTrue(received.size < items.size, "DropOldest should have dropped older elements")
                 }
@@ -116,7 +121,7 @@ class BackpressureLaws<A> internal constructor(
                     assertEquals(
                         items.take(received.size),
                         received,
-                        "DropLatest(${strategy.capacity}) must keep the already-buffered prefix",
+                        "DropLatest(${strategy.capacity.value}) must keep the already-buffered prefix",
                     )
                     assertTrue(received.size < items.size, "DropLatest should have dropped incoming elements")
                 }
@@ -179,11 +184,11 @@ class BackpressureLaws<A> internal constructor(
         /** The named strategies every law ranges over by default. */
         fun defaultStrategies(): List<Backpressure> = listOf(
             Backpressure.Suspend,
-            Backpressure.Buffer(DEFAULT_BUFFER),
+            Backpressure.Buffer(BufferCapacity.slots(DEFAULT_BUFFER)),
             Backpressure.Conflate,
-            Backpressure.DropOldest(DEFAULT_BUFFER),
-            Backpressure.DropLatest(DEFAULT_BUFFER),
-            Backpressure.Latest(DEFAULT_BUFFER),
+            Backpressure.DropOldest(SlotCount(DEFAULT_BUFFER)),
+            Backpressure.DropLatest(SlotCount(DEFAULT_BUFFER)),
+            Backpressure.Latest(SlotCount(DEFAULT_BUFFER)),
         )
     }
 }
@@ -194,7 +199,10 @@ class BackpressureLaws<A> internal constructor(
  *
  * [items] must contain at least two **distinct** elements and must be longer
  * than the largest named buffer plus one, so the lossy laws can observe real
- * drops. [strategies] defaults to [BackpressureLaws.defaultStrategies].
+ * drops. Every strategy must name a countable size: [BufferCapacity.Default]
+ * is the runtime's own buffer, which the suite cannot outgrow by construction,
+ * so pass [BufferCapacity.slots] instead. [strategies] defaults to
+ * [BackpressureLaws.defaultStrategies].
  *
  * ```
  * @Test
@@ -212,7 +220,12 @@ fun <A> TestScope.backpressureLaws(
     require(items.size >= 2) { "backpressure laws need at least two elements" }
     require(items.distinct().size == items.size) { "the sample items must be distinct (ordering is index-based)" }
     require(strategies.isNotEmpty()) { "the law suite needs at least one strategy" }
-    val largestBuffer = strategies.maxOf { it.capacityOrOne() }
+    val unbounded = strategies.filter { it.slotBoundOrNull() == null }
+    require(unbounded.isEmpty()) {
+        "$unbounded use BufferCapacity.Default, which has no size the laws can outgrow; " +
+            "pass BufferCapacity.slots(n) instead"
+    }
+    val largestBuffer = strategies.mapNotNull { it.slotBoundOrNull() }.max()
     require(items.size > largestBuffer + 1) {
         "the sample must be longer than the largest buffer plus one ($largestBuffer) so losses are observable"
     }
@@ -223,12 +236,19 @@ fun <A> TestScope.backpressureLaws(
 internal fun Backpressure.isExactStrategy(): Boolean =
     this is Backpressure.Suspend || this is Backpressure.Buffer
 
-private fun Backpressure.capacityOrOne(): Int = when (this) {
+/**
+ * The slot bound the law sample must outgrow, or `null` when the strategy has
+ * none to reason about: [BufferCapacity.Default] is the runtime's own choice.
+ */
+private fun Backpressure.slotBoundOrNull(): Int? = when (this) {
     Backpressure.Suspend, Backpressure.Conflate -> 1
-    is Backpressure.Buffer -> capacity
-    is Backpressure.DropOldest -> capacity
-    is Backpressure.DropLatest -> capacity
-    is Backpressure.Latest -> n
+    is Backpressure.Buffer -> when (val size = capacity) {
+        BufferCapacity.Default -> null
+        is BufferCapacity.Slots -> size.count.value
+    }
+    is Backpressure.DropOldest -> capacity.value
+    is Backpressure.DropLatest -> capacity.value
+    is Backpressure.Latest -> n.value
 }
 
 private fun <A> List<A>.isOrderedSubsequenceOf(source: List<A>): Boolean =

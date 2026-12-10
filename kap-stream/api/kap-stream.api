@@ -3,13 +3,13 @@ public abstract interface class kap/Backpressure {
 
 public final class kap/Backpressure$Buffer : kap/Backpressure {
 	public fun <init> ()V
-	public fun <init> (I)V
-	public synthetic fun <init> (IILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()I
-	public final fun copy (I)Lkap/Backpressure$Buffer;
-	public static synthetic fun copy$default (Lkap/Backpressure$Buffer;IILjava/lang/Object;)Lkap/Backpressure$Buffer;
+	public fun <init> (Lkap/BufferCapacity;)V
+	public synthetic fun <init> (Lkap/BufferCapacity;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lkap/BufferCapacity;
+	public final fun copy (Lkap/BufferCapacity;)Lkap/Backpressure$Buffer;
+	public static synthetic fun copy$default (Lkap/Backpressure$Buffer;Lkap/BufferCapacity;ILjava/lang/Object;)Lkap/Backpressure$Buffer;
 	public fun equals (Ljava/lang/Object;)Z
-	public final fun getCapacity ()I
+	public final fun getCapacity ()Lkap/BufferCapacity;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -23,39 +23,39 @@ public final class kap/Backpressure$Conflate : kap/Backpressure {
 
 public final class kap/Backpressure$DropLatest : kap/Backpressure {
 	public fun <init> ()V
-	public fun <init> (I)V
 	public synthetic fun <init> (IILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()I
-	public final fun copy (I)Lkap/Backpressure$DropLatest;
-	public static synthetic fun copy$default (Lkap/Backpressure$DropLatest;IILjava/lang/Object;)Lkap/Backpressure$DropLatest;
+	public synthetic fun <init> (ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-o9nFo0A ()I
+	public final fun copy-gIWejMU (I)Lkap/Backpressure$DropLatest;
+	public static synthetic fun copy-gIWejMU$default (Lkap/Backpressure$DropLatest;IILjava/lang/Object;)Lkap/Backpressure$DropLatest;
 	public fun equals (Ljava/lang/Object;)Z
-	public final fun getCapacity ()I
+	public final fun getCapacity-o9nFo0A ()I
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
 
 public final class kap/Backpressure$DropOldest : kap/Backpressure {
 	public fun <init> ()V
-	public fun <init> (I)V
 	public synthetic fun <init> (IILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()I
-	public final fun copy (I)Lkap/Backpressure$DropOldest;
-	public static synthetic fun copy$default (Lkap/Backpressure$DropOldest;IILjava/lang/Object;)Lkap/Backpressure$DropOldest;
+	public synthetic fun <init> (ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-o9nFo0A ()I
+	public final fun copy-gIWejMU (I)Lkap/Backpressure$DropOldest;
+	public static synthetic fun copy-gIWejMU$default (Lkap/Backpressure$DropOldest;IILjava/lang/Object;)Lkap/Backpressure$DropOldest;
 	public fun equals (Ljava/lang/Object;)Z
-	public final fun getCapacity ()I
+	public final fun getCapacity-o9nFo0A ()I
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
 
 public final class kap/Backpressure$Latest : kap/Backpressure {
 	public fun <init> ()V
-	public fun <init> (I)V
 	public synthetic fun <init> (IILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()I
-	public final fun copy (I)Lkap/Backpressure$Latest;
-	public static synthetic fun copy$default (Lkap/Backpressure$Latest;IILjava/lang/Object;)Lkap/Backpressure$Latest;
+	public synthetic fun <init> (ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-o9nFo0A ()I
+	public final fun copy-gIWejMU (I)Lkap/Backpressure$Latest;
+	public static synthetic fun copy-gIWejMU$default (Lkap/Backpressure$Latest;IILjava/lang/Object;)Lkap/Backpressure$Latest;
 	public fun equals (Ljava/lang/Object;)Z
-	public final fun getN ()I
+	public final fun getN-o9nFo0A ()I
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -82,6 +82,32 @@ public final class kap/Behavior$Companion {
 	public final fun of (Ljava/lang/Object;)Lkap/Behavior;
 }
 
+public abstract interface class kap/BufferCapacity {
+	public static final field Companion Lkap/BufferCapacity$Companion;
+}
+
+public final class kap/BufferCapacity$Companion {
+	public final fun slots (I)Lkap/BufferCapacity;
+}
+
+public final class kap/BufferCapacity$Default : kap/BufferCapacity {
+	public static final field INSTANCE Lkap/BufferCapacity$Default;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class kap/BufferCapacity$Slots : kap/BufferCapacity {
+	public synthetic fun <init> (ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-o9nFo0A ()I
+	public final fun copy-gIWejMU (I)Lkap/BufferCapacity$Slots;
+	public static synthetic fun copy-gIWejMU$default (Lkap/BufferCapacity$Slots;IILjava/lang/Object;)Lkap/BufferCapacity$Slots;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCount-o9nFo0A ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class kap/EmittedSource {
 	public final fun every (Lkap/Schedule;)Lkap/KapStream;
 }
@@ -103,21 +129,21 @@ public final class kap/KapProcess {
 public final class kap/KapStream {
 	public static final field Companion Lkap/KapStream$Companion;
 	public final fun asFlow ()Lkotlinx/coroutines/flow/Flow;
-	public final fun buffer (I)Lkap/KapStream;
-	public static synthetic fun buffer$default (Lkap/KapStream;IILjava/lang/Object;)Lkap/KapStream;
+	public final fun buffer (Lkap/BufferCapacity;)Lkap/KapStream;
+	public static synthetic fun buffer$default (Lkap/KapStream;Lkap/BufferCapacity;ILjava/lang/Object;)Lkap/KapStream;
 	public final fun collectAsKap ()Lkap/Kap;
 	public final fun conflate ()Lkap/KapStream;
 	public final fun drainTo (Lkotlinx/coroutines/channels/SendChannel;)Lkap/Kap;
-	public final fun dropLatest (I)Lkap/KapStream;
-	public static synthetic fun dropLatest$default (Lkap/KapStream;IILjava/lang/Object;)Lkap/KapStream;
-	public final fun dropOldest (I)Lkap/KapStream;
-	public static synthetic fun dropOldest$default (Lkap/KapStream;IILjava/lang/Object;)Lkap/KapStream;
+	public final fun dropLatest-gIWejMU (I)Lkap/KapStream;
+	public static synthetic fun dropLatest-gIWejMU$default (Lkap/KapStream;IILjava/lang/Object;)Lkap/KapStream;
+	public final fun dropOldest-gIWejMU (I)Lkap/KapStream;
+	public static synthetic fun dropOldest-gIWejMU$default (Lkap/KapStream;IILjava/lang/Object;)Lkap/KapStream;
 	public final fun filterKap (Lkap/Backpressure;Lkotlin/jvm/functions/Function1;)Lkap/KapStream;
 	public static synthetic fun filterKap$default (Lkap/KapStream;Lkap/Backpressure;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lkap/KapStream;
 	public final fun flatMapKap (ILkap/Backpressure;Lkotlin/jvm/functions/Function1;)Lkap/KapStream;
 	public static synthetic fun flatMapKap$default (Lkap/KapStream;ILkap/Backpressure;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lkap/KapStream;
-	public final fun latest (I)Lkap/KapStream;
-	public static synthetic fun latest$default (Lkap/KapStream;IILjava/lang/Object;)Lkap/KapStream;
+	public final fun latest-gIWejMU (I)Lkap/KapStream;
+	public static synthetic fun latest-gIWejMU$default (Lkap/KapStream;IILjava/lang/Object;)Lkap/KapStream;
 	public final fun mapKap (ILkap/Backpressure;Lkotlin/jvm/functions/Function1;)Lkap/KapStream;
 	public static synthetic fun mapKap$default (Lkap/KapStream;ILkap/Backpressure;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lkap/KapStream;
 	public final fun mapKapOrdered (ILkap/Backpressure;Lkotlin/jvm/functions/Function1;)Lkap/KapStream;
@@ -197,5 +223,19 @@ public final class kap/Progress {
 
 public final class kap/Progress$Companion {
 	public final fun getQuiet ()Lkap/Progress;
+}
+
+public final class kap/SlotCount {
+	public static final synthetic fun box-impl (I)Lkap/SlotCount;
+	public static fun constructor-impl (I)I
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (ILjava/lang/Object;)Z
+	public static final fun equals-impl0 (II)Z
+	public final fun getValue ()I
+	public fun hashCode ()I
+	public static fun hashCode-impl (I)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (I)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()I
 }
 

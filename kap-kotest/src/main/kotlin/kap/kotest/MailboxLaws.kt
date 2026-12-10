@@ -45,7 +45,10 @@ import kotlin.time.Duration.Companion.seconds
  *
  * @Test
  * fun `my mailbox passes the consumer laws`() = runTest {
- *     consumerLaws({ MyMailbox<Int>(Backpressure.Buffer(4)) }, items = (1..20).toList()).verify()
+ *     consumerLaws(
+ *         { MyMailbox<Int>(Backpressure.Buffer(BufferCapacity.slots(4))) },
+ *         items = (1..20).toList(),
+ *     ).verify()
  * }
  * ```
  */
@@ -289,7 +292,7 @@ class ConsumerLaws<A> internal constructor(
  * ```
  * @Test
  * fun `my mailbox obeys the consumer laws`() = runTest {
- *     consumerLaws({ MyMailbox<Int>(Backpressure.Buffer(4)) }, (1..20).toList()).verify()
+ *     consumerLaws({ MyMailbox<Int>(Backpressure.Buffer(BufferCapacity.slots(4))) }, (1..20).toList()).verify()
  * }
  * ```
  */

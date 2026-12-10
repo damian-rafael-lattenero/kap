@@ -62,7 +62,7 @@ class KapStreamLawsTest {
     fun `conflate and latest(1) are observationally the same value`() = runTest {
         assertEquals(
             collectWithStall(source().conflate(), 1.seconds),
-            collectWithStall(source().latest(1), 1.seconds),
+            collectWithStall(source().latest(SlotCount(1)), 1.seconds),
         )
     }
 

@@ -39,7 +39,7 @@ class KapProcessTest {
 
     @Test
     fun `a buffer offer suspends only when the buffer is full`() = runTest {
-        val process = KapProcess<Int>("buffered", Backpressure.Buffer(1))
+        val process = KapProcess<Int>("buffered", Backpressure.Buffer(BufferCapacity.slots(1)))
         var firstAccepted = false
         var secondAccepted = false
 
@@ -99,7 +99,7 @@ class KapProcessTest {
         val events = mutableListOf<MailboxEvent<String>>()
         val process = KapProcess<String>(
             name = "budgeted",
-            backpressure = Backpressure.Buffer(4),
+            backpressure = Backpressure.Buffer(BufferCapacity.slots(4)),
             itemBudget = 1.seconds,
             observe = { events += it },
         )
@@ -181,7 +181,7 @@ class KapProcessTest {
 
     @Test
     fun `close completes the process normally after the buffered items`() = runTest {
-        val process = KapProcess<Int>("drain", Backpressure.Buffer(8))
+        val process = KapProcess<Int>("drain", Backpressure.Buffer(BufferCapacity.slots(8)))
         val received = mutableListOf<Int>()
         val handle = process.asProcess(
             handler = { received += it },

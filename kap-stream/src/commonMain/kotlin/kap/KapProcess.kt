@@ -58,7 +58,8 @@ sealed interface MailboxEvent<out A> {
  *
  * val mailbox = KapProcess<Command>(
  *     name = "stream-effects",
- *     backpressure = Backpressure.Buffer(256),   // exact: the producer waits, nothing is lost
+ *     // exact: the producer waits, nothing is lost
+ *     backpressure = Backpressure.Buffer(BufferCapacity.slots(256)),
  *     itemBudget = 45.seconds,                    // one stuck effect can never stall the loop
  *     observe = { event -> log(event) },          // drops, failures and timeouts as data
  * )
@@ -155,11 +156,11 @@ class KapProcess<A>(
      */
     private val channel: Channel<A> = when (backpressure) {
         Backpressure.Suspend -> Channel(Channel.RENDEZVOUS)
-        is Backpressure.Buffer -> Channel(backpressure.capacity)
+        is Backpressure.Buffer -> Channel(backpressure.capacity.channelSlots())
         Backpressure.Conflate -> Channel(1)
-        is Backpressure.DropOldest -> Channel(backpressure.capacity)
-        is Backpressure.DropLatest -> Channel(backpressure.capacity)
-        is Backpressure.Latest -> Channel(backpressure.n)
+        is Backpressure.DropOldest -> Channel(backpressure.capacity.value)
+        is Backpressure.DropLatest -> Channel(backpressure.capacity.value)
+        is Backpressure.Latest -> Channel(backpressure.n.value)
     }
 
     private val drops = MutableStateFlow(0L)

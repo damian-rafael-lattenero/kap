@@ -200,7 +200,7 @@ class MyMailbox<A>(override val backpressure: Backpressure) : MailboxUnderTest<A
 
 @Test
 fun `my mailbox obeys the consumer laws`() = runTest {
-    consumerLaws({ MyMailbox<Int>(Backpressure.Buffer(4)) }, items = (1..20).toList()).verify()
+    consumerLaws({ MyMailbox<Int>(Backpressure.Buffer(BufferCapacity.slots(4))) }, items = (1..20).toList()).verify()
 }
 ```
 

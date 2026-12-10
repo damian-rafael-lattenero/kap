@@ -267,10 +267,11 @@ class KapStreamTest {
 
     @Test
     fun `unlawful backpressure values are rejected at construction`() {
-        assertFailsWith<IllegalArgumentException> { Backpressure.Buffer(0) }
-        assertFailsWith<IllegalArgumentException> { Backpressure.DropOldest(0) }
-        assertFailsWith<IllegalArgumentException> { Backpressure.DropLatest(0) }
-        assertFailsWith<IllegalArgumentException> { Backpressure.Latest(0) }
+        assertFailsWith<IllegalArgumentException> { SlotCount(0) }
+        assertFailsWith<IllegalArgumentException> { BufferCapacity.slots(0) }
+        assertFailsWith<IllegalArgumentException> { Backpressure.DropOldest(SlotCount(0)) }
+        assertFailsWith<IllegalArgumentException> { Backpressure.DropLatest(SlotCount(0)) }
+        assertFailsWith<IllegalArgumentException> { Backpressure.Latest(SlotCount(0)) }
     }
 
     @Test

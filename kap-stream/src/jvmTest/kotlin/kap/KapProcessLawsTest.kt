@@ -33,8 +33,8 @@ class KapProcessLawsTest {
         checkAll(Arb.int(1..40)) { count ->
             listOf(
                 Backpressure.Suspend,
-                Backpressure.Buffer(1),
-                Backpressure.Buffer(8),
+                Backpressure.Buffer(BufferCapacity.slots(1)),
+                Backpressure.Buffer(BufferCapacity.slots(8)),
             ).forEach { strategy ->
                 val process = KapProcess<Int>("exact", strategy)
                 val received = mutableListOf<Int>()
@@ -55,9 +55,9 @@ class KapProcessLawsTest {
         checkAll(Arb.int(1..30), Arb.int(1..8)) { count, n ->
             val cases = listOf<Pair<Backpressure, List<Int>>>(
                 Backpressure.Conflate to listOf(count - 1),
-                Backpressure.DropOldest(n) to (maxOf(0, count - n) until count).toList(),
-                Backpressure.Latest(n) to (maxOf(0, count - n) until count).toList(),
-                Backpressure.DropLatest(n) to (0 until minOf(n, count)).toList(),
+                Backpressure.DropOldest(SlotCount(n)) to (maxOf(0, count - n) until count).toList(),
+                Backpressure.Latest(SlotCount(n)) to (maxOf(0, count - n) until count).toList(),
+                Backpressure.DropLatest(SlotCount(n)) to (0 until minOf(n, count)).toList(),
             )
             cases.forEach { (strategy, expected) ->
                 val process = KapProcess<Int>("lossy", strategy)
@@ -88,9 +88,9 @@ class KapProcessLawsTest {
         checkAll(Arb.int(1..30), Arb.int(1..6)) { count, n ->
             listOf(
                 Backpressure.Conflate,
-                Backpressure.DropOldest(n),
-                Backpressure.Latest(n),
-                Backpressure.DropLatest(n),
+                Backpressure.DropOldest(SlotCount(n)),
+                Backpressure.Latest(SlotCount(n)),
+                Backpressure.DropLatest(SlotCount(n)),
             ).forEach { strategy ->
                 val process = KapProcess<Int>("order", strategy)
                 val received = mutableListOf<Int>()
@@ -111,9 +111,9 @@ class KapProcessLawsTest {
         checkAll(Arb.int(1..20)) { extraOffers ->
             listOf(
                 Backpressure.Suspend,
-                Backpressure.Buffer(4),
+                Backpressure.Buffer(BufferCapacity.slots(4)),
                 Backpressure.Conflate,
-                Backpressure.DropLatest(2),
+                Backpressure.DropLatest(SlotCount(2)),
             ).forEach { strategy ->
                 val process = KapProcess<Int>("closed", strategy)
                 process.close()
@@ -127,7 +127,7 @@ class KapProcessLawsTest {
     @Test
     fun `at most one handler runs at a time`() = runTest {
         checkAll(Arb.int(1..30)) { count ->
-            val process = KapProcess<Int>("one-handler", Backpressure.Buffer(64))
+            val process = KapProcess<Int>("one-handler", Backpressure.Buffer(BufferCapacity.slots(64)))
             var active = 0
             var maxActive = 0
             val worker = launch {

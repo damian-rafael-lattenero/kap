@@ -1,6 +1,7 @@
 package kap.kotest
 
 import kap.Backpressure
+import kap.BufferCapacity
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
@@ -37,11 +38,11 @@ private class ChannelProducer : BackpressuredProducer<Int> {
     override suspend fun produce(strategy: Backpressure, items: List<Int>, emit: suspend (Int) -> Unit) {
         val channel = when (strategy) {
             Backpressure.Suspend -> Channel<Int>(capacity = 1)
-            is Backpressure.Buffer -> Channel<Int>(strategy.capacity)
+            is Backpressure.Buffer -> Channel<Int>(bufferSlots(strategy.capacity))
             Backpressure.Conflate -> Channel<Int>(1, BufferOverflow.DROP_OLDEST)
-            is Backpressure.DropOldest -> Channel<Int>(strategy.capacity, BufferOverflow.DROP_OLDEST)
-            is Backpressure.DropLatest -> Channel<Int>(strategy.capacity, BufferOverflow.DROP_LATEST)
-            is Backpressure.Latest -> Channel<Int>(strategy.n, BufferOverflow.DROP_OLDEST)
+            is Backpressure.DropOldest -> Channel<Int>(strategy.capacity.value, BufferOverflow.DROP_OLDEST)
+            is Backpressure.DropLatest -> Channel<Int>(strategy.capacity.value, BufferOverflow.DROP_LATEST)
+            is Backpressure.Latest -> Channel<Int>(strategy.n.value, BufferOverflow.DROP_OLDEST)
         }
         coroutineScope {
             val production = launch {
@@ -55,6 +56,12 @@ private class ChannelProducer : BackpressuredProducer<Int> {
             }
         }
     }
+}
+
+/** kap-stream's internal translation, mirrored: the runtime default or the explicit count. */
+private fun bufferSlots(capacity: BufferCapacity): Int = when (capacity) {
+    BufferCapacity.Default -> Channel.BUFFERED
+    is BufferCapacity.Slots -> capacity.count.value
 }
 
 /** Deliberately unlawful: drops half the elements even under the exact `Suspend` strategy. */

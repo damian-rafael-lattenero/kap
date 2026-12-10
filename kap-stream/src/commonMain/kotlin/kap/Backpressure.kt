@@ -8,6 +8,27 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 
+/** A positive number of buffer slots. The only way to express a drop strategy's size. */
+inline value class SlotCount(val value: Int) {
+    init {
+        require(value >= 1) { "slot count must be >= 1, was $value" }
+    }
+}
+
+/** How many slots a Buffer may use: the runtime default, or an explicit positive count. */
+sealed interface BufferCapacity {
+    /** The runtime's own buffer size (kotlinx's `Channel.BUFFERED`). */
+    data object Default : BufferCapacity
+
+    /** An explicit, positive number of slots. */
+    data class Slots(val count: SlotCount) : BufferCapacity
+
+    companion object {
+        /** [Slots] from a raw count, validated by [SlotCount]'s invariant. */
+        fun slots(count: Int): BufferCapacity = Slots(SlotCount(count))
+    }
+}
+
 /**
  * A **named** backpressure policy — the value that answers "what happens to an
  * element the consumer cannot take yet?". Every [KapStream] stage takes one;
@@ -23,7 +44,9 @@ import kotlinx.coroutines.launch
  * | [Latest]`(n)` | `n` slots, keep latest | everything older than the last `n` | the last `n` elements |
  *
  * All strategies preserve the upstream order among the elements they keep;
- * none reorders. Elements are never duplicated.
+ * none reorders. Elements are never duplicated. A size is a [SlotCount], so it
+ * is positive by construction; only [Buffer] also accepts
+ * [BufferCapacity.Default] (the runtime's own buffer size).
  */
 sealed interface Backpressure {
     /** Exact: the producer suspends until the consumer takes the element. Nothing is dropped. */
@@ -34,11 +57,7 @@ sealed interface Backpressure {
      * and the producer suspends only when the buffer is full. Nothing is
      * dropped.
      */
-    data class Buffer(val capacity: Int = Channel.BUFFERED) : Backpressure {
-        init {
-            require(capacity >= 1) { "buffer capacity must be >= 1, was $capacity (use Suspend for 0)" }
-        }
-    }
+    data class Buffer(val capacity: BufferCapacity = BufferCapacity.Default) : Backpressure
 
     /**
      * Keeps only the most recent element: while the consumer is busy, every
@@ -51,28 +70,22 @@ sealed interface Backpressure {
      * a new one arrives and the buffer is full — the producer never waits, and
      * the freshest data survives.
      */
-    data class DropOldest(val capacity: Int = 1) : Backpressure {
-        init {
-            require(capacity >= 1) { "dropOldest capacity must be >= 1, was $capacity" }
-        }
-    }
+    data class DropOldest(val capacity: SlotCount = SlotCount(1)) : Backpressure
 
     /**
      * A [capacity]-slot buffer that drops the **incoming** element when the
      * buffer is full — the producer never waits, and the oldest data survives.
      */
-    data class DropLatest(val capacity: Int = 1) : Backpressure {
-        init {
-            require(capacity >= 1) { "dropLatest capacity must be >= 1, was $capacity" }
-        }
-    }
+    data class DropLatest(val capacity: SlotCount = SlotCount(1)) : Backpressure
 
     /** Keeps the last [n] elements: everything older is dropped when a new element arrives. */
-    data class Latest(val n: Int = 1) : Backpressure {
-        init {
-            require(n >= 1) { "latest needs n >= 1, was $n" }
-        }
-    }
+    data class Latest(val n: SlotCount = SlotCount(1)) : Backpressure
+}
+
+/** The kotlinx.channels capacity this [BufferCapacity] denotes: the runtime default or the count. */
+internal fun BufferCapacity.channelSlots(): Int = when (this) {
+    BufferCapacity.Default -> Channel.BUFFERED
+    is BufferCapacity.Slots -> count.value
 }
 
 /**
@@ -83,11 +96,11 @@ sealed interface Backpressure {
  */
 internal fun <A> Flow<A>.withBackpressure(strategy: Backpressure): Flow<A> = when (strategy) {
     Backpressure.Suspend -> this
-    is Backpressure.Buffer -> decoupled(strategy.capacity, BufferOverflow.SUSPEND)
+    is Backpressure.Buffer -> decoupled(strategy.capacity.channelSlots(), BufferOverflow.SUSPEND)
     Backpressure.Conflate -> decoupled(1, BufferOverflow.DROP_OLDEST)
-    is Backpressure.DropOldest -> decoupled(strategy.capacity, BufferOverflow.DROP_OLDEST)
-    is Backpressure.DropLatest -> decoupled(strategy.capacity, BufferOverflow.DROP_LATEST)
-    is Backpressure.Latest -> decoupled(strategy.n, BufferOverflow.DROP_OLDEST)
+    is Backpressure.DropOldest -> decoupled(strategy.capacity.value, BufferOverflow.DROP_OLDEST)
+    is Backpressure.DropLatest -> decoupled(strategy.capacity.value, BufferOverflow.DROP_LATEST)
+    is Backpressure.Latest -> decoupled(strategy.n.value, BufferOverflow.DROP_OLDEST)
 }
 
 private fun <A> Flow<A>.decoupled(capacity: Int, overflow: BufferOverflow): Flow<A> = flow {
