@@ -170,10 +170,10 @@ class SyncCellTest {
         val threads = 8
         val perThread = 250
         val workers = (1 until threads).map {
-            Thread { repeat(perThread) { tracer.onEvent(TraceEvent.Started("op")) } }
+            Thread { repeat(perThread) { tracer.onEvent(TraceEvent.Started(OperationName("op"))) } }
         }
         workers.forEach { it.start() }
-        repeat(perThread) { tracer.onEvent(TraceEvent.Started("main")) }
+        repeat(perThread) { tracer.onEvent(TraceEvent.Started(OperationName("main"))) }
         workers.forEach { it.join() }
 
         assertEquals(threads * perThread, events.get())

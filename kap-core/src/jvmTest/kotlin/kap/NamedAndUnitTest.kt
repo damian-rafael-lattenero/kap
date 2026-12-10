@@ -44,7 +44,7 @@ class NamedAndUnitTest {
     fun `named sets CoroutineName in coroutineContext`() = runTest {
         val result = Kap {
                 coroutineContext[CoroutineName]?.name ?: "missing"
-            }.named("my-computation").evalGraph()
+            }.named(OperationName("my-computation")).evalGraph()
         assertEquals("my-computation", result)
     }
 
@@ -53,19 +53,19 @@ class NamedAndUnitTest {
         val result = Kap.of { a: String -> { b: String -> { c: String -> listOf(a, b, c) } } }
                 .with(Kap<String> {
                     coroutineContext[CoroutineName]?.name ?: "missing"
-                }.named("branch-a"))
+                }.named(OperationName("branch-a")))
                 .with(Kap<String> {
                     coroutineContext[CoroutineName]?.name ?: "missing"
-                }.named("branch-b"))
+                }.named(OperationName("branch-b")))
                 .with(Kap<String> {
                     coroutineContext[CoroutineName]?.name ?: "missing"
-                }.named("branch-c")).evalGraph()
+                }.named(OperationName("branch-c"))).evalGraph()
         assertEquals(listOf("branch-a", "branch-b", "branch-c"), result)
     }
 
     @Test
     fun `named does not affect computation result`() = runTest {
-        val result = Kap { delay(30); 42 }.named("answer").evalGraph()
+        val result = Kap { delay(30); 42 }.named(OperationName("answer")).evalGraph()
         assertEquals(42, result)
         assertEquals(30, currentTime)
     }
@@ -75,14 +75,14 @@ class NamedAndUnitTest {
         val events = mutableListOf<TraceEvent>()
         val tracer = KapTracer { events += it }
 
-        val result = Kap.of(42).named("x").traced("x", tracer).evalGraph()
+        val result = Kap.of(42).named(OperationName("x")).traced(OperationName("x"), tracer).evalGraph()
 
         assertEquals(42, result)
         assertEquals(2, events.size)
         assertIs<TraceEvent.Started>(events[0])
-        assertEquals("x", events[0].name)
+        assertEquals(OperationName("x"), events[0].name)
         assertIs<TraceEvent.Succeeded>(events[1])
-        assertEquals("x", events[1].name)
+        assertEquals(OperationName("x"), events[1].name)
     }
 
     // ════════════════════════════════════════════════════════════════════════

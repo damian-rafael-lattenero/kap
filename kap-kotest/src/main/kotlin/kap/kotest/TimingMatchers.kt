@@ -7,7 +7,7 @@ package kap.kotest
  *
  * ```kotlin
  * runTest {
- *     traverse(items, concurrency = 5) { Kap { delay(50) } }.evalGraph()
+ *     items.traverse(concurrency = Concurrency(5)) { Kap { delay(50) } }.evalGraph()
  *     currentTime.shouldBeMillis(50, "5 items should run in 50ms, not 250ms")
  * }
  * ```

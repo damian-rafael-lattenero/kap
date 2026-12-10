@@ -323,7 +323,7 @@ val price = raceN(
 **Bounded concurrency** — process N items, max M at a time:
 
 ```kotlin
-val users = userIds.traverse(concurrency = 5) { id ->
+val users = userIds.traverse(concurrency = Concurrency(5)) { id ->
     Kap { fetchUser(id) }
 }.evalGraph()  // 100 users, 5 at a time, results in order
 ```

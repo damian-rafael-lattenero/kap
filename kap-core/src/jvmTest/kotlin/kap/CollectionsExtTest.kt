@@ -217,7 +217,7 @@ class CollectionsExtTest {
 
     @Test
     fun `traverse with concurrency limit - timing proof`() = runTest {
-        val result = (1..9).toList().traverse(3) { i ->
+        val result = (1..9).toList().traverse(Concurrency(3)) { i ->
                 Kap { delay(30); "v$i" }
             }.evalGraph()
 

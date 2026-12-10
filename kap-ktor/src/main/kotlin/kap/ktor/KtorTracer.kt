@@ -16,11 +16,16 @@ import kap.TraceEvent
 fun Application.ktorTracer(): KapTracer = KapTracer { event ->
     when (event) {
         is TraceEvent.Started ->
-            log.debug("KAP [{}] started", event.name)
+            log.debug("KAP [{}] started", event.name.value)
         is TraceEvent.Succeeded ->
-            log.info("KAP [{}] completed in {}ms", event.name, event.duration.inWholeMilliseconds)
+            log.info("KAP [{}] completed in {}ms", event.name.value, event.duration.inWholeMilliseconds)
         is TraceEvent.Failed ->
-            log.error("KAP [{}] failed after {}ms: {}", event.name, event.duration.inWholeMilliseconds, event.error.message)
+            log.error(
+                "KAP [{}] failed after {}ms: {}",
+                event.name.value,
+                event.duration.inWholeMilliseconds,
+                event.error.message,
+            )
     }
 }
 
@@ -36,10 +41,19 @@ fun Application.ktorTracer(): KapTracer = KapTracer { event ->
 fun Application.structuredTracer(): KapTracer = KapTracer { event ->
     when (event) {
         is TraceEvent.Started ->
-            log.info("kap.event=started kap.name={}", event.name)
+            log.info("kap.event=started kap.name={}", event.name.value)
         is TraceEvent.Succeeded ->
-            log.info("kap.event=succeeded kap.name={} kap.duration_ms={}", event.name, event.duration.inWholeMilliseconds)
+            log.info(
+                "kap.event=succeeded kap.name={} kap.duration_ms={}",
+                event.name.value,
+                event.duration.inWholeMilliseconds,
+            )
         is TraceEvent.Failed ->
-            log.error("kap.event=failed kap.name={} kap.duration_ms={} kap.error={}", event.name, event.duration.inWholeMilliseconds, event.error.message)
+            log.error(
+                "kap.event=failed kap.name={} kap.duration_ms={} kap.error={}",
+                event.name.value,
+                event.duration.inWholeMilliseconds,
+                event.error.message,
+            )
     }
 }

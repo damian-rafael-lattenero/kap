@@ -64,9 +64,9 @@ class KapPluginTest {
         install(Kap) {
             tracer = KapTracer { event ->
                 when (event) {
-                    is TraceEvent.Started -> events.add("started:${event.name}")
-                    is TraceEvent.Succeeded -> events.add("succeeded:${event.name}")
-                    is TraceEvent.Failed -> events.add("failed:${event.name}")
+                    is TraceEvent.Started -> events.add("started:${event.name.value}")
+                    is TraceEvent.Succeeded -> events.add("succeeded:${event.name.value}")
+                    is TraceEvent.Failed -> events.add("failed:${event.name.value}")
                 }
             }
         }
@@ -74,7 +74,7 @@ class KapPluginTest {
 
         routing {
             get("/test") {
-                val result = Kap { "hello" }.traced("my-op", call.kapTracer).evalGraph()
+                val result = Kap { "hello" }.traced(OperationName("my-op"), call.kapTracer).evalGraph()
                 call.respondText(result)
             }
         }
@@ -141,7 +141,7 @@ class KapPluginTest {
 
         routing {
             get("/test") {
-                val result = Kap { "value" }.traced("op", call.kapTracer).evalGraph()
+                val result = Kap { "value" }.traced(OperationName("op"), call.kapTracer).evalGraph()
                 call.respondText(result)
             }
         }

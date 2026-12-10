@@ -98,7 +98,7 @@ class DebuggabilityTest {
     fun `named sets CoroutineName visible in debugger`() = runTest {
         val result = Kap {
             coroutineContext[CoroutineName]?.name ?: "missing"
-        }.named("fetch-user").evalGraph()
+        }.named(OperationName("fetch-user")).evalGraph()
 
         assertEquals("fetch-user", result)
     }
@@ -108,13 +108,13 @@ class DebuggabilityTest {
         val result = Kap.of { a: String -> { b: String -> { c: String -> listOf(a, b, c) } } }
             .with(Kap<String> {
                 coroutineContext[CoroutineName]?.name ?: "missing"
-            }.named("fetch-user"))
+            }.named(OperationName("fetch-user")))
             .with(Kap<String> {
                 coroutineContext[CoroutineName]?.name ?: "missing"
-            }.named("fetch-cart"))
+            }.named(OperationName("fetch-cart")))
             .with(Kap<String> {
                 coroutineContext[CoroutineName]?.name ?: "missing"
-            }.named("fetch-promos"))
+            }.named(OperationName("fetch-promos")))
             .evalGraph()
 
         // Each branch reports its own name — no cross-contamination
@@ -132,10 +132,12 @@ class DebuggabilityTest {
         val result = runCatching {
             Kap<String> { throw RuntimeException("connection refused") }
                 .traced(
-                    name = "payment-service",
-                    onStart = { events += "START: $it" },
-                    onSuccess = { name, duration -> events += "OK: $name (${duration.inWholeMilliseconds}ms)" },
-                    onError = { name, duration, ex -> events += "FAIL: $name (${duration.inWholeMilliseconds}ms) — ${ex.message}" },
+                    name = OperationName("payment-service"),
+                    onStart = { events += "START: ${it.value}" },
+                    onSuccess = { name, duration -> events += "OK: ${name.value} (${duration.inWholeMilliseconds}ms)" },
+                    onError = { name, duration, ex ->
+                        events += "FAIL: ${name.value} (${duration.inWholeMilliseconds}ms) — ${ex.message}"
+                    },
                 ).evalGraph()
         }
 
@@ -152,10 +154,10 @@ class DebuggabilityTest {
 
         Kap { delay(50); "user-data" }
             .traced(
-                name = "user-service",
-                onStart = { events += "START: $it" },
-                onSuccess = { name, _ -> events += "OK: $name" },
-                onError = { name, _, ex -> events += "FAIL: $name — ${ex.message}" },
+                name = OperationName("user-service"),
+                onStart = { events += "START: ${it.value}" },
+                onSuccess = { name, _ -> events += "OK: ${name.value}" },
+                onError = { name, _, ex -> events += "FAIL: ${name.value} — ${ex.message}" },
             ).evalGraph()
 
         assertEquals(listOf("START: user-service", "OK: user-service"), events)
@@ -168,17 +170,17 @@ class DebuggabilityTest {
 
         val result = runCatching {
             Kap<String> { throw IllegalStateException("timeout after 5s") }
-                .traced("inventory-check", tracer).evalGraph()
+                .traced(OperationName("inventory-check"), tracer).evalGraph()
         }
 
         assertTrue(result.isFailure)
         assertEquals(2, events.size)
         // Event 1: started
         assertIs<TraceEvent.Started>(events[0])
-        assertEquals("inventory-check", events[0].name)
+        assertEquals(OperationName("inventory-check"), events[0].name)
         // Event 2: failed — with the exact exception
         val failed = events[1] as TraceEvent.Failed
-        assertEquals("inventory-check", failed.name)
+        assertEquals(OperationName("inventory-check"), failed.name)
         assertEquals("timeout after 5s", failed.error.message)
         assertIs<IllegalStateException>(failed.error)
     }
@@ -195,17 +197,17 @@ class DebuggabilityTest {
             Kap.of { a: String -> { b: String -> "$a-$b" } }
                 .with(
                     Kap { delay(20); "user-data" }
-                        .traced("user-service",
-                            onStart = { events += "START: $it" },
-                            onSuccess = { name, _ -> events += "OK: $name" },
-                            onError = { name, _, ex -> events += "FAIL: $name — ${ex.message}" })
+                        .traced(OperationName("user-service"),
+                            onStart = { events += "START: ${it.value}" },
+                            onSuccess = { name, _ -> events += "OK: ${name.value}" },
+                            onError = { name, _, ex -> events += "FAIL: ${name.value} — ${ex.message}" })
                 )
                 .with(
                     Kap<String> { delay(10); throw RuntimeException("503 Service Unavailable") }
-                        .traced("cart-service",
-                            onStart = { events += "START: $it" },
-                            onSuccess = { name, _ -> events += "OK: $name" },
-                            onError = { name, _, ex -> events += "FAIL: $name — ${ex.message}" })
+                        .traced(OperationName("cart-service"),
+                            onStart = { events += "START: ${it.value}" },
+                            onSuccess = { name, _ -> events += "OK: ${name.value}" },
+                            onError = { name, _, ex -> events += "FAIL: ${name.value} — ${ex.message}" })
                 )
                 .evalGraph()
         }
@@ -224,15 +226,21 @@ class DebuggabilityTest {
         val tracer = KapTracer { events += it }
 
         val result = Kap.of { a: String -> { b: Int -> "$a=$b" } }
-            .with(Kap { delay(10); "Alice" }.named("fetch-user").traced("fetch-user", tracer))
-            .with(Kap { delay(10); 42 }.named("count-notifications").traced("count-notifications", tracer))
+            .with(
+                Kap { delay(10); "Alice" }.named(OperationName("fetch-user"))
+                    .traced(OperationName("fetch-user"), tracer),
+            )
+            .with(
+                Kap { delay(10); 42 }.named(OperationName("count-notifications"))
+                    .traced(OperationName("count-notifications"), tracer),
+            )
             .evalGraph()
 
         assertEquals("Alice=42", result)
         // Both branches traced with structured events
         val names = events.map { it.name }.toSet()
-        assertTrue(names.contains("fetch-user"))
-        assertTrue(names.contains("count-notifications"))
+        assertTrue(names.contains(OperationName("fetch-user")))
+        assertTrue(names.contains(OperationName("count-notifications")))
         // All succeeded
         assertTrue(events.filterIsInstance<TraceEvent.Succeeded>().size == 2)
     }

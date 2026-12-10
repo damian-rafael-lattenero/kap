@@ -29,7 +29,7 @@ class StressTest {
 
     @Test
     fun `traverse 500 parallel computations with bounded concurrency`() = runTest {
-        val results = (1..500).toList().traverse(concurrency = 50) { i ->
+        val results = (1..500).toList().traverse(concurrency = Concurrency(50)) { i ->
                 Kap { delay(30); i }
             }.evalGraph()
         assertEquals(500, results.size)

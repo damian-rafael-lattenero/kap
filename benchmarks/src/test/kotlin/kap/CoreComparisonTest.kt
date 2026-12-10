@@ -264,7 +264,7 @@ class CoreComparisonTest {
     }
 
     @Test fun `traverse bounded - kap`() = runTest {
-        val results = (1L..20L).toList().traverse(concurrency = 5) { Kap { fetchById(it) } }.evalGraph()
+        val results = (1L..20L).toList().traverse(concurrency = Concurrency(5)) { Kap { fetchById(it) } }.evalGraph()
         assertEquals(20, results.size)
     }
 
@@ -439,10 +439,16 @@ class CoreComparisonTest {
     @Test fun `traced - kap - composable`() = runTest {
         val events = mutableListOf<String>()
         val result = Kap.of { a: UserProfile -> { b: ShoppingCart -> a.name to b.items } }
-            .with(Kap { fetchUser() }.traced("user",
-                onStart = { events += "start:$it" }, onSuccess = { n, _ -> events += "done:$n" }))
-            .with(Kap { fetchCart() }.traced("cart",
-                onStart = { events += "start:$it" }, onSuccess = { n, _ -> events += "done:$n" })).evalGraph()
+            .with(Kap { fetchUser() }.traced(
+                OperationName("user"),
+                onStart = { events += "start:${it.value}" },
+                onSuccess = { n, _ -> events += "done:${n.value}" },
+            ))
+            .with(Kap { fetchCart() }.traced(
+                OperationName("cart"),
+                onStart = { events += "start:${it.value}" },
+                onSuccess = { n, _ -> events += "done:${n.value}" },
+            )).evalGraph()
         assertEquals("Alice" to 3, result)
         assertTrue("start:user" in events && "done:user" in events)
     }
@@ -451,8 +457,8 @@ class CoreComparisonTest {
         val events = mutableListOf<TraceEvent>()
         val tracer = KapTracer { events += it }
                 Kap.of { a: UserProfile -> { b: ShoppingCart -> a.name to b.items } }
-            .with(Kap { fetchUser() }.traced("user", tracer))
-            .with(Kap { fetchCart() }.traced("cart", tracer)).evalGraph()
+            .with(Kap { fetchUser() }.traced(OperationName("user"), tracer))
+            .with(Kap { fetchCart() }.traced(OperationName("cart"), tracer)).evalGraph()
         assertEquals(4, events.size)
     }
 
@@ -505,7 +511,11 @@ class CoreComparisonTest {
             .timeout(Timeout(200.milliseconds))
             .retry(maxAttempts = MaxAttempts(3), delay = FixedDelay(10.milliseconds), backoff = exponential)
             .recover { UserProfile("Cache: ${it.message}", 0) }
-            .traced("fetchUser", onStart = { events += "start" }, onSuccess = { _, _ -> events += "success" }).evalGraph()
+            .traced(
+                OperationName("fetchUser"),
+                onStart = { events += "start" },
+                onSuccess = { _, _ -> events += "success" },
+            ).evalGraph()
         assertNotNull(result)
         assertTrue("start" in events)
     }

@@ -3,6 +3,7 @@ package kap.benchmarks
 import io.reactivex.rxjava3.core.Observable
 import kap.Backpressure
 import kap.BufferCapacity
+import kap.Concurrency
 import kap.Kap
 import kap.KapStream
 import kap.SlotCount
@@ -203,7 +204,7 @@ open class StreamFlatMapBenchmark {
 
     private suspend fun kapFlatMap(backpressure: Backpressure): Long =
         KapStream.from(StreamSources.flow())
-            .flatMapKap(concurrency = CONCURRENCY, backpressure = backpressure) { value ->
+            .flatMapKap(concurrency = Concurrency(CONCURRENCY), backpressure = backpressure) { value ->
                 KapStream.from(flowOf(value, value))
             }
             .asFlow()

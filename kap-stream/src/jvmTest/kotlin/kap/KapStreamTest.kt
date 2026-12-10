@@ -88,7 +88,7 @@ class KapStreamTest {
     fun `mapKapOrdered preserves upstream order under inverted completion order`() = runTest {
         val input = (1..40).toList()
         val output = KapStream.from(input.asFlow())
-            .mapKapOrdered(concurrency = 8) { value ->
+            .mapKapOrdered(concurrency = Concurrency(8)) { value ->
                 Kap { delay(((41 - value) * 5).milliseconds); value }
             }
             .collectAsKap()
@@ -101,7 +101,7 @@ class KapStreamTest {
     fun `mapKap with concurrency emits in completion order, not upstream order`() = runTest {
         val input = (1..40).toList()
         val output = KapStream.from(input.asFlow())
-            .mapKap(concurrency = 8) { value ->
+            .mapKap(concurrency = Concurrency(8)) { value ->
                 Kap { delay(((41 - value) * 5).milliseconds); value }
             }
             .collectAsKap()
@@ -153,7 +153,7 @@ class KapStreamTest {
     @Test
     fun `stage backpressure defaults to suspend and never drops`() = runTest {
         val values = KapStream.from((0 until 100).asFlow())
-            .mapKap(concurrency = 4) { value -> Kap.of(value) }
+            .mapKap(concurrency = Concurrency(4)) { value -> Kap.of(value) }
             .collectAsKap()
             .evalGraph()
         assertEquals((0 until 100).toList(), values.sorted(), "the suspend default is exact: nothing dropped")
@@ -163,7 +163,7 @@ class KapStreamTest {
     @Test
     fun `flatMapKap merges inner streams sequentially and in order at concurrency 1`() = runTest {
         val values = KapStream.from((1..5).asFlow())
-            .flatMapKap(concurrency = 1) { value -> KapStream.from(flowOf(value, value * 10)) }
+            .flatMapKap(concurrency = Concurrency(1)) { value -> KapStream.from(flowOf(value, value * 10)) }
             .collectAsKap()
             .evalGraph()
         assertEquals(listOf(1, 10, 2, 20, 3, 30, 4, 40, 5, 50), values)
@@ -172,7 +172,7 @@ class KapStreamTest {
     @Test
     fun `flatMapKap with concurrency preserves the merged multiset`() = runTest {
         val values = KapStream.from((1..20).asFlow())
-            .flatMapKap(concurrency = 4) { value ->
+            .flatMapKap(concurrency = Concurrency(4)) { value ->
                 KapStream.from(
                     flow {
                         delay((value % 3).milliseconds)

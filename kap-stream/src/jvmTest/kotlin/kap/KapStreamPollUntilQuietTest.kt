@@ -19,11 +19,12 @@ import kotlin.time.Duration.Companion.seconds
 /**
  * The `KapStream.pollUntilQuiet` laws — the drain source (D3's lawful home).
  *
- * 1. **Work-only emission.** Exactly the reports with `quiet = false` are
- *    emitted, in poll order, one element per poll; a quiet report is never
+ * 1. **Work-only emission.** Exactly the reports with `state` [ProgressState.Working]
+ *    are emitted, in poll order, one element per poll; a quiet report is never
  *    emitted.
  * 2. **Quiet-driven termination.** With the canonical policy
- *    (`cadence and Schedule.debounce(QuietWindow(n)) { it.quiet }`) the stream completes
+ *    (`cadence and Schedule.debounce(QuietWindow(n)) { it.state is ProgressState.Quiet }`)
+ *    the stream completes
  *    exactly on the `n`-th consecutive quiet poll, and nothing is polled or
  *    emitted after it — a transient empty poll does not end the drain. A
  *    budget schedule is an explicit early stop.
@@ -53,11 +54,12 @@ class KapStreamPollUntilQuietTest {
 
     /** A drain scripted as counts: a zero count is a quiet poll. */
     private fun counts(vararg counts: Int): List<Progress> =
-        counts.map { Progress(total = it, quiet = it == 0) }
+        counts.map { Progress(TotalItems(it), if (it == 0) ProgressState.Quiet else ProgressState.Working) }
 
     /** The canonical policy: a cadence plus a quiet window of [window]. */
     private fun quietWindow(window: Int, cadence: kotlin.time.Duration = ZERO): Schedule<Progress> =
-        Schedule.spaced<Progress>(Delay(cadence)) and Schedule.debounce<Progress>(QuietWindow(window)) { it.quiet }
+        Schedule.spaced<Progress>(Delay(cadence)) and
+            Schedule.debounce<Progress>(QuietWindow(window)) { it.state is ProgressState.Quiet }
 
     // ── 1 + 2. Work-only emission and quiet-driven termination ──────────
 
@@ -69,9 +71,12 @@ class KapStreamPollUntilQuietTest {
 
         val emitted = KapStream.pollUntilQuiet({ poller.poll() }, quietWindow(3)).collectAsKap().evalGraph()
 
-        assertEquals(listOf(3, 4, 2), emitted.map { it.total }, "exactly the polls that found work, in order")
-        assertTrue(emitted.none { it.quiet }, "a quiet report carries nothing and is never emitted")
-        assertEquals(9, emitted.sumOf { it.total }, "the drain's total is the sum of the emitted reports")
+        assertEquals(listOf(3, 4, 2), emitted.map { it.total.value }, "exactly the polls that found work, in order")
+        assertTrue(
+            emitted.none { it.state is ProgressState.Quiet },
+            "a quiet report carries nothing and is never emitted",
+        )
+        assertEquals(9, emitted.sumOf { it.total.value }, "the drain's total is the sum of the emitted reports")
         assertEquals(7, poller.calls, "the loop stops at the filled quiet window; the 99 is never polled")
     }
 
@@ -81,7 +86,11 @@ class KapStreamPollUntilQuietTest {
 
         val emitted = KapStream.pollUntilQuiet({ poller.poll() }, quietWindow(3)).collectAsKap().evalGraph()
 
-        assertEquals(listOf(5, 7), emitted.map { it.total }, "work after an empty poll is still drained and emitted")
+        assertEquals(
+            listOf(5, 7),
+            emitted.map { it.total.value },
+            "work after an empty poll is still drained and emitted",
+        )
         assertEquals(6, poller.calls, "the window fills on the sixth poll; nothing is polled after it")
     }
 
@@ -91,7 +100,7 @@ class KapStreamPollUntilQuietTest {
 
         val emitted = KapStream.pollUntilQuiet({ poller.poll() }, quietWindow(1)).collectAsKap().evalGraph()
 
-        assertEquals(listOf(2), emitted.map { it.total })
+        assertEquals(listOf(2), emitted.map { it.total.value })
         assertEquals(2, poller.calls)
     }
 
@@ -101,7 +110,7 @@ class KapStreamPollUntilQuietTest {
 
         val emitted = KapStream.pollUntilQuiet({ poller.poll() }, quietWindow(0)).collectAsKap().evalGraph()
 
-        assertEquals(listOf(2), emitted.map { it.total })
+        assertEquals(listOf(2), emitted.map { it.total.value })
         assertEquals(1, poller.calls, "an empty window stops immediately after the first poll")
     }
 
@@ -113,7 +122,7 @@ class KapStreamPollUntilQuietTest {
             .collectAsKap()
             .evalGraph()
 
-        assertEquals(listOf(1, 2, 3), emitted.map { it.total }, "times(2) continues attempts 0 and 1, Done at 2")
+        assertEquals(listOf(1, 2, 3), emitted.map { it.total.value }, "times(2) continues attempts 0 and 1, Done at 2")
         assertEquals(3, poller.calls)
     }
 
@@ -152,7 +161,7 @@ class KapStreamPollUntilQuietTest {
             KapStream.pollUntilQuiet(
                 progress = {
                     calls += 1
-                    if (calls == 2) throw IllegalStateException("drain down") else Progress(1)
+                    if (calls == 2) throw IllegalStateException("drain down") else Progress(TotalItems(1))
                 },
                 schedule = quietWindow(1),
             ).collectAsKap().evalGraph()
@@ -171,7 +180,7 @@ class KapStreamPollUntilQuietTest {
                 progress = {
                     calls += 1
                     gate.receive()
-                    Progress(1)
+                    Progress(TotalItems(1))
                 },
                 schedule = quietWindow(1),
             ).collectAsKap().evalGraph()
@@ -195,7 +204,7 @@ class KapStreamPollUntilQuietTest {
 
         val emitted = KapStream.pollUntilQuiet({ poller.poll() }, quietWindow(1)).collectAsKap().evalGraph()
 
-        assertEquals(listOf(1, 2, 3), emitted.map { it.total })
+        assertEquals(listOf(1, 2, 3), emitted.map { it.total.value })
     }
 
     @Test
@@ -215,9 +224,9 @@ class KapStreamPollUntilQuietTest {
                 ) { execute() }
                 channel.close()
             }
-            received += channel.receive().total
+            received += channel.receive().total.value
             delay(1.seconds) // virtual: the producer runs ahead and conflates
-            for (element in channel) received += element.total
+            for (element in channel) received += element.total.value
             production.join()
         }
 

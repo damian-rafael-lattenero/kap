@@ -75,7 +75,7 @@ class FlowIntegrationTest {
     @Test
     fun `mapKap concurrent processes in parallel`() = runTest {
         val result = flowOf(1, 2, 3, 4, 5, 6)
-            .mapKap(concurrency = 3) { n ->
+            .mapKap(concurrency = Concurrency(3)) { n ->
                 Kap {
                     delay(30.milliseconds)
                     n * 10
@@ -89,7 +89,7 @@ class FlowIntegrationTest {
     @Test
     fun `mapKap rejects concurrency less than 1`() = runTest {
         val result = runCatching {
-            flowOf(1).mapKap(concurrency = 0) { n -> Kap { n } }.toList()
+            flowOf(1).mapKap(concurrency = Concurrency(0)) { n -> Kap { n } }.toList()
         }
         assertTrue(result.isFailure)
     }
@@ -102,7 +102,7 @@ class FlowIntegrationTest {
     fun `mapKapOrdered preserves order despite varying completion times`() = runTest {
         // Elements have reverse delay: first element is slowest
         val result = flowOf(1, 2, 3, 4, 5)
-            .mapKapOrdered(concurrency = 5) { n ->
+            .mapKapOrdered(concurrency = Concurrency(5)) { n ->
                 Kap {
                     // Element 1 takes 50ms, element 5 takes 10ms
                     delay((60L - n * 10).milliseconds)
@@ -117,7 +117,7 @@ class FlowIntegrationTest {
     @Test
     fun `mapKapOrdered runs in parallel — proven by virtual time`() = runTest {
         val result = flowOf(1, 2, 3, 4, 5)
-            .mapKapOrdered(concurrency = 5) { n ->
+            .mapKapOrdered(concurrency = Concurrency(5)) { n ->
                 Kap {
                     delay(50.milliseconds)
                     n * 10
@@ -132,7 +132,7 @@ class FlowIntegrationTest {
     @Test
     fun `mapKapOrdered respects concurrency bound`() = runTest {
         val result = flowOf(1, 2, 3, 4, 5, 6)
-            .mapKapOrdered(concurrency = 2) { n ->
+            .mapKapOrdered(concurrency = Concurrency(2)) { n ->
                 Kap {
                     delay(30.milliseconds)
                     n * 10
@@ -148,7 +148,7 @@ class FlowIntegrationTest {
     @Test
     fun `mapKapOrdered sequential fallback when concurrency is 1`() = runTest {
         val result = flowOf(1, 2, 3)
-            .mapKapOrdered(concurrency = 1) { n ->
+            .mapKapOrdered(concurrency = Concurrency(1)) { n ->
                 Kap {
                     delay(10.milliseconds)
                     n * 10
@@ -164,7 +164,7 @@ class FlowIntegrationTest {
     fun `mapKapOrdered propagates exception`() = runTest {
         val result = runCatching {
             flowOf(1, 2, 3)
-                .mapKapOrdered(concurrency = 3) { n ->
+                .mapKapOrdered(concurrency = Concurrency(3)) { n ->
                     Kap<Int> {
                         delay(10.milliseconds)
                         if (n == 2) throw RuntimeException("boom")
@@ -181,7 +181,7 @@ class FlowIntegrationTest {
     @Test
     fun `mapKapOrdered rejects concurrency less than 1`() = runTest {
         val result = runCatching {
-            flowOf(1).mapKapOrdered(concurrency = 0) { n -> Kap { n } }.toList()
+            flowOf(1).mapKapOrdered(concurrency = Concurrency(0)) { n -> Kap { n } }.toList()
         }
         assertTrue(result.isFailure)
     }
@@ -189,7 +189,7 @@ class FlowIntegrationTest {
     @Test
     fun `mapKapOrdered handles empty flow`() = runTest {
         val result = flowOf<Int>()
-            .mapKapOrdered(concurrency = 5) { n -> Kap { n } }
+            .mapKapOrdered(concurrency = Concurrency(5)) { n -> Kap { n } }
             .toList()
 
         assertEquals(emptyList(), result)
@@ -199,7 +199,7 @@ class FlowIntegrationTest {
     fun `mapKapOrdered vs mapKap — order guarantee comparison`() = runTest {
         // With reverse delays, unordered mapKap may reorder
         val ordered = flowOf(1, 2, 3, 4, 5)
-            .mapKapOrdered(concurrency = 5) { n ->
+            .mapKapOrdered(concurrency = Concurrency(5)) { n ->
                 Kap {
                     delay((60L - n * 10).milliseconds)
                     n
@@ -220,7 +220,7 @@ class FlowIntegrationTest {
         val completed = java.util.concurrent.atomic.AtomicInteger(0)
         val result = runCatching {
             flowOf(1, 2, 3, 4, 5)
-                .mapKapOrdered(concurrency = 5) { n ->
+                .mapKapOrdered(concurrency = Concurrency(5)) { n ->
                     Kap<Int> {
                         if (n == 3) {
                             delay(10.milliseconds)
@@ -293,7 +293,7 @@ class FlowIntegrationTest {
     @Test
     fun `mapKap concurrent with concurrency exceeding element count`() = runTest {
         val result = flowOf(1, 2, 3)
-            .mapKap(concurrency = 10) { n ->
+            .mapKap(concurrency = Concurrency(10)) { n ->
                 Kap {
                     delay(20.milliseconds)
                     n * 10
@@ -327,7 +327,7 @@ class FlowIntegrationTest {
     fun `mapKap concurrent exception propagates`() = runTest {
         val result = runCatching {
             flowOf(1, 2, 3, 4, 5)
-                .mapKap(concurrency = 3) { n ->
+                .mapKap(concurrency = Concurrency(3)) { n ->
                     Kap<Int> {
                         delay(10.milliseconds)
                         if (n == 3) throw RuntimeException("boom at $n")

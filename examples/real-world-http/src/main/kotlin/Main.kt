@@ -142,7 +142,7 @@ suspend fun main() {
 
     val users = listOf("torvalds", "gaearon", "sindresorhus", "tj", "yyx990803")
     val (profiles, traverseDuration) = measureTimedValue {
-        users.traverse(concurrency = 3) { user ->
+        users.traverse(concurrency = Concurrency(3)) { user ->
                 Kap { fetchGithubUser(user) }
             }.evalGraph()
     }

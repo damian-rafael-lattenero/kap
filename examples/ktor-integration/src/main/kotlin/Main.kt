@@ -301,9 +301,9 @@ val userCircuitBreaker = CircuitBreaker(
 
 val tracer = KapTracer { event ->
     when (event) {
-        is TraceEvent.Started -> println("  [Trace] ${event.name} started")
-        is TraceEvent.Succeeded -> println("  [Trace] ${event.name} succeeded in ${event.duration}")
-        is TraceEvent.Failed -> println("  [Trace] ${event.name} failed in ${event.duration}: ${event.error.message}")
+        is TraceEvent.Started -> println("  [Trace] ${event.name.value} started")
+        is TraceEvent.Succeeded -> println("  [Trace] ${event.name.value} succeeded in ${event.duration}")
+        is TraceEvent.Failed -> println("  [Trace] ${event.name.value} failed in ${event.duration}: ${event.error.message}")
     }
 }
 
@@ -351,22 +351,22 @@ fun Routing.coreRoutes() {
         val dashboard = kap(::Dashboard)
             .with(DashboardKap.user from
                 Kap { Services.fetchUserProfile(userId) }
-                    .named("fetchProfile")
-                    .traced("profile", tracer)
+                    .named(OperationName("fetchProfile"))
+                    .traced(OperationName("profile"), tracer)
             )
             .with(DashboardKap.cart from
                 Kap { Services.fetchCart(userId) }
-                    .named("fetchCart")
-                    .traced("cart", tracer)
+                    .named(OperationName("fetchCart"))
+                    .traced(OperationName("cart"), tracer)
             )
             .with(DashboardKap.recentOrders from
                 Kap { Services.fetchRecentOrders(userId) }
                     .on(Dispatchers.IO)
-                    .traced("recentOrders", tracer)
+                    .traced(OperationName("recentOrders"), tracer)
             )
             .then(DashboardKap.authToken from
                 Kap { Services.authorize(userId) }
-                    .traced("authorize", tracer)
+                    .traced(OperationName("authorize"), tracer)
             )
             .with { recommendations from Services.fetchRecommendations("Gold") }
             .with { notificationCount from Services.countNotifications(userId) }
@@ -377,7 +377,7 @@ fun Routing.coreRoutes() {
 
     // ── 2. Collection traversal with concurrency ────────────────────────
     //
-    //  APIs: traverse, traverse(concurrency), traverseSettled
+    //  APIs: traverse, traverse(Concurrency), traverseSettled
     get("/products") {
         val ids = call.request.queryParameters["ids"]?.split(",") ?: listOf("P1", "P2", "P3", "P4", "P5")
         val concurrency = call.request.queryParameters["concurrency"]?.toIntOrNull()
@@ -391,7 +391,7 @@ fun Routing.coreRoutes() {
             products = results.filter { it.isSuccess }.map { it.getOrThrow() }
             failures = results.filter { it.isFailure }.map { "${it.exceptionOrNull()?.message}" }
         } else if (concurrency != null) {
-            products = ids.traverse(concurrency) { id -> Kap { Services.fetchProduct(id) } }
+            products = ids.traverse(Concurrency(concurrency)) { id -> Kap { Services.fetchProduct(id) } }
                 .evalGraph()
             failures = emptyList()
         } else {
@@ -707,25 +707,25 @@ fun Routing.combinedRoutes() {
                                 .retry(retryPolicy) { attempt, err, nextDelay ->
                                     println("  Inventory retry #$attempt: ${err.message} (waiting $nextDelay)")
                                 }
-                                .traced("inventory", tracer)
+                                .traced(OperationName("inventory"), tracer)
                         )
                         .with(PlacedOrderKap.pricing from
                             Kap { Services.fetchLivePricing(validated.item.value) }
                                 .timeoutRace(Timeout(100.milliseconds), Kap { Services.fetchCachedPricing(validated.item.value) })
-                                .traced("pricing", tracer)
+                                .traced(OperationName("pricing"), tracer)
                         )
                         .then(PlacedOrderKap.payment from
                             Kap { Services.processPayment(validated.qty.value * 49.99 * 0.95) }
                                 .withCircuitBreaker(paymentBreaker)
                                 .retry(Schedule.times<Throwable>(RepeatCount(2)) and Schedule.spaced(Delay(30.milliseconds)))
-                                .traced("payment", tracer)
+                                .traced(OperationName("payment"), tracer)
                         )
                         .then(PlacedOrderKap.confirmation from
                             bracket(
                                 acquire = { Services.openOrderDb() },
                                 use = { db -> Kap { db.insert("ORD-${System.currentTimeMillis()}") } },
                                 release = { db -> db.close() },
-                            ).traced("confirmation", tracer)
+                            ).traced(OperationName("confirmation"), tracer)
                         )
                 }
                 .evalGraph()

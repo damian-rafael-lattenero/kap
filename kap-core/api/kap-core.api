@@ -14,17 +14,17 @@ public final class kap/Attempt {
 
 public final class kap/CollectionsKt {
 	public static final fun sequence (Ljava/lang/Iterable;)Lkap/Kap;
-	public static final fun sequence (Ljava/lang/Iterable;I)Lkap/Kap;
+	public static final fun sequence-1EtgmDE (Ljava/lang/Iterable;I)Lkap/Kap;
 	public static final fun sequenceDiscard (Ljava/lang/Iterable;)Lkap/Kap;
-	public static final fun sequenceDiscard (Ljava/lang/Iterable;I)Lkap/Kap;
+	public static final fun sequenceDiscard-1EtgmDE (Ljava/lang/Iterable;I)Lkap/Kap;
 	public static final fun sequenceSettled (Ljava/lang/Iterable;)Lkap/Kap;
-	public static final fun sequenceSettled (Ljava/lang/Iterable;I)Lkap/Kap;
-	public static final fun traverse (Ljava/lang/Iterable;ILkotlin/jvm/functions/Function1;)Lkap/Kap;
+	public static final fun sequenceSettled-1EtgmDE (Ljava/lang/Iterable;I)Lkap/Kap;
 	public static final fun traverse (Ljava/lang/Iterable;Lkotlin/jvm/functions/Function1;)Lkap/Kap;
-	public static final fun traverseDiscard (Ljava/lang/Iterable;ILkotlin/jvm/functions/Function1;)Lkap/Kap;
+	public static final fun traverse-RU6Mfec (Ljava/lang/Iterable;ILkotlin/jvm/functions/Function1;)Lkap/Kap;
 	public static final fun traverseDiscard (Ljava/lang/Iterable;Lkotlin/jvm/functions/Function1;)Lkap/Kap;
-	public static final fun traverseSettled (Ljava/lang/Iterable;ILkotlin/jvm/functions/Function1;)Lkap/Kap;
+	public static final fun traverseDiscard-RU6Mfec (Ljava/lang/Iterable;ILkotlin/jvm/functions/Function1;)Lkap/Kap;
 	public static final fun traverseSettled (Ljava/lang/Iterable;Lkotlin/jvm/functions/Function1;)Lkap/Kap;
+	public static final fun traverseSettled-RU6Mfec (Ljava/lang/Iterable;ILkotlin/jvm/functions/Function1;)Lkap/Kap;
 	public static final fun zip (Lkap/Kap;Lkap/Kap;)Lkap/Kap;
 	public static final fun zip (Lkap/Kap;Lkap/Kap;Lkotlin/jvm/functions/Function2;)Lkap/Kap;
 }
@@ -63,6 +63,20 @@ public final class kap/CombineKt {
 	public static final fun combine (Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;)Lkap/Kap;
 	public static final fun pair (Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)Lkap/Kap;
 	public static final fun triple (Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)Lkap/Kap;
+}
+
+public final class kap/Concurrency {
+	public static final synthetic fun box-impl (I)Lkap/Concurrency;
+	public static fun constructor-impl (I)I
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (ILjava/lang/Object;)Z
+	public static final fun equals-impl0 (II)Z
+	public final fun getValue ()I
+	public fun hashCode ()I
+	public static fun hashCode-impl (I)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (I)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()I
 }
 
 public class kap/ControlFlowException : java/lang/Exception {
@@ -130,10 +144,10 @@ public final class kap/FixedDelay {
 public final class kap/FlowIntegrationKt {
 	public static final fun collectAsKap (Lkotlinx/coroutines/flow/Flow;)Lkap/Kap;
 	public static final fun filterKap (Lkotlinx/coroutines/flow/Flow;Lkotlin/jvm/functions/Function1;)Lkotlinx/coroutines/flow/Flow;
-	public static final fun mapKap (Lkotlinx/coroutines/flow/Flow;ILkotlin/jvm/functions/Function1;)Lkotlinx/coroutines/flow/Flow;
-	public static synthetic fun mapKap$default (Lkotlinx/coroutines/flow/Flow;ILkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lkotlinx/coroutines/flow/Flow;
-	public static final fun mapKapOrdered (Lkotlinx/coroutines/flow/Flow;ILkotlin/jvm/functions/Function1;)Lkotlinx/coroutines/flow/Flow;
-	public static synthetic fun mapKapOrdered$default (Lkotlinx/coroutines/flow/Flow;ILkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lkotlinx/coroutines/flow/Flow;
+	public static final fun mapKap-RU6Mfec (Lkotlinx/coroutines/flow/Flow;ILkotlin/jvm/functions/Function1;)Lkotlinx/coroutines/flow/Flow;
+	public static synthetic fun mapKap-RU6Mfec$default (Lkotlinx/coroutines/flow/Flow;ILkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lkotlinx/coroutines/flow/Flow;
+	public static final fun mapKapOrdered-RU6Mfec (Lkotlinx/coroutines/flow/Flow;ILkotlin/jvm/functions/Function1;)Lkotlinx/coroutines/flow/Flow;
+	public static synthetic fun mapKapOrdered-RU6Mfec$default (Lkotlinx/coroutines/flow/Flow;ILkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lkotlinx/coroutines/flow/Flow;
 	public static final fun toFlow (Lkap/Kap;)Lkotlinx/coroutines/flow/Flow;
 }
 
@@ -178,7 +192,7 @@ public final class kap/KapKt {
 	public static final fun map (Lkap/Kap;Lkotlin/jvm/functions/Function1;)Lkap/Kap;
 	public static final fun memoize (Lkap/Kap;)Lkap/Kap;
 	public static final fun memoizeOnSuccess (Lkap/Kap;)Lkap/Kap;
-	public static final fun named (Lkap/Kap;Ljava/lang/String;)Lkap/Kap;
+	public static final fun named-CCKpXE8 (Lkap/Kap;Ljava/lang/String;)Lkap/Kap;
 	public static final synthetic fun of (Lkap/Kap$Companion;Ljava/lang/Object;)Lkap/Kap;
 	public static final fun on (Lkap/Kap;Lkotlin/coroutines/CoroutineContext;)Lkap/Kap;
 	public static final fun peek (Lkap/Kap;Lkotlin/jvm/functions/Function2;)Lkap/Kap;
@@ -215,12 +229,12 @@ public final class kap/KapLikeKt {
 
 public final class kap/KapLikeOperatorsKt {
 	public static final fun isolated (Lkap/KapLike;)Lkap/Kap;
-	public static final fun named (Lkap/KapLike;Ljava/lang/String;)Lkap/Kap;
+	public static final fun named-CCKpXE8 (Lkap/KapLike;Ljava/lang/String;)Lkap/Kap;
 	public static final fun on (Lkap/KapLike;Lkotlin/coroutines/CoroutineContext;)Lkap/Kap;
 	public static final fun orElse (Lkap/KapLike;Lkap/Kap;)Lkap/Kap;
 	public static final fun timeout-GQW29OI (Lkap/KapLike;JLkap/Kap;)Lkap/Kap;
 	public static final fun timeoutAsFailure-0JMjJh0 (Lkap/KapLike;J)Lkap/Kap;
-	public static final fun traced (Lkap/KapLike;Ljava/lang/String;Lkap/KapTracer;)Lkap/Kap;
+	public static final fun traced-a6SFYDk (Lkap/KapLike;Ljava/lang/String;Lkap/KapTracer;)Lkap/Kap;
 }
 
 public final class kap/KapScope {
@@ -323,6 +337,20 @@ public final class kap/MeterOperation : java/lang/Enum {
 
 public final class kap/MetricName {
 	public static final synthetic fun box-impl (Ljava/lang/String;)Lkap/MetricName;
+	public static fun constructor-impl (Ljava/lang/String;)Ljava/lang/String;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
+	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public static fun hashCode-impl (Ljava/lang/String;)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()Ljava/lang/String;
+}
+
+public final class kap/OperationName {
+	public static final synthetic fun box-impl (Ljava/lang/String;)Lkap/OperationName;
 	public static fun constructor-impl (Ljava/lang/String;)Ljava/lang/String;
 	public fun equals (Ljava/lang/Object;)Z
 	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
@@ -447,52 +475,52 @@ public final class kap/Timeout {
 }
 
 public abstract class kap/TraceEvent {
-	public abstract fun getName ()Ljava/lang/String;
+	public abstract fun getName-pakm6nI ()Ljava/lang/String;
 }
 
 public final class kap/TraceEvent$Failed : kap/TraceEvent {
 	public synthetic fun <init> (Ljava/lang/String;JLjava/lang/Throwable;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()Ljava/lang/String;
+	public final fun component1-pakm6nI ()Ljava/lang/String;
 	public final fun component2-UwyO8pc ()J
 	public final fun component3 ()Ljava/lang/Throwable;
-	public final fun copy-8Mi8wO0 (Ljava/lang/String;JLjava/lang/Throwable;)Lkap/TraceEvent$Failed;
-	public static synthetic fun copy-8Mi8wO0$default (Lkap/TraceEvent$Failed;Ljava/lang/String;JLjava/lang/Throwable;ILjava/lang/Object;)Lkap/TraceEvent$Failed;
+	public final fun copy-RAJddCg (Ljava/lang/String;JLjava/lang/Throwable;)Lkap/TraceEvent$Failed;
+	public static synthetic fun copy-RAJddCg$default (Lkap/TraceEvent$Failed;Ljava/lang/String;JLjava/lang/Throwable;ILjava/lang/Object;)Lkap/TraceEvent$Failed;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getDuration-UwyO8pc ()J
 	public final fun getError ()Ljava/lang/Throwable;
-	public fun getName ()Ljava/lang/String;
+	public fun getName-pakm6nI ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
 
 public final class kap/TraceEvent$Started : kap/TraceEvent {
-	public fun <init> (Ljava/lang/String;)V
-	public final fun component1 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;)Lkap/TraceEvent$Started;
-	public static synthetic fun copy$default (Lkap/TraceEvent$Started;Ljava/lang/String;ILjava/lang/Object;)Lkap/TraceEvent$Started;
+	public synthetic fun <init> (Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-pakm6nI ()Ljava/lang/String;
+	public final fun copy-3dwcu60 (Ljava/lang/String;)Lkap/TraceEvent$Started;
+	public static synthetic fun copy-3dwcu60$default (Lkap/TraceEvent$Started;Ljava/lang/String;ILjava/lang/Object;)Lkap/TraceEvent$Started;
 	public fun equals (Ljava/lang/Object;)Z
-	public fun getName ()Ljava/lang/String;
+	public fun getName-pakm6nI ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
 
 public final class kap/TraceEvent$Succeeded : kap/TraceEvent {
 	public synthetic fun <init> (Ljava/lang/String;JLkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()Ljava/lang/String;
+	public final fun component1-pakm6nI ()Ljava/lang/String;
 	public final fun component2-UwyO8pc ()J
-	public final fun copy-HG0u8IE (Ljava/lang/String;J)Lkap/TraceEvent$Succeeded;
-	public static synthetic fun copy-HG0u8IE$default (Lkap/TraceEvent$Succeeded;Ljava/lang/String;JILjava/lang/Object;)Lkap/TraceEvent$Succeeded;
+	public final fun copy-t9MTAaA (Ljava/lang/String;J)Lkap/TraceEvent$Succeeded;
+	public static synthetic fun copy-t9MTAaA$default (Lkap/TraceEvent$Succeeded;Ljava/lang/String;JILjava/lang/Object;)Lkap/TraceEvent$Succeeded;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getDuration-UwyO8pc ()J
-	public fun getName ()Ljava/lang/String;
+	public fun getName-pakm6nI ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
 
 public final class kap/TracingKt {
-	public static final fun traced (Lkap/Kap;Ljava/lang/String;Lkap/KapTracer;)Lkap/Kap;
-	public static final fun traced (Lkap/Kap;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;)Lkap/Kap;
-	public static synthetic fun traced$default (Lkap/Kap;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;ILjava/lang/Object;)Lkap/Kap;
+	public static final fun traced-a6SFYDk (Lkap/Kap;Ljava/lang/String;Lkap/KapTracer;)Lkap/Kap;
+	public static final fun traced-sA1okJo (Lkap/Kap;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;)Lkap/Kap;
+	public static synthetic fun traced-sA1okJo$default (Lkap/Kap;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;ILjava/lang/Object;)Lkap/Kap;
 }
 
 public final class kap/WithGuardsKt {

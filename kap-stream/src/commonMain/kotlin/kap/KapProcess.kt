@@ -10,9 +10,22 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.ZERO
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
+
+/** The mailbox's identity. Non-blank. */
+inline value class MailboxName(val value: String) {
+    init {
+        require(value.isNotBlank()) { "mailbox name must not be blank" }
+    }
+}
+
+/** Per-item time budget. Strictly positive; INFINITE disables it. */
+inline value class ItemBudget(val value: Duration) {
+    init {
+        require(value > Duration.ZERO) { "item budget must be strictly positive, was $value" }
+    }
+}
 
 /**
  * One thing that happened to an item the mailbox did not hand to the consumer
@@ -57,10 +70,10 @@ sealed interface MailboxEvent<out A> {
  * data class RefreshMenu(val taskId: String, val options: List<Option>) : Command
  *
  * val mailbox = KapProcess<Command>(
- *     name = "stream-effects",
+ *     name = MailboxName("stream-effects"),
  *     // exact: the producer waits, nothing is lost
  *     backpressure = Backpressure.Buffer(BufferCapacity.slots(256)),
- *     itemBudget = 45.seconds,                    // one stuck effect can never stall the loop
+ *     itemBudget = ItemBudget(45.seconds),        // one stuck effect can never stall the loop
  *     observe = { event -> log(event) },          // drops, failures and timeouts as data
  * )
  *
@@ -118,15 +131,15 @@ sealed interface MailboxEvent<out A> {
 @Suppress("LongParameterList", "TooGenericExceptionCaught")
 class KapProcess<A>(
     /** The mailbox name, surfaced by the [Process] handle and its terminal exceptions. */
-    val name: String,
+    val name: MailboxName,
     /** The named strategy deciding what happens when the consumer cannot take an item yet. */
     val backpressure: Backpressure = Backpressure.Suspend,
     /**
      * The per-item time budget: a handler running longer is cancelled and
-     * reported as [MailboxEvent.TimedOut]. [Duration.INFINITE] (the default)
-     * disables the budget.
+     * reported as [MailboxEvent.TimedOut]. `ItemBudget(Duration.INFINITE)`
+     * (the default) disables the budget.
      */
-    val itemBudget: Duration = Duration.INFINITE,
+    val itemBudget: ItemBudget = ItemBudget(Duration.INFINITE),
     /**
      * The observer of everything that did not reach the handler as a plain
      * call: drops (with the running total), handler failures and timeouts.
@@ -134,12 +147,6 @@ class KapProcess<A>(
      */
     private val observe: (MailboxEvent<A>) -> Unit = {},
 ) {
-    init {
-        require(itemBudget > ZERO) {
-            "itemBudget must be strictly positive (use Duration.INFINITE to disable), was $itemBudget"
-        }
-    }
-
     private val policy: Policy = when (backpressure) {
         Backpressure.Suspend -> Policy.Exact
         is Backpressure.Buffer -> Policy.Exact
@@ -204,7 +211,7 @@ class KapProcess<A>(
      */
     suspend fun consume(handler: suspend (A) -> Unit) {
         check(consuming.compareAndSet(expect = false, update = true)) {
-            "KapProcess '$name' already has a consumer: one mailbox, one drain"
+            "KapProcess '${name.value}' already has a consumer: one mailbox, one drain"
         }
         try {
             for (item in channel) handle(item, handler)
@@ -246,7 +253,7 @@ class KapProcess<A>(
         onHeartbeat: () -> Unit = {},
         timeSource: TimeSource = TimeSource.Monotonic,
     ): Process<Unit> = Kap { consume(handler) }.process(
-        name = ProcessName(name),
+        name = ProcessName(name.value),
         restart = restart,
         heartbeatEvery = HeartbeatInterval(heartbeatEvery),
         onRestart = { attempt, error, delay -> onRestart(attempt.value, error, delay.value) },
@@ -258,13 +265,13 @@ class KapProcess<A>(
 
     private suspend fun handle(item: A, handler: suspend (A) -> Unit) {
         try {
-            val completed: Unit? = if (itemBudget == Duration.INFINITE) {
+            val completed: Unit? = if (itemBudget.value == Duration.INFINITE) {
                 handler(item)
                 Unit
             } else {
-                withTimeoutOrNull(itemBudget) { handler(item) }
+                withTimeoutOrNull(itemBudget.value) { handler(item) }
             }
-            if (completed == null) report(MailboxEvent.TimedOut(item, itemBudget))
+            if (completed == null) report(MailboxEvent.TimedOut(item, itemBudget.value))
         } catch (e: CancellationException) {
             throw e   // cancellation is never an item failure
         } catch (e: Exception) {

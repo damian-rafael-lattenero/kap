@@ -12,8 +12,8 @@ infix fun <F> KapLike<F>.orElse(other: Kap<F>): Kap<F> = asKap.orElse(other)
 
 fun <F> KapLike<F>.isolated(): Kap<F> = asKap.isolated()
 
-fun <F> KapLike<F>.traced(name: String, tracer: KapTracer): Kap<F> = asKap.traced(name, tracer)
+fun <F> KapLike<F>.traced(name: OperationName, tracer: KapTracer): Kap<F> = asKap.traced(name, tracer)
 
-fun <F> KapLike<F>.named(name: String): Kap<F> = asKap.named(name)
+fun <F> KapLike<F>.named(name: OperationName): Kap<F> = asKap.named(name)
 
 fun <F> KapLike<F>.on(context: kotlin.coroutines.CoroutineContext): Kap<F> = asKap.on(context)

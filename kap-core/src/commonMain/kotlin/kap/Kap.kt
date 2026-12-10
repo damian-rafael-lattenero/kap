@@ -471,13 +471,13 @@ val Kap.Companion.empty: Kap<Unit> get() = Kap { }
  *
  * ```
  * kap(::Dashboard)
- *     .with { fetchUser().named("fetchUser") }
- *     .with { fetchCart().named("fetchCart") }
- *     .with { fetchPromos().named("fetchPromos") }
+ *     .with { fetchUser().named(OperationName("fetchUser")) }
+ *     .with { fetchCart().named(OperationName("fetchCart")) }
+ *     .with { fetchPromos().named(OperationName("fetchPromos")) }
  * ```
  */
-fun <A> Kap<A>.named(name: String): Kap<A> = Kap {
-    withContext(CoroutineName(name)) { with(this@named) { execute() } }
+fun <A> Kap<A>.named(name: OperationName): Kap<A> = Kap {
+    withContext(CoroutineName(name.value)) { with(this@named) { execute() } }
 }
 
 // ── discard: discard the result ──────────────────────────────────────────

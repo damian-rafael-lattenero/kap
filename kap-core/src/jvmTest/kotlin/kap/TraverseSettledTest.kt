@@ -102,7 +102,7 @@ class TraverseSettledTest {
 
     @Test
     fun `traverseSettled bounded respects concurrency limit`() = runTest {
-        val results = (1..9).toList().traverseSettled(3) { i ->
+        val results = (1..9).toList().traverseSettled(Concurrency(3)) { i ->
                 Kap {
                     delay(30.milliseconds)
                     "ok-$i"
@@ -116,7 +116,7 @@ class TraverseSettledTest {
 
     @Test
     fun `traverseSettled bounded collects failures without cancelling`() = runTest {
-        val results = (1..6).toList().traverseSettled(2) { i ->
+        val results = (1..6).toList().traverseSettled(Concurrency(2)) { i ->
                 Kap {
                     delay(30.milliseconds)
                     if (i % 3 == 0) throw RuntimeException("fail-$i")
@@ -158,7 +158,7 @@ class TraverseSettledTest {
             }
         }
 
-        val results = computations.sequenceSettled(4).evalGraph()
+        val results = computations.sequenceSettled(Concurrency(4)).evalGraph()
 
         // 8 items / 4 concurrency = 2 batches × 25ms = 50ms
         assertEquals(50L, currentTime)

@@ -58,21 +58,20 @@ fun <A> Flow<A>.collectAsKap(): Kap<List<A>> = Kap {
  *
  * ```
  * userIdsFlow
- *     .mapKap(concurrency = 5) { id -> Kap { fetchUser(id) } }
+ *     .mapKap(concurrency = Concurrency(5)) { id -> Kap { fetchUser(id) } }
  *     .collect { user -> process(user) }  // results arrive in completion order
  * ```
  */
 fun <A, B> Flow<A>.mapKap(
-    concurrency: Int = 1,
+    concurrency: Concurrency = Concurrency(1),
     transform: (A) -> Kap<B>,
 ): Flow<B> {
-    require(concurrency >= 1) { "concurrency must be >= 1, was $concurrency" }
-    return if (concurrency == 1) {
+    return if (concurrency.value == 1) {
         map { a -> coroutineScope { with(transform(a)) { execute() } } }
     } else {
         val source = this
         channelFlow {
-            val semaphore = Semaphore(concurrency)
+            val semaphore = Semaphore(concurrency.value)
             source.collect { a ->
                 launch {
                     semaphore.withPermit {
@@ -100,7 +99,7 @@ fun <A, B> Flow<A>.mapKap(
  *
  * ```
  * flowOf("a", "b", "c")
- *     .mapKapOrdered(concurrency = 3) { s ->
+ *     .mapKapOrdered(concurrency = Concurrency(3)) { s ->
  *         Kap { delay(Random.nextLong(50)); s.uppercase() }
  *     }
  *     .toList() // always ["A", "B", "C"] regardless of completion order
@@ -111,16 +110,15 @@ fun <A, B> Flow<A>.mapKap(
  * prefer [mapKap] for lower memory pressure and earlier downstream delivery.
  */
 fun <A, B> Flow<A>.mapKapOrdered(
-    concurrency: Int = 1,
+    concurrency: Concurrency = Concurrency(1),
     transform: (A) -> Kap<B>,
 ): Flow<B> {
-    require(concurrency >= 1) { "concurrency must be >= 1, was $concurrency" }
-    return if (concurrency == 1) {
+    return if (concurrency.value == 1) {
         map { a -> coroutineScope { with(transform(a)) { execute() } } }
     } else {
         val source = this
         channelFlow {
-            val semaphore = Semaphore(concurrency)
+            val semaphore = Semaphore(concurrency.value)
             val deferreds = Channel<Deferred<B>>(Channel.UNLIMITED)
 
             // Producer: enqueue a deferred per element in upstream order,

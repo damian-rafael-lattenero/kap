@@ -114,7 +114,7 @@ class EdgeCaseStressTest {
     @Test
     fun `mapKap — concurrency greater than 1 actually parallelizes`() = runTest {
         val results = (1..6).asFlow()
-            .mapKap(concurrency = 3) { i ->
+            .mapKap(concurrency = Concurrency(3)) { i ->
                 Kap {
                     delay(50.milliseconds)
                     i * 10
@@ -130,7 +130,7 @@ class EdgeCaseStressTest {
     @Test
     fun `mapKap — concurrency 1 is sequential`() = runTest {
         val results = (1..3).asFlow()
-            .mapKap(concurrency = 1) { i ->
+            .mapKap(concurrency = Concurrency(1)) { i ->
                 Kap {
                     delay(50.milliseconds)
                     i * 10
@@ -149,7 +149,7 @@ class EdgeCaseStressTest {
         val lock = Mutex()
 
         val results = (1..10).asFlow()
-            .mapKap(concurrency = 3) { i ->
+            .mapKap(concurrency = Concurrency(3)) { i ->
                 Kap {
                     lock.withLock {
                         currentConcurrent++

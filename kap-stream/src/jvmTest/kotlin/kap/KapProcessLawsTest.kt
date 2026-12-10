@@ -36,7 +36,7 @@ class KapProcessLawsTest {
                 Backpressure.Buffer(BufferCapacity.slots(1)),
                 Backpressure.Buffer(BufferCapacity.slots(8)),
             ).forEach { strategy ->
-                val process = KapProcess<Int>("exact", strategy)
+                val process = KapProcess<Int>(MailboxName("exact"), strategy)
                 val received = mutableListOf<Int>()
                 val worker = launch { process.consume { received += it } }
 
@@ -60,7 +60,7 @@ class KapProcessLawsTest {
                 Backpressure.DropLatest(SlotCount(n)) to (0 until minOf(n, count)).toList(),
             )
             cases.forEach { (strategy, expected) ->
-                val process = KapProcess<Int>("lossy", strategy)
+                val process = KapProcess<Int>(MailboxName("lossy"), strategy)
                 val received = mutableListOf<Int>()
                 val worker = launch { process.consume { received += it } }
 
@@ -92,7 +92,7 @@ class KapProcessLawsTest {
                 Backpressure.Latest(SlotCount(n)),
                 Backpressure.DropLatest(SlotCount(n)),
             ).forEach { strategy ->
-                val process = KapProcess<Int>("order", strategy)
+                val process = KapProcess<Int>(MailboxName("order"), strategy)
                 val received = mutableListOf<Int>()
                 val worker = launch { process.consume { received += it } }
 
@@ -115,7 +115,7 @@ class KapProcessLawsTest {
                 Backpressure.Conflate,
                 Backpressure.DropLatest(SlotCount(2)),
             ).forEach { strategy ->
-                val process = KapProcess<Int>("closed", strategy)
+                val process = KapProcess<Int>(MailboxName("closed"), strategy)
                 process.close()
                 repeat(extraOffers) { process.offer(it) }
 
@@ -127,7 +127,7 @@ class KapProcessLawsTest {
     @Test
     fun `at most one handler runs at a time`() = runTest {
         checkAll(Arb.int(1..30)) { count ->
-            val process = KapProcess<Int>("one-handler", Backpressure.Buffer(BufferCapacity.slots(64)))
+            val process = KapProcess<Int>(MailboxName("one-handler"), Backpressure.Buffer(BufferCapacity.slots(64)))
             var active = 0
             var maxActive = 0
             val worker = launch {

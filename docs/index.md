@@ -432,7 +432,7 @@ Every one of these is a method call — no boilerplate, no manual state:
 | Pattern | KAP | What it does |
 |---|---|---|
 | **Race** | `raceN(a, b, c)` | First success wins, losers cancelled |
-| **Bounded concurrency** | `ids.traverse(concurrency = 5) { Kap { fetch(it) } }` | Process N items, max M at a time |
+| **Bounded concurrency** | `ids.traverse(concurrency = Concurrency(5)) { Kap { fetch(it) } }` | Process N items, max M at a time |
 | **Timeout with fallback** | `kap.timeoutRace(Timeout(2.seconds), fallback)` | Both start at t=0, primary wins if it beats the deadline |
 | **Composable retry** | `kap.retry(Schedule.exponential(Delay(100.milliseconds)).jittered().and(times(RepeatCount(3))))` | Define once, reuse everywhere |
 | **Timed** | `timed { fetchSlowService() }` | Returns `TimedResult(value, duration)` |

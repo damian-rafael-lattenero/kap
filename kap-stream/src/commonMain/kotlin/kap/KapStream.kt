@@ -31,7 +31,7 @@ import kotlin.time.Duration.Companion.ZERO
  *     .every(Schedule.spaced(Delay(500.milliseconds)))
  *     .filterKap { event -> Kap { !event.isHeartbeat } }
  *     .mapKap(
- *         concurrency = 4,
+ *         concurrency = Concurrency(4),
  *         backpressure = Backpressure.Buffer(BufferCapacity.slots(64)),
  *     ) { event -> Kap { enrich(event) } }
  *     .drainTo(outbox)
@@ -103,17 +103,16 @@ class KapStream<out A> internal constructor(
      * the stage, not global); it defaults to exact ([Backpressure.Suspend]).
      */
     fun <B> mapKap(
-        concurrency: Int = 1,
+        concurrency: Concurrency = Concurrency(1),
         backpressure: Backpressure = Backpressure.Suspend,
         transform: (A) -> Kap<B>,
     ): KapStream<B> {
-        require(concurrency >= 1) { "concurrency must be >= 1, was $concurrency" }
         val source = flow.withBackpressure(backpressure)
         return KapStream(
             // Sequential fast path: one isolation scope per stage, not per element
             // (elements are strictly sequential, so there is nothing to isolate
             // them from; a Kap-per-element scope is measurable overhead).
-            if (concurrency == 1) source.mapSequential(transform) else source.mapKap(concurrency, transform),
+            if (concurrency.value == 1) source.mapSequential(transform) else source.mapKap(concurrency, transform),
         )
     }
 
@@ -137,32 +136,35 @@ class KapStream<out A> internal constructor(
      * [backpressure] applies to this stage's input and defaults to exact.
      */
     fun <B> mapKapOrdered(
-        concurrency: Int = 1,
+        concurrency: Concurrency = Concurrency(1),
         backpressure: Backpressure = Backpressure.Suspend,
         transform: (A) -> Kap<B>,
     ): KapStream<B> {
-        require(concurrency >= 1) { "concurrency must be >= 1, was $concurrency" }
         val source = flow.withBackpressure(backpressure)
         return KapStream(
-            if (concurrency == 1) source.mapSequential(transform) else source.mapKapOrdered(concurrency, transform),
+            if (concurrency.value == 1) {
+                source.mapSequential(transform)
+            } else {
+                source.mapKapOrdered(concurrency, transform)
+            },
         )
     }
 
     /**
      * Flat-maps every element into its own inner [KapStream] and merges the
      * inners with at most [concurrency] collected at a time (the stream
-     * algebra's `flatMap`). With `concurrency = 1` the output is sequential in
+     * algebra's `flatMap`). With `Concurrency(1)` the output is sequential in
      * upstream order; above it, inners interleave in completion order.
      *
      * [backpressure] applies to this stage's input and defaults to exact.
      */
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     fun <B> flatMapKap(
-        concurrency: Int = 1,
+        concurrency: Concurrency = Concurrency(1),
         backpressure: Backpressure = Backpressure.Suspend,
         transform: (A) -> KapStream<B>,
     ): KapStream<B> = KapStream(
-        flow.withBackpressure(backpressure).flatMapMerge(concurrency) { value -> transform(value).flow },
+        flow.withBackpressure(backpressure).flatMapMerge(concurrency.value) { value -> transform(value).flow },
     )
 
     /**
@@ -277,27 +279,27 @@ class KapStream<out A> internal constructor(
          * This is the lawful home of the "drain until quiet" loop (agent-brain's
          * `drainUntilQuiet`, D3). The quiet window is a policy value, not a
          * counter in the loop: `Schedule.spaced(Delay(d)) and
-         * Schedule.debounce(QuietWindow(n)) { it.quiet }` polls every `d` until
-         * `n` consecutive polls come back quiet, and the drain then completes
-         * exactly there.
+         * Schedule.debounce(QuietWindow(n)) { it.state is ProgressState.Quiet }`
+         * polls every `d` until `n` consecutive polls come back quiet, and the
+         * drain then completes exactly there.
          *
          * ```
          * // Ingest until three consecutive polls find nothing, 50 ms apart
          * KapStream.pollUntilQuiet(
          *     progress = {
          *         val count = consumer.pollOnce()
-         *         Progress(total = count, quiet = count == 0)
+         *         Progress(TotalItems(count), if (count == 0) ProgressState.Quiet else ProgressState.Working)
          *     },
          *     schedule = Schedule.spaced<Progress>(Delay(50.milliseconds)) and
-         *         Schedule.debounce<Progress>(QuietWindow(3)) { it.quiet },
+         *         Schedule.debounce<Progress>(QuietWindow(3)) { it.state is ProgressState.Quiet },
          * ).drainTo(sink)
          * ```
          *
          * ## Laws
          *
          * 1. **Work-only emission.** The stream emits exactly the reports with
-         *    `quiet = false`, in poll order, one element per poll: a quiet
-         *    report carries nothing and is never emitted.
+         *    `state` [ProgressState.Working], in poll order, one element per
+         *    poll: a quiet report carries nothing and is never emitted.
          * 2. **Quiet-driven termination.** The schedule is the only stop: the
          *    stream completes when it is `Done`, and nothing is polled or
          *    emitted after that. With the canonical policy above, `Done` lands
@@ -333,7 +335,7 @@ class KapStream<out A> internal constructor(
                     // One isolated run per poll (the Isolation law): a failure
                     // is this stream's failure, not a cancellation of the scope.
                     val report = coroutineScope { with(Kap { progress() }) { execute() } }
-                    if (!report.quiet) emit(report)
+                    if (report.state !is ProgressState.Quiet) emit(report)
                     when (val decision = schedule.decideAt(AttemptIndex(attempt), report)) {
                         is Schedule.Decision.Done -> Convergence.Stop(attempt)
                         is Schedule.Decision.Continue -> {

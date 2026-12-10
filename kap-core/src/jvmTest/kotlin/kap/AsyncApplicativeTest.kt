@@ -404,7 +404,7 @@ class AsyncApplicativeTest {
         var concurrent = 0
         var maxConcurrent = 0
 
-        val result = (0 until 10).toList().traverse(3) { i ->
+        val result = (0 until 10).toList().traverse(Concurrency(3)) { i ->
                 Kap {
                     concurrent++
                     if (concurrent > maxConcurrent) maxConcurrent = concurrent

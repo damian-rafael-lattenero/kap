@@ -21,9 +21,9 @@ The plugin is published as `Kap`; since 4.1.0 the alias `KapPlugin` is also avai
 install(Kap) {
     tracer = KapTracer { event ->
         when (event) {
-            is TraceEvent.Started -> logger.info("${event.name} started")
-            is TraceEvent.Succeeded -> logger.info("${event.name} in ${event.duration}")
-            is TraceEvent.Failed -> logger.error("${event.name} failed", event.error)
+            is TraceEvent.Started -> logger.info("${event.name.value} started")
+            is TraceEvent.Succeeded -> logger.info("${event.name.value} in ${event.duration}")
+            is TraceEvent.Failed -> logger.error("${event.name.value} failed", event.error)
         }
     }
     circuitBreaker(CircuitName("user-api"), maxFailures = MaxFailures(5), retryAfter = RetryAfter(30.seconds))
@@ -148,7 +148,7 @@ fun Application.module() {
                 .with(DashboardKap.user from
                     Kap { fetchUser(userId) }
                         .withCircuitBreaker(breaker)
-                        .traced("fetch-user", tracer)
+                        .traced(OperationName("fetch-user"), tracer)
                 )
                 .with { cart from fetchCart(userId) }
                 .with { promos from fetchPromos(userId) }

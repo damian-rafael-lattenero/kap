@@ -33,7 +33,7 @@ class OverloadsAndEdgeCasesTest {
             }
         }
 
-        val result = computations.sequence(3).evalGraph()
+        val result = computations.sequence(Concurrency(3)).evalGraph()
 
         assertEquals((0 until 8).map { "v$it" }, result)
         assertTrue(maxConcurrent <= 3, "Max concurrent was $maxConcurrent, expected <= 3")

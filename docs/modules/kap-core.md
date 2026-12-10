@@ -407,7 +407,7 @@ Like `settled { }`, `timed { }` is a top-level shorthand for `Kap { block() }.ti
 === "KAP"
 
     ```kotlin
-    val results = userIds.traverse(concurrency = 10) { id ->
+    val results = userIds.traverse(concurrency = Concurrency(10)) { id ->
         Kap { fetchUser(id) }
     }.evalGraph()
     ```
@@ -440,7 +440,7 @@ Like `settled { }`, `timed { }` is a top-level shorthand for `Kap { block() }.ti
 === "KAP"
 
     ```kotlin
-    userIds.traverseDiscard(concurrency = 5) { id ->
+    userIds.traverseDiscard(concurrency = Concurrency(5)) { id ->
         Kap { notifyUser(id) }
     }.evalGraph()
     ```
@@ -472,7 +472,7 @@ Like `settled { }`, `timed { }` is a top-level shorthand for `Kap { block() }.ti
 
     ```kotlin
     val kaps: List<Kap<String>> = userIds.map { id -> Kap { fetchUser(id) } }
-    val results: List<String> = kaps.sequence(concurrency = 10).evalGraph()
+    val results: List<String> = kaps.sequence(concurrency = Concurrency(10)).evalGraph()
     ```
 
 ### Error handling
@@ -888,7 +888,7 @@ Unlike `.then` which creates a real barrier, `.thenValue` fills a slot sequentia
     ```kotlin
     // Parallel Flow processing
     userIdFlow
-        .mapKap(concurrency = 5) { id -> Kap { fetchUser(id) } }
+        .mapKap(concurrency = Concurrency(5)) { id -> Kap { fetchUser(id) } }
         .collect { user -> process(user) }
     ```
 
@@ -918,7 +918,7 @@ Unlike `.then` which creates a real barrier, `.thenValue` fills a slot sequentia
 
     ```kotlin
     val results: Flow<String> = userIdFlow
-        .mapKapOrdered(concurrency = 5) { id -> Kap { fetchUser(id) } }
+        .mapKapOrdered(concurrency = Concurrency(5)) { id -> Kap { fetchUser(id) } }
     // Results arrive in the same order as the input Flow
     ```
 
@@ -1086,15 +1086,15 @@ data class Dashboard(val user: String, val config: String)
 
 val tracer = KapTracer { event ->
     when (event) {
-        is TraceEvent.Started -> logger.info("${event.name} started")
-        is TraceEvent.Succeeded -> metrics.timer(event.name).record(event.duration)
-        is TraceEvent.Failed -> logger.error("${event.name} failed", event.error)
+        is TraceEvent.Started -> logger.info("${event.name.value} started")
+        is TraceEvent.Succeeded -> metrics.timer(event.name.value).record(event.duration)
+        is TraceEvent.Failed -> logger.error("${event.name.value} failed", event.error)
     }
 }
 
 val result = kap(::Dashboard)
-    .with(DashboardKap.user   from Kap { fetchUser()   }.traced("fetch-user", tracer))
-    .with(DashboardKap.config from Kap { fetchConfig() }.traced("fetch-config", tracer))
+    .with(DashboardKap.user   from Kap { fetchUser()   }.traced(OperationName("fetch-user"), tracer))
+    .with(DashboardKap.config from Kap { fetchConfig() }.traced(OperationName("fetch-config"), tracer))
     .evalGraph()
 ```
 
@@ -1188,7 +1188,7 @@ val user = Kap { fetchUser() }
 ```kotlin
 val result = Kap { readFile() }
     .on(Dispatchers.IO)          // switch dispatcher
-    .named("file-read")          // coroutine name for debugging
+    .named(OperationName("file-read"))          // coroutine name for debugging
     .evalGraph()
 ```
 
@@ -1251,7 +1251,7 @@ val result: Dashboard = plan.evalGraph()  // NOW it runs
 | Wait for all before continuing | `.then { }` / `.then { paramName from  }` |
 | Use previous result in next phase | `.andThen { ctx -> }` |
 | Handle one failure without cancelling rest | `settled { }` |
-| Process a list with bounded concurrency | `traverse(concurrency) { }` |
+| Process a list with bounded concurrency | `traverse(Concurrency(n)) { }` |
 | Retry on failure | `.retry(maxAttempts: MaxAttempts, delay = FixedDelay(…))` (core) / `.retry(schedule)` (kap-resilience) |
 | Timeout with fallback | `.timeout(duration: Timeout, default)` |
 | Timeout that retry can handle | `.timeoutAsFailure(duration: Timeout)` |

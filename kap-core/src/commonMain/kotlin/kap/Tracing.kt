@@ -3,6 +3,13 @@ package kap
 import kotlin.time.Duration
 import kotlin.time.TimeSource
 
+/** A named operation for tracing, coroutine names and logs. Non-blank. */
+inline value class OperationName(val value: String) {
+    init {
+        require(value.isNotBlank()) { "operation name must not be blank" }
+    }
+}
+
 // ── traced: observability hook ──────────────────────────────────────────
 
 /**
@@ -13,19 +20,19 @@ import kotlin.time.TimeSource
  *
  * ```
  * kap(::Dashboard)
- *     .with { fetchUser().traced("user", tracer) }
- *     .with { fetchConfig().traced("config", tracer) }
- *     .with { fetchCart().traced("cart", tracer) }
+ *     .with { fetchUser().traced(OperationName("user"), tracer) }
+ *     .with { fetchConfig().traced(OperationName("config"), tracer) }
+ *     .with { fetchCart().traced(OperationName("cart"), tracer) }
  * ```
  *
  * [kotlinx.coroutines.CancellationException] is reported via [onError]
  * and re-thrown — cancellation always propagates.
  */
 fun <A> Kap<A>.traced(
-    name: String,
-    onStart: (name: String) -> Unit = {},
-    onSuccess: (name: String, duration: Duration) -> Unit = { _, _ -> },
-    onError: (name: String, duration: Duration, error: Throwable) -> Unit = { _, _, _ -> },
+    name: OperationName,
+    onStart: (OperationName) -> Unit = {},
+    onSuccess: (OperationName, Duration) -> Unit = { _, _ -> },
+    onError: (OperationName, Duration, Throwable) -> Unit = { _, _, _ -> },
 ): Kap<A> = Kap {
     onStart(name)
     val mark = TimeSource.Monotonic.markNow()
@@ -49,15 +56,15 @@ fun <A> Kap<A>.traced(
  * ```
  * val tracer = KapTracer { event ->
  *     when (event) {
- *         is TraceEvent.Started -> logger.info("${event.name} started")
- *         is TraceEvent.Succeeded -> metrics.timer(event.name).record(event.duration)
- *         is TraceEvent.Failed -> logger.error("${event.name} failed", event.error)
+ *         is TraceEvent.Started -> logger.info("${event.name.value} started")
+ *         is TraceEvent.Succeeded -> metrics.timer(event.name.value).record(event.duration)
+ *         is TraceEvent.Failed -> logger.error("${event.name.value} failed", event.error)
  *     }
  * }
  *
  * kap(::Result)
- *     .with { fetchUser().traced("user", tracer) }
- *     .with { fetchCart().traced("cart", tracer) }
+ *     .with { fetchUser().traced(OperationName("user"), tracer) }
+ *     .with { fetchCart().traced(OperationName("cart"), tracer) }
  * ```
  */
 fun interface KapTracer {
@@ -68,11 +75,11 @@ fun interface KapTracer {
  * Lifecycle events emitted by [traced].
  */
 sealed class TraceEvent {
-    abstract val name: String
+    abstract val name: OperationName
 
-    data class Started(override val name: String) : TraceEvent()
-    data class Succeeded(override val name: String, val duration: Duration) : TraceEvent()
-    data class Failed(override val name: String, val duration: Duration, val error: Throwable) : TraceEvent()
+    data class Started(override val name: OperationName) : TraceEvent()
+    data class Succeeded(override val name: OperationName, val duration: Duration) : TraceEvent()
+    data class Failed(override val name: OperationName, val duration: Duration, val error: Throwable) : TraceEvent()
 }
 
 /**
@@ -80,7 +87,7 @@ sealed class TraceEvent {
  *
  * Convenience overload that delegates to the three-callback [traced] variant.
  */
-fun <A> Kap<A>.traced(name: String, tracer: KapTracer): Kap<A> =
+fun <A> Kap<A>.traced(name: OperationName, tracer: KapTracer): Kap<A> =
     traced(
         name = name,
         onStart = { tracer.onEvent(TraceEvent.Started(it)) },

@@ -266,7 +266,7 @@ open class CoreBenchmark {
     }
 
     @Benchmark fun kap_traverse_bounded_20_c5(): String = runBlocking {
-                (1..20).toList().traverse(concurrency = 5) { i ->
+                (1..20).toList().traverse(concurrency = Concurrency(5)) { i ->
             Kap { networkCall("item-$i", 30) }
         }.map { it.joinToString("|") }.evalGraph()
     }
@@ -511,7 +511,7 @@ open class CoreBenchmark {
     }
 
     @Benchmark fun kap_traverseSettled_bounded_20_c5(): List<Result<String>> = runBlocking {
-                (1..20).toList().traverseSettled(5) { i ->
+                (1..20).toList().traverseSettled(Concurrency(5)) { i ->
             Kap { networkCall("item-$i", 30) }
         }.evalGraph()
     }
@@ -552,13 +552,13 @@ open class CoreBenchmark {
 
     @Benchmark fun kap_flow_mapKap_c5_10(): List<String> = runBlocking {
         flowOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10)
-            .mapKap(concurrency = 5) { n -> Kap { networkCall("item-$n", 30) } }
+            .mapKap(concurrency = Concurrency(5)) { n -> Kap { networkCall("item-$n", 30) } }
             .toList()
     }
 
     @Benchmark fun kap_flow_mapKapOrdered_c5_10(): List<String> = runBlocking {
         flowOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10)
-            .mapKapOrdered(concurrency = 5) { n -> Kap { networkCall("item-$n", 30) } }
+            .mapKapOrdered(concurrency = Concurrency(5)) { n -> Kap { networkCall("item-$n", 30) } }
             .toList()
     }
 
@@ -570,7 +570,7 @@ open class CoreBenchmark {
 
     @Benchmark fun kap_flow_mapKap_overhead_10(): List<String> = runBlocking {
         flowOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10)
-            .mapKap(concurrency = 5) { n -> Kap { compute(n) } }
+            .mapKap(concurrency = Concurrency(5)) { n -> Kap { compute(n) } }
             .toList()
     }
 

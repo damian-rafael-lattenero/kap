@@ -72,7 +72,7 @@ KAP doesn't replace `kotlinx.coroutines` — it uses it internally. `.evalGraph(
         .evalGraph()
     ```
 
-## Bounded concurrency: `Semaphore` → `traverse(concurrency)`
+## Bounded concurrency: `Semaphore` → `traverse(Concurrency(n))`
 
 === "Raw Coroutines"
 
@@ -90,7 +90,7 @@ KAP doesn't replace `kotlinx.coroutines` — it uses it internally. `.evalGraph(
 === "KAP"
 
     ```kotlin
-    val results = userIds.traverse(concurrency = 10) { id ->
+    val results = userIds.traverse(concurrency = Concurrency(10)) { id ->
         Kap { fetchUser(id) }
     }.evalGraph()
     ```

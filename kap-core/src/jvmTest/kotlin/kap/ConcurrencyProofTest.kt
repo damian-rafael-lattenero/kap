@@ -62,7 +62,7 @@ class ConcurrencyProofTest {
 
     @Test
     fun `traverse with concurrency 3 over 9 items takes 3x longer than unbounded`() = runTest {
-        (1..9).toList().traverse(3) { i ->
+        (1..9).toList().traverse(Concurrency(3)) { i ->
                 Kap { delay(30); "v$i" }
             }.evalGraph()
         // Bounded (3 at a time, 9 items, 30ms each): 3 batches × 30ms = 90ms

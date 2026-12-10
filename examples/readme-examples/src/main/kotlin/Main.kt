@@ -724,7 +724,7 @@ suspend fun featureTraverse() {
 
     val userIds = (1..10).toList()
 
-    val results = userIds.traverse(concurrency = 3) { id ->
+    val results = userIds.traverse(concurrency = Concurrency(3)) { id ->
             Kap { delay(20); "user-$id" }
         }.evalGraph()
     println("  traverse(c=3): ${results.size} users fetched\n")
@@ -1039,7 +1039,7 @@ suspend fun featureTraverseDiscard() {
     val ids = listOf(1, 2, 3, 4, 5)
     val processed = mutableListOf<Int>()
 
-    ids.traverseDiscard(concurrency = 3) { id ->
+    ids.traverseDiscard(concurrency = Concurrency(3)) { id ->
             Kap { delay(10); synchronized(processed) { processed.add(id) } }
         }.evalGraph()
     println("  traverseDiscard processed: $processed (fire-and-forget, results discarded)\n")
@@ -1058,7 +1058,7 @@ suspend fun featureSequence() {
         Kap { delay(10); "gamma" },
     )
 
-    val results: List<String> = computations.sequence(concurrency = 2).evalGraph()
+    val results: List<String> = computations.sequence(concurrency = Concurrency(2)).evalGraph()
     println("  sequence(c=2): $results\n")
 }
 
@@ -1185,7 +1185,7 @@ suspend fun featureFlowMapEffect() {
     println("=== Feature: Flow.mapKap (concurrent) ===\n")
 
     val results = (1..5).asFlow()
-        .mapKap(concurrency = 3) { id -> Kap { delay(20); "user-$id" } }
+        .mapKap(concurrency = Concurrency(3)) { id -> Kap { delay(20); "user-$id" } }
         .toList()
     println("  mapKap(c=3): $results\n")
 }
@@ -1198,7 +1198,7 @@ suspend fun featureFlowMapEffectOrdered() {
     println("=== Feature: Flow.mapKapOrdered (ordered) ===\n")
 
     val results = flowOf("a", "b", "c", "d", "e")
-        .mapKapOrdered(concurrency = 3) { s ->
+        .mapKapOrdered(concurrency = Concurrency(3)) { s ->
             Kap { delay((50 - s[0].code % 5 * 10).toLong()); s.uppercase() }
         }
         .toList()
@@ -1292,9 +1292,9 @@ suspend fun featureOnAndNamed() {
     val result = Kap.of { a: String -> { b: String -> "$a|$b" } }
             .with(Kap { delay(20); "io-result" }
                 .on(Dispatchers.IO)
-                .named("io-task"))
+                .named(OperationName("io-task")))
             .with(Kap { delay(15); "default-result" }
-                .named("default-task"))
+                .named(OperationName("default-task")))
             .evalGraph()
     println("  on/named: $result\n")
 }
@@ -1339,15 +1339,15 @@ suspend fun featureTraced() {
     val events = mutableListOf<String>()
     val tracer = KapTracer { event ->
         when (event) {
-            is TraceEvent.Started -> events.add("started:${event.name}")
-            is TraceEvent.Succeeded -> events.add("ok:${event.name}(${event.duration.inWholeMilliseconds}ms)")
-            is TraceEvent.Failed -> events.add("fail:${event.name}")
+            is TraceEvent.Started -> events.add("started:${event.name.value}")
+            is TraceEvent.Succeeded -> events.add("ok:${event.name.value}(${event.duration.inWholeMilliseconds}ms)")
+            is TraceEvent.Failed -> events.add("fail:${event.name.value}")
         }
     }
 
     val result = Kap.of { a: String -> { b: String -> "$a|$b" } }
-            .with(Kap { delay(30); "user-data" }.traced("fetchUser", tracer))
-            .with(Kap { delay(20); "cart-data" }.traced("fetchCart", tracer))
+            .with(Kap { delay(30); "user-data" }.traced(OperationName("fetchUser"), tracer))
+            .with(Kap { delay(20); "cart-data" }.traced(OperationName("fetchCart"), tracer))
             .evalGraph()
     println("  traced result: $result")
     println("  trace events: $events\n")
@@ -2017,7 +2017,7 @@ suspend fun readmeComposableSuperpowers() {
 
     // Bounded concurrency — traverse
     val userIds = (1..20).toList()
-    val users = userIds.traverse(concurrency = 5) { id ->
+    val users = userIds.traverse(concurrency = Concurrency(5)) { id ->
         Kap { fetchUserById(id) }
     }.evalGraph()
     println("  traverse: ${users.size} users fetched")

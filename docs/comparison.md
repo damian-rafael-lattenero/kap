@@ -35,7 +35,7 @@ KAP doesn't replace Arrow or raw coroutines — it solves **multi-phase parallel
 | Retry + backoff | Manual loop (~20 lines) | `Schedule` | **`Schedule` (composable in chain)** |
 | Resource safety | try/finally nesting | `Resource` monad | **`bracket` / `Resource` (parallel)** |
 | Racing | Complex `select` | `raceN` | **`raceN` + `raceEither`** |
-| Bounded traversal | Manual Semaphore | `parMap(concurrency)` | **`traverse(concurrency)`** |
+| Bounded traversal | Manual Semaphore | `parMap(concurrency)` | **`traverse(Concurrency(n))`** |
 | Circuit breaker | Manual state machine (~50 lines) | Separate module | **Composable in chain** |
 | Flat multi-phase code | No | No | **Yes** |
 | Multiplatform | Yes | Partial | **JVM, JS, WASM, Native, iOS** |

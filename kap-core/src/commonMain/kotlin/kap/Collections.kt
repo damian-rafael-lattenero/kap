@@ -51,8 +51,8 @@ fun <A, B> Iterable<A>.traverse(f: (A) -> Kap<B>): Kap<List<B>> = Kap {
  *
  * @param concurrency maximum number of computations running simultaneously
  */
-fun <A, B> Iterable<A>.traverse(concurrency: Int, f: (A) -> Kap<B>): Kap<List<B>> = Kap {
-    val semaphore = Semaphore(concurrency)
+fun <A, B> Iterable<A>.traverse(concurrency: Concurrency, f: (A) -> Kap<B>): Kap<List<B>> = Kap {
+    val semaphore = Semaphore(concurrency.value)
     map { a -> async { semaphore.withPermit { with(f(a)) { execute() } } } }.awaitAll()
 }
 
@@ -71,8 +71,8 @@ fun <A> Iterable<Kap<A>>.sequence(): Kap<List<A>> = Kap {
  *
  * @param concurrency maximum number of computations running simultaneously
  */
-fun <A> Iterable<Kap<A>>.sequence(concurrency: Int): Kap<List<A>> = Kap {
-    val semaphore = Semaphore(concurrency)
+fun <A> Iterable<Kap<A>>.sequence(concurrency: Concurrency): Kap<List<A>> = Kap {
+    val semaphore = Semaphore(concurrency.value)
     map { c -> async { semaphore.withPermit { with(c) { execute() } } } }.awaitAll()
 }
 
@@ -92,7 +92,7 @@ fun <A> Iterable<A>.traverseDiscard(f: (A) -> Kap<Unit>): Kap<Unit> =
 /**
  * Like [traverseDiscard] but limits the number of concurrent computations.
  */
-fun <A> Iterable<A>.traverseDiscard(concurrency: Int, f: (A) -> Kap<Unit>): Kap<Unit> =
+fun <A> Iterable<A>.traverseDiscard(concurrency: Concurrency, f: (A) -> Kap<Unit>): Kap<Unit> =
     traverse(concurrency, f).map { }
 
 /**
@@ -105,7 +105,7 @@ fun Iterable<Kap<Unit>>.sequenceDiscard(): Kap<Unit> =
 /**
  * Like [sequenceDiscard] but limits the number of concurrent computations.
  */
-fun Iterable<Kap<Unit>>.sequenceDiscard(concurrency: Int): Kap<Unit> =
+fun Iterable<Kap<Unit>>.sequenceDiscard(concurrency: Concurrency): Kap<Unit> =
     sequence(concurrency).map { }
 
 // ── traverseSettled / sequenceSettled: collect ALL results (no cancellation) ──
@@ -141,8 +141,8 @@ fun <A, B> Iterable<A>.traverseSettled(f: (A) -> Kap<B>): Kap<List<Result<B>>> =
  *
  * @param concurrency maximum number of computations running simultaneously
  */
-fun <A, B> Iterable<A>.traverseSettled(concurrency: Int, f: (A) -> Kap<B>): Kap<List<Result<B>>> = Kap {
-    val semaphore = Semaphore(concurrency)
+fun <A, B> Iterable<A>.traverseSettled(concurrency: Concurrency, f: (A) -> Kap<B>): Kap<List<Result<B>>> = Kap {
+    val semaphore = Semaphore(concurrency.value)
     kotlinx.coroutines.supervisorScope {
         map { a -> async { semaphore.withPermit { settledBody { f(a).executeIsolated() } } } }.awaitAll()
     }
@@ -160,7 +160,7 @@ fun <A> Iterable<Kap<A>>.sequenceSettled(): Kap<List<Result<A>>> =
 /**
  * Like [sequenceSettled] but limits the number of concurrent computations.
  */
-fun <A> Iterable<Kap<A>>.sequenceSettled(concurrency: Int): Kap<List<Result<A>>> =
+fun <A> Iterable<Kap<A>>.sequenceSettled(concurrency: Concurrency): Kap<List<Result<A>>> =
     traverseSettled(concurrency) { it }
 
 /**
@@ -186,4 +186,4 @@ private inline fun <A> settledBody(body: () -> A): Result<A> = try {
 // naming that implies "parallel map" as a special operation, but in this
 // library ALL collection operations are parallel by default. The name
 // `traverse` makes the Haskell heritage explicit and avoids suggesting
-// that a non-`par` variant exists. Use `traverse(f)` or `traverse(n, f)`.
+// that a non-`par` variant exists. Use `traverse(f)` or `traverse(Concurrency(n), f)`.

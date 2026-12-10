@@ -127,7 +127,7 @@ class Phase6Test {
     @Test
     fun `traverse_ with concurrency limit`() = runTest {
         val log = mutableListOf<Int>()
-        (1..6).toList().traverseDiscard(3) { i ->
+        (1..6).toList().traverseDiscard(Concurrency(3)) { i ->
                 Kap {
                     delay(50.milliseconds)
                     synchronized(log) { log.add(i) }
@@ -157,7 +157,7 @@ class Phase6Test {
         val computations: List<Kap<Unit>> = (1..4).map { i ->
             Kap { delay(50.milliseconds); synchronized(log) { log.add("$i") }; Unit }
         }
-        computations.sequenceDiscard(2).evalGraph()
+        computations.sequenceDiscard(Concurrency(2)).evalGraph()
         // 4 items, concurrency 2 → 2 batches × 50ms = 100ms
         assertTrue(currentTime >= 100)
         assertEquals(4, log.size)

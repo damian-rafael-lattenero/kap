@@ -24,7 +24,7 @@ class KapProcessTest {
 
     @Test
     fun `a suspend offer waits for a consumer`() = runTest {
-        val process = KapProcess<Int>("rendezvous")
+        val process = KapProcess<Int>(MailboxName("rendezvous"))
         var offered = false
         val offer = launch { process.offer(1); offered = true }
 
@@ -39,7 +39,7 @@ class KapProcessTest {
 
     @Test
     fun `a buffer offer suspends only when the buffer is full`() = runTest {
-        val process = KapProcess<Int>("buffered", Backpressure.Buffer(BufferCapacity.slots(1)))
+        val process = KapProcess<Int>(MailboxName("buffered"), Backpressure.Buffer(BufferCapacity.slots(1)))
         var firstAccepted = false
         var secondAccepted = false
 
@@ -61,7 +61,7 @@ class KapProcessTest {
 
     @Test
     fun `a lossy offer never suspends even when the buffer is full`() = runTest {
-        val process = KapProcess<Int>("lossy", Backpressure.Conflate)
+        val process = KapProcess<Int>(MailboxName("lossy"), Backpressure.Conflate)
         var done = false
         val offers = launch { repeat(100) { process.offer(it) }; done = true }
 
@@ -72,7 +72,7 @@ class KapProcessTest {
 
     @Test
     fun `conflate keeps the newest while the consumer is busy and counts the superseded one`() = runTest {
-        val process = KapProcess<Int>("conflate", Backpressure.Conflate)
+        val process = KapProcess<Int>(MailboxName("conflate"), Backpressure.Conflate)
         val received = mutableListOf<Int>()
         val worker = launch {
             process.consume {
@@ -98,9 +98,9 @@ class KapProcessTest {
     fun `an item exceeding its budget is abandoned at exactly the budget and the drain continues`() = runTest {
         val events = mutableListOf<MailboxEvent<String>>()
         val process = KapProcess<String>(
-            name = "budgeted",
+            name = MailboxName("budgeted"),
             backpressure = Backpressure.Buffer(BufferCapacity.slots(4)),
-            itemBudget = 1.seconds,
+            itemBudget = ItemBudget(1.seconds),
             observe = { events += it },
         )
         val received = mutableListOf<String>()
@@ -136,7 +136,7 @@ class KapProcessTest {
     @Test
     fun `a failing item is reported, isolated, and never restarts the process`() = runTest {
         val events = mutableListOf<MailboxEvent<String>>()
-        val process = KapProcess<String>("isolated", observe = { events += it })
+        val process = KapProcess<String>(MailboxName("isolated"), observe = { events += it })
         val received = mutableListOf<String>()
         val handle = process.asProcess(
             handler = { item ->
@@ -161,7 +161,7 @@ class KapProcessTest {
 
     @Test
     fun `the heartbeat beats while the drain runs and stops with the process`() = runTest {
-        val process = KapProcess<String>("heartbeat")
+        val process = KapProcess<String>(MailboxName("heartbeat"))
         var beats = 0
         val handle = process.asProcess(
             handler = { delay(3.5.seconds) },
@@ -181,7 +181,7 @@ class KapProcessTest {
 
     @Test
     fun `close completes the process normally after the buffered items`() = runTest {
-        val process = KapProcess<Int>("drain", Backpressure.Buffer(BufferCapacity.slots(8)))
+        val process = KapProcess<Int>(MailboxName("drain"), Backpressure.Buffer(BufferCapacity.slots(8)))
         val received = mutableListOf<Int>()
         val handle = process.asProcess(
             handler = { received += it },
@@ -199,7 +199,7 @@ class KapProcessTest {
 
     @Test
     fun `stop during a handler cancels it and is not a failure`() = runTest {
-        val process = KapProcess<Int>("stopped")
+        val process = KapProcess<Int>(MailboxName("stopped"))
         var finallyRan = false
         val handle = process.asProcess(
             handler = {
@@ -227,7 +227,7 @@ class KapProcessTest {
     @Test
     fun `a CancellationException from the handler propagates and is not an item failure`() = runTest {
         val events = mutableListOf<MailboxEvent<Int>>()
-        val process = KapProcess<Int>("ce", observe = { events += it })
+        val process = KapProcess<Int>(MailboxName("ce"), observe = { events += it })
         val handle = process.asProcess(
             handler = { throw CancellationException("handler says stop") },
             restart = RestartPolicy.constant(RestartDelay(1.seconds)),
@@ -245,7 +245,7 @@ class KapProcessTest {
     fun `a fatal drain error restarts the drain under the policy`() = runTest {
         var calls = 0
         val received = mutableListOf<Int>()
-        val process = KapProcess<Int>("fatal")
+        val process = KapProcess<Int>(MailboxName("fatal"))
         val handle = process.asProcess(
             handler = { item ->
                 calls += 1
@@ -267,7 +267,7 @@ class KapProcessTest {
 
     @Test
     fun `a second consumer is rejected`() = runTest {
-        val process = KapProcess<Int>("single-consumer")
+        val process = KapProcess<Int>(MailboxName("single-consumer"))
         val first = launch { process.consume { } }
         runCurrent()
 
@@ -277,7 +277,10 @@ class KapProcessTest {
 
     @Test
     fun `an unlawful item budget cannot be expressed`() {
-        assertFailsWith<IllegalArgumentException> { KapProcess<Int>("zero-budget", itemBudget = ZERO) }
-        assertFailsWith<IllegalArgumentException> { KapProcess<Int>("negative-budget", itemBudget = (-1).seconds) }
+        assertEquals(
+            "item budget must be strictly positive, was 0s",
+            assertFailsWith<IllegalArgumentException> { ItemBudget(ZERO) }.message,
+        )
+        assertFailsWith<IllegalArgumentException> { ItemBudget((-1).seconds) }
     }
 }

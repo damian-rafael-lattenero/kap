@@ -43,16 +43,16 @@ A drain asks a source for work until the source has none left. `pollUntilQuiet` 
 KapStream.pollUntilQuiet(
     progress = {
         val count = consumer.pollOnce()
-        Progress(total = count, quiet = count == 0)
+        Progress(TotalItems(count), if (count == 0) ProgressState.Quiet else ProgressState.Working)
     },
     schedule = Schedule.spaced<Progress>(Delay(50.milliseconds)) and
-        Schedule.debounce<Progress>(QuietWindow(3)) { it.quiet },   // the quiet window: 3 empty polls in a row
+        Schedule.debounce<Progress>(QuietWindow(3)) { it.state is ProgressState.Quiet },   // the quiet window: 3 empty polls in a row
 ).drainTo(sink)
 ```
 
 The quiet window is a policy value (`Schedule.debounce`, see the kap-resilience page), not a counter in the loop. The laws (virtual time, `KapStreamPollUntilQuietTest`):
 
-1. **Work-only emission.** Exactly the reports with `quiet = false` are emitted, in poll order; a quiet report carries nothing and is never emitted.
+1. **Work-only emission.** Exactly the reports with `state` `ProgressState.Working` are emitted, in poll order; a quiet report carries nothing and is never emitted.
 2. **Quiet-driven termination.** With the canonical policy the stream completes exactly on the `n`-th consecutive quiet poll and nothing is polled or emitted after it — a transient empty poll does not end the drain. A budget (`Schedule.times(RepeatCount(n))`, `withMaxDuration(...)`) is an explicit early stop.
 3. **Cadence.** The wait between polls is exactly the schedule's `Continue` delay; `Done` waits nothing.
 4. **Failure propagates.** A failing poll fails the stream (each poll is an isolated run).
@@ -63,9 +63,9 @@ The quiet window is a policy value (`Schedule.debounce`, see the kap-resilience 
 ```kotlin
 users
     .filterKap { user -> Kap { !user.isDeleted } }          // sequential, order preserved
-    .mapKap(concurrency = 8) { user -> Kap { enrich(user) } } // completion order
-    .mapKapOrdered(concurrency = 8) { user -> Kap { charge(user) } } // upstream order
-    .flatMapKap(concurrency = 4) { id -> loadRelated(id) }   // merges inner streams
+    .mapKap(concurrency = Concurrency(8)) { user -> Kap { enrich(user) } } // completion order
+    .mapKapOrdered(concurrency = Concurrency(8)) { user -> Kap { charge(user) } } // upstream order
+    .flatMapKap(concurrency = Concurrency(4)) { id -> loadRelated(id) }   // merges inner streams
     .collectAsKap()
     .evalGraph()
 ```
@@ -73,7 +73,7 @@ users
 | Stage | Order | Notes |
 |---|---|---|
 | `filterKap { Kap<Boolean> }` | upstream | sequential predicate |
-| `mapKap(concurrency)` | completion | `concurrency = 1` is sequential and exact |
+| `mapKap(concurrency)` | completion | `Concurrency(1)` is sequential and exact |
 | `mapKapOrdered(concurrency)` | upstream | buffers completed results until earlier ones finish |
 | `flatMapKap(concurrency) { KapStream }` | completion | merges inner streams, bounded in-flight |
 
@@ -128,7 +128,7 @@ Every stage takes a `backpressure` parameter; it defaults to `Backpressure.Suspe
 ```kotlin
 source
     .buffer(BufferCapacity.slots(64))   // exact, decoupled: the producer waits when full
-    .mapKap(concurrency = 4) { value -> Kap { transform(value) } }
+    .mapKap(concurrency = Concurrency(4)) { value -> Kap { transform(value) } }
     .conflate()                         // keep only the latest while the consumer is busy
     .drainTo(viewerChannel)
 ```
@@ -147,7 +147,7 @@ All strategies preserve the upstream order of the elements they keep, and never 
 ```kotlin
 // per-stage naming: the map stage's input uses a 32-slot exact buffer
 KapStream.from(events)
-    .mapKap(concurrency = 4, backpressure = Backpressure.Buffer(BufferCapacity.slots(32))) { e ->
+    .mapKap(concurrency = Concurrency(4), backpressure = Backpressure.Buffer(BufferCapacity.slots(32))) { e ->
         Kap { handle(e) }
     }
     .dropLatest(capacity = SlotCount(8))   // explicitly lossy downstream: freshness of the oldest wins
@@ -175,10 +175,10 @@ data class EnforceMode(val taskId: String) : Command
 data class RefreshMenu(val taskId: String, val options: List<Option>) : Command
 
 val mailbox = KapProcess<Command>(
-    name = "stream-effects",
+    name = MailboxName("stream-effects"),
     // exact: the producer waits when full
     backpressure = Backpressure.Buffer(BufferCapacity.slots(256)),
-    itemBudget = 45.seconds,                    // a stuck effect is abandoned, never the loop
+    itemBudget = ItemBudget(45.seconds),         // a stuck effect is abandoned, never the loop
     observe = { event -> log(event) },          // drops, failures, timeouts as a typed ADT
 )
 
@@ -196,7 +196,7 @@ coroutineScope {
 | `offer` | Non-throwing; suspends exactly where the strategy says; lossy strategies drop and increment `dropped` (`StateFlow<Long>`). |
 | Consumer | One sequential `consume` (a second is rejected): at most one handler at a time, FIFO. |
 | Failure | `Exception` from the handler → `MailboxEvent.Failed`, the loop continues, no process restart. `CancellationException` propagates. |
-| Budget | An item over `itemBudget` is cancelled and reported as `MailboxEvent.TimedOut`; its `finally` runs. |
+| Budget | An item over `itemBudget` (`ItemBudget`, strictly positive; `ItemBudget(Duration.INFINITE)` disables it) is cancelled and reported as `MailboxEvent.TimedOut`; its `finally` runs. |
 | Lifecycle | `close()` drains and completes the process normally; `stop()`/scope cancellation are never failures; a fatal drain error restarts under the `RestartPolicy`; the heartbeat beats while the drain runs. |
 
 The laws (`LAWS.md` — KapProcess laws): exact strategies never drop, lossy strategies drop only what they advertise and count every loss, at-most-one handler, failure isolation, budget honesty, and the Process lifecycle. Proven in `KapProcessLawsTest` (property-checked, virtual time) and `KapProcessTest`.

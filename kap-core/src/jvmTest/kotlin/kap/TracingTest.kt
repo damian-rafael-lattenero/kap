@@ -16,10 +16,10 @@ class TracingTest {
         val events = mutableListOf<String>()
 
         val result = Kap.of(42).traced(
-                name = "compute",
-                onStart = { events += "start:$it" },
-                onSuccess = { name, _ -> events += "success:$name" },
-                onError = { name, _, _ -> events += "error:$name" },
+                name = OperationName("compute"),
+                onStart = { events += "start:${it.value}" },
+                onSuccess = { name, _ -> events += "success:${name.value}" },
+                onError = { name, _, _ -> events += "error:${name.value}" },
             ).evalGraph()
 
         assertEquals(42, result)
@@ -33,10 +33,10 @@ class TracingTest {
         val result = runCatching {
             Kap<String> { throw IllegalStateException("boom") }
                     .traced(
-                        name = "failing",
-                        onStart = { events += "start:$it" },
-                        onSuccess = { name, _ -> events += "success:$name" },
-                        onError = { name, _, e -> events += "error:$name:${e.message}" },
+                        name = OperationName("failing"),
+                        onStart = { events += "start:${it.value}" },
+                        onSuccess = { name, _ -> events += "success:${name.value}" },
+                        onError = { name, _, e -> events += "error:${name.value}:${e.message}" },
                     ).evalGraph()
         }
 
@@ -52,10 +52,10 @@ class TracingTest {
         val result = runCatching {
             Kap<String> { throw CancellationException("cancelled") }
                     .traced(
-                        name = "cancelled-op",
-                        onStart = { events += "start:$it" },
-                        onSuccess = { name, _ -> events += "success:$name" },
-                        onError = { name, _, _ -> events += "error:$name" },
+                        name = OperationName("cancelled-op"),
+                        onStart = { events += "start:${it.value}" },
+                        onSuccess = { name, _ -> events += "success:${name.value}" },
+                        onError = { name, _, _ -> events += "error:${name.value}" },
                     ).evalGraph()
         }
 
@@ -69,7 +69,7 @@ class TracingTest {
         var recordedDuration: kotlin.time.Duration? = null
 
         Kap { delay(10.milliseconds); "done" }.traced(
-                name = "timed",
+                name = OperationName("timed"),
                 onSuccess = { _, duration -> recordedDuration = duration },
             ).evalGraph()
 
@@ -81,14 +81,14 @@ class TracingTest {
         val events = mutableListOf<TraceEvent>()
         val tracer = KapTracer { events += it }
 
-        val result = Kap.of(99).traced("op", tracer).evalGraph()
+        val result = Kap.of(99).traced(OperationName("op"), tracer).evalGraph()
 
         assertEquals(99, result)
         assertEquals(2, events.size)
         assertTrue(events[0] is TraceEvent.Started)
-        assertEquals("op", events[0].name)
+        assertEquals(OperationName("op"), events[0].name)
         assertTrue(events[1] is TraceEvent.Succeeded)
-        assertEquals("op", events[1].name)
+        assertEquals(OperationName("op"), events[1].name)
     }
 
     @Test
@@ -98,14 +98,14 @@ class TracingTest {
 
         val result = runCatching {
             Kap<String> { throw RuntimeException("fail") }
-                    .traced("broken", tracer).evalGraph()
+                    .traced(OperationName("broken"), tracer).evalGraph()
         }
 
         assertTrue(result.isFailure)
         assertEquals(2, events.size)
         assertTrue(events[0] is TraceEvent.Started)
         val failed = events[1] as TraceEvent.Failed
-        assertEquals("broken", failed.name)
+        assertEquals(OperationName("broken"), failed.name)
         assertEquals("fail", failed.error.message)
     }
 
@@ -115,8 +115,20 @@ class TracingTest {
         val succeeded = mutableListOf<String>()
 
         val result = Kap.of { a: Int -> { b: Int -> a + b } }
-                .with(Kap.of(10).traced("left", onStart = { started += it }, onSuccess = { n, _ -> succeeded += n }))
-                .with(Kap.of(20).traced("right", onStart = { started += it }, onSuccess = { n, _ -> succeeded += n })).evalGraph()
+                .with(
+                    Kap.of(10).traced(
+                        OperationName("left"),
+                        onStart = { started += it.value },
+                        onSuccess = { n, _ -> succeeded += n.value },
+                    ),
+                )
+                .with(
+                    Kap.of(20).traced(
+                        OperationName("right"),
+                        onStart = { started += it.value },
+                        onSuccess = { n, _ -> succeeded += n.value },
+                    ),
+                ).evalGraph()
 
         assertEquals(30, result)
         assertTrue("left" in started)

@@ -50,7 +50,9 @@ class IsolationLawsTest {
         val unbounded = listOf("a", "b").traverseSettled { if (it == "a") nested() else Kap { listOf(0) } }.evalGraph()
         assertTrue(unbounded[0].isFailure)
         assertEquals(listOf(0), unbounded[1].getOrThrow())
-        val bounded = listOf("a", "b").traverseSettled(1) { if (it == "a") nested() else Kap { listOf(0) } }.evalGraph()
+        val bounded = listOf("a", "b")
+            .traverseSettled(Concurrency(1)) { if (it == "a") nested() else Kap { listOf(0) } }
+            .evalGraph()
         assertTrue(bounded[0].isFailure)
         assertEquals(listOf(0), bounded[1].getOrThrow())
     }

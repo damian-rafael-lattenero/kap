@@ -29,7 +29,7 @@ import kotlin.time.Duration.Companion.seconds
  *    oldest `n`; every strategy preserves upstream order among the elements
  *    it keeps and never duplicates one.
  * 3. **Order.** `mapKapOrdered` preserves upstream order for every
- *    concurrency; `mapKap(concurrency = 1)` and `filterKap` preserve it; the
+ *    concurrency; `mapKap(concurrency = Concurrency(1))` and `filterKap` preserve it; the
  *    concurrent `mapKap` preserves the multiset.
  * 4. **Cancellation propagates** through every channel boundary to the source
  *    (proven in [KapStreamTest]).
@@ -73,7 +73,7 @@ class KapStreamLawsTest {
         checkAll(Arb.int(1..8), Arb.int(1..25)) { concurrency, count ->
             val input = (1..count).toList()
             val output = KapStream.from(input.asFlow())
-                .mapKapOrdered(concurrency) { value ->
+                .mapKapOrdered(Concurrency(concurrency)) { value ->
                     Kap { delay(((count + 1 - value) * 3).milliseconds); value }
                 }
                 .collectAsKap()
@@ -88,7 +88,7 @@ class KapStreamLawsTest {
         checkAll(Arb.int(1..8), Arb.int(1..25)) { concurrency, count ->
             val input = (1..count).toList()
             val output = KapStream.from(input.asFlow())
-                .mapKap(concurrency) { value -> Kap { delay((value % 3).milliseconds); value } }
+                .mapKap(Concurrency(concurrency)) { value -> Kap { delay((value % 3).milliseconds); value } }
                 .collectAsKap()
                 .evalGraph()
 

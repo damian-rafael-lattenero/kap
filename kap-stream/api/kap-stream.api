@@ -112,6 +112,20 @@ public final class kap/EmittedSource {
 	public final fun every (Lkap/Schedule;)Lkap/KapStream;
 }
 
+public final class kap/ItemBudget {
+	public static final synthetic fun box-impl (J)Lkap/ItemBudget;
+	public static fun constructor-impl (J)J
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (JLjava/lang/Object;)Z
+	public static final fun equals-impl0 (JJ)Z
+	public final fun getValue-UwyO8pc ()J
+	public fun hashCode ()I
+	public static fun hashCode-impl (J)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (J)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()J
+}
+
 public final class kap/KapProcess {
 	public synthetic fun <init> (Ljava/lang/String;Lkap/Backpressure;JLkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public synthetic fun <init> (Ljava/lang/String;Lkap/Backpressure;JLkotlin/jvm/functions/Function1;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -121,8 +135,8 @@ public final class kap/KapProcess {
 	public final fun consume (Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun getBackpressure ()Lkap/Backpressure;
 	public final fun getDropped ()Lkotlinx/coroutines/flow/StateFlow;
-	public final fun getItemBudget-UwyO8pc ()J
-	public final fun getName ()Ljava/lang/String;
+	public final fun getItemBudget-p5qBsl0 ()J
+	public final fun getName-gL4g4b8 ()Ljava/lang/String;
 	public final fun offer (Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
@@ -140,14 +154,14 @@ public final class kap/KapStream {
 	public static synthetic fun dropOldest-gIWejMU$default (Lkap/KapStream;IILjava/lang/Object;)Lkap/KapStream;
 	public final fun filterKap (Lkap/Backpressure;Lkotlin/jvm/functions/Function1;)Lkap/KapStream;
 	public static synthetic fun filterKap$default (Lkap/KapStream;Lkap/Backpressure;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lkap/KapStream;
-	public final fun flatMapKap (ILkap/Backpressure;Lkotlin/jvm/functions/Function1;)Lkap/KapStream;
-	public static synthetic fun flatMapKap$default (Lkap/KapStream;ILkap/Backpressure;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lkap/KapStream;
+	public final fun flatMapKap-R-voAUQ (ILkap/Backpressure;Lkotlin/jvm/functions/Function1;)Lkap/KapStream;
+	public static synthetic fun flatMapKap-R-voAUQ$default (Lkap/KapStream;ILkap/Backpressure;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lkap/KapStream;
 	public final fun latest-gIWejMU (I)Lkap/KapStream;
 	public static synthetic fun latest-gIWejMU$default (Lkap/KapStream;IILjava/lang/Object;)Lkap/KapStream;
-	public final fun mapKap (ILkap/Backpressure;Lkotlin/jvm/functions/Function1;)Lkap/KapStream;
-	public static synthetic fun mapKap$default (Lkap/KapStream;ILkap/Backpressure;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lkap/KapStream;
-	public final fun mapKapOrdered (ILkap/Backpressure;Lkotlin/jvm/functions/Function1;)Lkap/KapStream;
-	public static synthetic fun mapKapOrdered$default (Lkap/KapStream;ILkap/Backpressure;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lkap/KapStream;
+	public final fun mapKap-R-voAUQ (ILkap/Backpressure;Lkotlin/jvm/functions/Function1;)Lkap/KapStream;
+	public static synthetic fun mapKap-R-voAUQ$default (Lkap/KapStream;ILkap/Backpressure;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lkap/KapStream;
+	public final fun mapKapOrdered-R-voAUQ (ILkap/Backpressure;Lkotlin/jvm/functions/Function1;)Lkap/KapStream;
+	public static synthetic fun mapKapOrdered-R-voAUQ$default (Lkap/KapStream;ILkap/Backpressure;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lkap/KapStream;
 	public final fun mapNotNullKap (Lkap/Backpressure;Lkotlin/jvm/functions/Function1;)Lkap/KapStream;
 	public static synthetic fun mapNotNullKap$default (Lkap/KapStream;Lkap/Backpressure;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lkap/KapStream;
 	public final fun merge (Lkap/KapStream;)Lkap/KapStream;
@@ -206,17 +220,31 @@ public final class kap/MailboxEvent$TimedOut : kap/MailboxEvent {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class kap/MailboxName {
+	public static final synthetic fun box-impl (Ljava/lang/String;)Lkap/MailboxName;
+	public static fun constructor-impl (Ljava/lang/String;)Ljava/lang/String;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
+	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public static fun hashCode-impl (Ljava/lang/String;)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()Ljava/lang/String;
+}
+
 public final class kap/Progress {
 	public static final field Companion Lkap/Progress$Companion;
-	public fun <init> (IZ)V
-	public synthetic fun <init> (IZILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()I
-	public final fun component2 ()Z
-	public final fun copy (IZ)Lkap/Progress;
-	public static synthetic fun copy$default (Lkap/Progress;IZILjava/lang/Object;)Lkap/Progress;
+	public synthetic fun <init> (ILkap/ProgressState;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (ILkap/ProgressState;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-udUQuw4 ()I
+	public final fun component2 ()Lkap/ProgressState;
+	public final fun copy-QbntMvg (ILkap/ProgressState;)Lkap/Progress;
+	public static synthetic fun copy-QbntMvg$default (Lkap/Progress;ILkap/ProgressState;ILjava/lang/Object;)Lkap/Progress;
 	public fun equals (Ljava/lang/Object;)Z
-	public final fun getQuiet ()Z
-	public final fun getTotal ()I
+	public final fun getState ()Lkap/ProgressState;
+	public final fun getTotal-udUQuw4 ()I
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -225,8 +253,39 @@ public final class kap/Progress$Companion {
 	public final fun getQuiet ()Lkap/Progress;
 }
 
+public abstract interface class kap/ProgressState {
+}
+
+public final class kap/ProgressState$Quiet : kap/ProgressState {
+	public static final field INSTANCE Lkap/ProgressState$Quiet;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class kap/ProgressState$Working : kap/ProgressState {
+	public static final field INSTANCE Lkap/ProgressState$Working;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class kap/SlotCount {
 	public static final synthetic fun box-impl (I)Lkap/SlotCount;
+	public static fun constructor-impl (I)I
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (ILjava/lang/Object;)Z
+	public static final fun equals-impl0 (II)Z
+	public final fun getValue ()I
+	public fun hashCode ()I
+	public static fun hashCode-impl (I)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (I)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()I
+}
+
+public final class kap/TotalItems {
+	public static final synthetic fun box-impl (I)Lkap/TotalItems;
 	public static fun constructor-impl (I)I
 	public fun equals (Ljava/lang/Object;)Z
 	public static fun equals-impl (ILjava/lang/Object;)Z
