@@ -180,7 +180,7 @@ KAP doesn't replace `kotlinx.coroutines` — it uses it internally. `.evalGraph(
 
     ```kotlin
     val result = Kap { fetchUser() }.retry(
-        Schedule.times<Throwable>(3) and Schedule.exponential(100.milliseconds).jittered()
+        Schedule.times<Throwable>(RepeatCount(3)) and Schedule.exponential(Delay(100.milliseconds)).jittered()
     ).evalGraph()
     ```
 

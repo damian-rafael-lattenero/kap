@@ -25,7 +25,7 @@ while (true) {
 // compliant — the cadence is a Schedule value
 Kap { api.poll() }
     .repeatWhile { it == null }
-    .retry(Schedule.spaced(1.seconds))
+    .retry(Schedule.spaced(Delay(1.seconds)))
 ```
 
 `delay` is only matched when it is the coroutines delay (imported from

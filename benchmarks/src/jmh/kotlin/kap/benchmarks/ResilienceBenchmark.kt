@@ -63,15 +63,18 @@ open class ResilienceBenchmark {
 
     @Benchmark fun kap_retry_schedule_times(): String = runBlocking {
                 Kap { networkCall("service", 30) }
-            .retry(Schedule.times<Throwable>(3) and Schedule.spaced(kotlin.time.Duration.parse("10ms")))
+            .retry(
+                Schedule.times<Throwable>(RepeatCount(3)) and
+                    Schedule.spaced(Delay(kotlin.time.Duration.parse("10ms"))),
+            )
             .recover { "fallback" }.evalGraph()
     }
 
     @Benchmark fun kap_retry_schedule_exponential(): String = runBlocking {
                 Kap { networkCall("service", 30) }
             .retry(
-                Schedule.times<Throwable>(3)
-                    .and(Schedule.exponential(kotlin.time.Duration.parse("1ms")))
+                Schedule.times<Throwable>(RepeatCount(3))
+                    .and(Schedule.exponential(Delay(kotlin.time.Duration.parse("1ms"))))
                     .jittered()
             )
             .recover { "fallback" }.evalGraph()
@@ -82,7 +85,7 @@ open class ResilienceBenchmark {
     // ════════════════════════════════════════════════════════════════════════
 
     @Benchmark fun kap_schedule_fold(): String = runBlocking {
-        val policy = Schedule.times<Throwable>(3)
+        val policy = Schedule.times<Throwable>(RepeatCount(3))
             .fold(0) { count, _ -> count + 1 }
         var attempts = 0
                 Kap {

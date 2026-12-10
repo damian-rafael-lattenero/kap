@@ -54,7 +54,7 @@ object KapHttp {
  * ```
  * val response: HttpResponse = client
  *     .kapCall { url("https://api.example.com/v1/thing") }
- *     .retry(Schedule.exponential<Throwable>(1.seconds).withMaxDuration(30.seconds))
+ *     .retry(Schedule.exponential<Throwable>(Delay(1.seconds)).withMaxDuration(TimeBudget(30.seconds)))
  *     .withCircuitBreaker(breaker)
  *     .evalGraph()
  * ```

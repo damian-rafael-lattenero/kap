@@ -272,8 +272,8 @@ import kotlin.time.Duration.Companion.milliseconds
 suspend fun main() {
     var attempts = 0
 
-    val policy = Schedule.times<Throwable>(5) and
-        Schedule.exponential(10.milliseconds) and
+    val policy = Schedule.times<Throwable>(RepeatCount(5)) and
+        Schedule.exponential(Delay(10.milliseconds)) and
         Schedule.doWhile<Throwable> { it is RuntimeException }
 
     val result = Kap {

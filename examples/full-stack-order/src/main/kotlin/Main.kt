@@ -178,8 +178,8 @@ suspend fun main() {
 
     val validatedOrder = (validResult as Either.Right).value
 
-    val retryPolicy = Schedule.times<Throwable>(4) and
-        Schedule.exponential<Throwable>(30.milliseconds).jittered()
+    val retryPolicy = Schedule.times<Throwable>(RepeatCount(4)) and
+        Schedule.exponential<Throwable>(Delay(30.milliseconds)).jittered()
 
     val fetched = kap(::FetchedData)
         // Retry flaky inventory API with exponential backoff
@@ -213,7 +213,7 @@ suspend fun main() {
 
     val payment = Kap { processPayment(totalAmount) }
             .withCircuitBreaker(breaker)
-            .retry(Schedule.times<Throwable>(2) and Schedule.spaced(50.milliseconds))
+            .retry(Schedule.times<Throwable>(RepeatCount(2)) and Schedule.spaced(Delay(50.milliseconds)))
             .evalGraph()
 
     println("  Payment: txId=${payment.txId}, amount=$${String.format("%.2f", payment.amount)}")
@@ -274,7 +274,7 @@ suspend fun main() {
         // Phase: inventory + pricing in parallel (kap-resilience)
         .with(PlacedOrderKap.inventory from
             Kap { checkInventory(validated.item.value) }
-                .retry(Schedule.times<Throwable>(4) and Schedule.exponential(20.milliseconds))
+                .retry(Schedule.times<Throwable>(RepeatCount(4)) and Schedule.exponential(Delay(20.milliseconds)))
         )
         .with(PlacedOrderKap.pricing from
             Kap { fetchLivePricing(validated.item.value) }
@@ -284,7 +284,7 @@ suspend fun main() {
         .then(PlacedOrderKap.payment from
             Kap { processPayment(validated.qty.value * 49.99 * 0.95) }
                 .withCircuitBreaker(breaker)
-                .retry(Schedule.times<Throwable>(2) and Schedule.spaced(30.milliseconds))
+                .retry(Schedule.times<Throwable>(RepeatCount(2)) and Schedule.spaced(Delay(30.milliseconds)))
         )
         // Phase: confirmation (sequential, depends on payment)
         .then(PlacedOrderKap.confirmation from

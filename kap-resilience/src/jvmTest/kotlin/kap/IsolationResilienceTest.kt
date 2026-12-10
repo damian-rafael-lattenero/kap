@@ -24,16 +24,16 @@ class IsolationResilienceTest {
     fun `schedule retry retries a nested parallel failure and surfaces the original error`() = runTest {
         var attempts = 0
         val flaky = listOf(1, 2).traverse { n -> Kap { if (n == 2 && attempts++ < 1) throw ChildFailed() else n } }
-        assertEquals(listOf(1, 2), flaky.retry(Schedule.times(2)).evalGraph())
-        assertFailsWith<ChildFailed> { nested().retry(Schedule.times(1)).evalGraph() }
+        assertEquals(listOf(1, 2), flaky.retry(Schedule.times(RepeatCount(2))).evalGraph())
+        assertFailsWith<ChildFailed> { nested().retry(Schedule.times(RepeatCount(1))).evalGraph() }
     }
 
     @Test
     fun `retryOrElse and retryWithResult convert a nested parallel failure`() = runTest {
-        assertEquals(listOf(-1), nested().retryOrElse(Schedule.times(1)) { listOf(-1) }.evalGraph())
+        assertEquals(listOf(-1), nested().retryOrElse(Schedule.times(RepeatCount(1))) { listOf(-1) }.evalGraph())
         var attempts = 0
         val flaky = listOf(1, 2).traverse { n -> Kap { if (n == 2 && attempts++ < 1) throw ChildFailed() else n } }
-        val r = flaky.retryWithResult(Schedule.times(2)).evalGraph()
+        val r = flaky.retryWithResult(Schedule.times(RepeatCount(2))).evalGraph()
         assertEquals(listOf(1, 2), r.value)
         assertEquals(1, r.attempts) // retries, not total calls (KDoc: 0 = succeeded on first try)
     }
@@ -64,7 +64,7 @@ class IsolationResilienceTest {
         val wrapper = object : KapLike<Int> {
             override val asKap: Kap<Int> = Kap { 21 }
         }
-        assertEquals(21, wrapper.retry(Schedule.times(1)).evalGraph())
+        assertEquals(21, wrapper.retry(Schedule.times(RepeatCount(1))).evalGraph())
         assertEquals(21, wrapper.withCircuitBreaker(CircuitBreaker(maxFailures = MaxFailures(1), retryAfter = RetryAfter(1.seconds))).evalGraph())
         assertEquals(21, wrapper.timeoutRace(100.milliseconds, Kap.of(0)).evalGraph())
         assertEquals(21, wrapper.timeoutAsFailure(1.seconds).evalGraph())

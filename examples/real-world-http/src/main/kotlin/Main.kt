@@ -109,8 +109,8 @@ suspend fun main() {
 
     println("3. Retry: fetch with exponential backoff\n")
 
-    val retryPolicy = Schedule.times<Throwable>(3) and
-        Schedule.exponential(100.milliseconds)
+    val retryPolicy = Schedule.times<Throwable>(RepeatCount(3)) and
+        Schedule.exponential(Delay(100.milliseconds))
 
     val (retryResult, retryDuration) = measureTimedValue {
         Kap { fetchCatFact() }

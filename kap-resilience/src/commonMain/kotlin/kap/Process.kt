@@ -65,7 +65,7 @@ class RestartPolicy private constructor(
             require(delay > ZERO) {
                 "constant restart delay must be strictly positive (convergence law), was $delay"
             }
-            return RestartPolicy(Schedule.spaced(delay), maxRestarts)
+            return RestartPolicy(Schedule.spaced(Delay(delay)), maxRestarts)
         }
 
         /**
@@ -87,7 +87,10 @@ class RestartPolicy private constructor(
             require(base > ZERO) {
                 "exponential base must be strictly positive (convergence law), was $base"
             }
-            return RestartPolicy(Schedule.exponential(base, factor, max), maxRestarts)
+            return RestartPolicy(
+                Schedule.exponential(Delay(base), BackoffFactor(factor), MaxDelay(max)),
+                maxRestarts,
+            )
         }
     }
 }
@@ -112,7 +115,7 @@ class RestartPolicy private constructor(
  *
  * ```
  * val poller = Kap { pollOnce() }
- *     .repeat(Schedule.spaced(500.milliseconds))
+ *     .repeat(Schedule.spaced(Delay(500.milliseconds)))
  *     .process(
  *         name = "tg-poller",
  *         restart = RestartPolicy.exponential(base = 1.seconds, maxRestarts = 5),
@@ -233,13 +236,13 @@ class Process<A> internal constructor(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
-            val decision = restart.schedule.decide(attempt, e)
+            val decision = restart.schedule.decide(AttemptIndex(attempt), e)
             val terminal = terminalOf(attempt, decision, e)
             if (terminal != null) {
                 outcome.complete(Result.failure(terminal))
                 return
             }
-            val nextDelay = (decision as Schedule.Decision.Continue).delay
+            val nextDelay = (decision as Schedule.Decision.Continue).delay.value
             notifyRestart(attempt + 1, e, nextDelay)
             if (nextDelay > ZERO) delay(nextDelay)
             restarts.value = attempt + 1   // counted when the restart runs, not when scheduled

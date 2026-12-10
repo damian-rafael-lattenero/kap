@@ -52,7 +52,7 @@ class KapTimeoutException(val duration: Duration) : RuntimeException("timed out 
  * `retry`, `recover` and `settled` see it as a failure they may handle:
  *
  * ```
- * Kap { fetch() }.timeoutAsFailure(2.seconds).retry(Schedule.times(3))
+ * Kap { fetch() }.timeoutAsFailure(2.seconds).retry(Schedule.times(RepeatCount(3)))
  * ```
  */
 fun <A> Kap<A>.timeoutAsFailure(duration: Duration): Kap<A> =

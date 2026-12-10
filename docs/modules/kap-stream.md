@@ -30,10 +30,10 @@ val users = KapStream.from(userQueries.channelFlow())
 
 // poll a Kap on a schedule's cadence
 val readings = KapStream.emitted(Kap { sensor.read() })
-    .every(Schedule.spaced<Reading>(1.seconds) and Schedule.doUntil { it == Reading.CLOSED })
+    .every(Schedule.spaced<Reading>(Delay(1.seconds)) and Schedule.doUntil { it == Reading.CLOSED })
 ```
 
-`emitted(kap).every(schedule)` runs the `Kap` immediately, emits the value, then asks the schedule (with that value as input) whether to continue and how long to wait. `Schedule.times(n)` gives `n + 1` emissions; `Schedule.spaced(d)` polls forever; `doUntil { }` stops on the data.
+`emitted(kap).every(schedule)` runs the `Kap` immediately, emits the value, then asks the schedule (with that value as input) whether to continue and how long to wait. `Schedule.times(RepeatCount(n))` gives `n + 1` emissions; `Schedule.spaced(Delay(d))` polls forever; `doUntil { }` stops on the data.
 
 ## Drain sources — `pollUntilQuiet`
 
@@ -45,15 +45,15 @@ KapStream.pollUntilQuiet(
         val count = consumer.pollOnce()
         Progress(total = count, quiet = count == 0)
     },
-    schedule = Schedule.spaced<Progress>(50.milliseconds) and
-        Schedule.debounce<Progress>(3) { it.quiet },   // the quiet window: 3 empty polls in a row
+    schedule = Schedule.spaced<Progress>(Delay(50.milliseconds)) and
+        Schedule.debounce<Progress>(QuietWindow(3)) { it.quiet },   // the quiet window: 3 empty polls in a row
 ).drainTo(sink)
 ```
 
 The quiet window is a policy value (`Schedule.debounce`, see the kap-resilience page), not a counter in the loop. The laws (virtual time, `KapStreamPollUntilQuietTest`):
 
 1. **Work-only emission.** Exactly the reports with `quiet = false` are emitted, in poll order; a quiet report carries nothing and is never emitted.
-2. **Quiet-driven termination.** With the canonical policy the stream completes exactly on the `n`-th consecutive quiet poll and nothing is polled or emitted after it — a transient empty poll does not end the drain. A budget (`Schedule.times(n)`, `withMaxDuration(...)`) is an explicit early stop.
+2. **Quiet-driven termination.** With the canonical policy the stream completes exactly on the `n`-th consecutive quiet poll and nothing is polled or emitted after it — a transient empty poll does not end the drain. A budget (`Schedule.times(RepeatCount(n))`, `withMaxDuration(...)`) is an explicit early stop.
 3. **Cadence.** The wait between polls is exactly the schedule's `Continue` delay; `Done` waits nothing.
 4. **Failure propagates.** A failing poll fails the stream (each poll is an isolated run).
 5. **Backpressure is named.** The source stage takes a `backpressure` parameter (default `Suspend`, exact): a drain never runs away from its sink.
@@ -209,7 +209,7 @@ Streams are cold and structured. `collectAsKap()`/`drainTo()` live in the caller
 
 ```kotlin
 withTimeout(5.seconds) {
-    with(KapStream.emitted(Kap { poll() }).every(Schedule.spaced(500.milliseconds)).drainTo(sink)) { execute() }
+    with(KapStream.emitted(Kap { poll() }).every(Schedule.spaced(Delay(500.milliseconds))).drainTo(sink)) { execute() }
 }
 // the timeout cancels the poll loop; the source's finally blocks run
 ```

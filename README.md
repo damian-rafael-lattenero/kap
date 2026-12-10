@@ -114,7 +114,7 @@ data class CheckoutResult(
 
 import CheckoutResultKap.*
 
-val retryPolicy = Schedule.exponential<Throwable>(100.milliseconds) and Schedule.times(3)
+val retryPolicy = Schedule.exponential<Throwable>(Delay(100.milliseconds)) and Schedule.times(RepeatCount(3))
 val breaker = CircuitBreaker(maxFailures = MaxFailures(5), retryAfter = RetryAfter(30.seconds))
 
 kap(::CheckoutResult)
@@ -339,10 +339,10 @@ val data = Kap { fetchFromApi() }
 **Composable retry** — define once, reuse everywhere:
 
 ```kotlin
-val policy = Schedule.exponential<Throwable>(100.milliseconds)
+val policy = Schedule.exponential<Throwable>(Delay(100.milliseconds))
     .jittered()                          // ±50% random spread (no thundering herd)
-    .and(Schedule.times(3))              // max 3 attempts
-    .withMaxDuration(10.seconds)         // total budget
+    .and(Schedule.times(RepeatCount(3)))              // max 3 attempts
+    .withMaxDuration(TimeBudget(10.seconds))         // total budget
 
 Kap { callFlakyService() }.retry(policy).evalGraph()
 ```
@@ -413,7 +413,7 @@ data class OrderResult(
 import OrderResultKap.*
 
 // Retry: exponential backoff (100ms, 200ms, 400ms) + jitter, max 3 attempts
-val retryPolicy = Schedule.exponential<Throwable>(100.milliseconds).jittered() and Schedule.times(3)
+val retryPolicy = Schedule.exponential<Throwable>(Delay(100.milliseconds)).jittered() and Schedule.times(RepeatCount(3))
 // Circuit breaker: after 5 failures, stop calling payment for 30s
 val paymentBreaker = CircuitBreaker(maxFailures = MaxFailures(5), retryAfter = RetryAfter(30.seconds))
 

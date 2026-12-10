@@ -41,7 +41,7 @@ class KapStreamTest {
         val start = currentTime
         var ticks = 0
         val values = KapStream.emitted(Kap { ticks++ })
-            .every(Schedule.spaced<Int>(1.seconds) and Schedule.doUntil { it == 2 })
+            .every(Schedule.spaced<Int>(Delay(1.seconds)) and Schedule.doUntil { it == 2 })
             .collectAsKap()
             .evalGraph()
 
@@ -54,7 +54,7 @@ class KapStreamTest {
     fun `emitted every respects a bounded count schedule`() = runTest {
         var ticks = 0
         val values = KapStream.emitted(Kap { ticks++ })
-            .every(Schedule.times<Int>(2))   // initial poll + 2 more = 3 emissions, zero delay
+            .every(Schedule.times<Int>(RepeatCount(2)))   // initial poll + 2 more = 3 emissions, zero delay
             .collectAsKap()
             .evalGraph()
 
@@ -66,7 +66,7 @@ class KapStreamTest {
     fun `emitted propagates a failing poll as a stream failure`() = runTest {
         val failure = assertFailsWith<IllegalStateException> {
             KapStream.emitted(Kap<Int> { throw IllegalStateException("sensor down") })
-                .every(Schedule.spaced(1.milliseconds))
+                .every(Schedule.spaced(Delay(1.milliseconds)))
                 .collectAsKap()
                 .evalGraph()
         }

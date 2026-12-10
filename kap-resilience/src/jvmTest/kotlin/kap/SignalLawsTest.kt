@@ -34,7 +34,7 @@ class SignalLawsTest {
             val signal = Signal()
             signal.send()
             val start = currentTime
-            assertEquals(Beat.Signalled, signal.awaitOr(Schedule.spaced(windowMs.milliseconds)))
+            assertEquals(Beat.Signalled, signal.awaitOr(Schedule.spaced(Delay(windowMs.milliseconds))))
             assertEquals(start, currentTime, "a pending wake must not wait (window=$windowMs)")
         }
     }
@@ -44,7 +44,7 @@ class SignalLawsTest {
         checkAll(Arb.long(1L..10_000L)) { windowMs ->
             val signal = Signal()
             val start = currentTime
-            assertEquals(Beat.TimedOut, signal.awaitOr(Schedule.spaced(windowMs.milliseconds)))
+            assertEquals(Beat.TimedOut, signal.awaitOr(Schedule.spaced(Delay(windowMs.milliseconds))))
             assertEquals(
                 start + windowMs,
                 currentTime,
@@ -59,11 +59,11 @@ class SignalLawsTest {
             val signal = Signal()
             repeat(sends) { signal.send() }
             val start = currentTime
-            assertEquals(Beat.Signalled, signal.awaitOr(Schedule.spaced(1.seconds)))
+            assertEquals(Beat.Signalled, signal.awaitOr(Schedule.spaced(Delay(1.seconds))))
             assertEquals(start, currentTime, "$sends sends must wake immediately")
             assertEquals(
                 Beat.TimedOut,
-                signal.awaitOr(Schedule.spaced(1.seconds)),
+                signal.awaitOr(Schedule.spaced(Delay(1.seconds))),
                 "$sends sends must leave at most one wake",
             )
             assertEquals(start + 1_000, currentTime, "the ghost wake must not shorten the next window")
@@ -75,18 +75,18 @@ class SignalLawsTest {
         val signal = Signal()
         val sender = launch { repeat(100) { signal.send() } }
 
-        assertEquals(Beat.Signalled, signal.awaitOr(Schedule.spaced(1.seconds)))
+        assertEquals(Beat.Signalled, signal.awaitOr(Schedule.spaced(Delay(1.seconds))))
         sender.join()
         // one in-flight wake plus at most one conflated pending wake — never 100
-        assertEquals(Beat.Signalled, signal.awaitOr(Schedule.spaced(1.seconds)))
-        assertEquals(Beat.TimedOut, signal.awaitOr(Schedule.spaced(1.seconds)))
+        assertEquals(Beat.Signalled, signal.awaitOr(Schedule.spaced(Delay(1.seconds))))
+        assertEquals(Beat.TimedOut, signal.awaitOr(Schedule.spaced(Delay(1.seconds))))
     }
 
     @Test
     fun `a cancelled await propagates and leaves the pending state untouched`() = runTest {
         val signal = Signal()
         var outcome: Beat? = null
-        val awaiting = launch { outcome = signal.awaitOr(Schedule.spaced(10.seconds)) }
+        val awaiting = launch { outcome = signal.awaitOr(Schedule.spaced(Delay(10.seconds))) }
 
         delay(1.seconds)   // the await is mid-window
         awaiting.cancel()
@@ -96,7 +96,7 @@ class SignalLawsTest {
         signal.send()
         assertEquals(
             Beat.Signalled,
-            signal.awaitOr(Schedule.spaced(1.seconds)),
+            signal.awaitOr(Schedule.spaced(Delay(1.seconds))),
             "the wake sent after the cancelled await must not be lost",
         )
     }

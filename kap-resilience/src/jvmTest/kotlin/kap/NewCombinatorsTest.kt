@@ -125,43 +125,43 @@ class NewCombinatorsTest {
     fun `Schedule forever always continues`() {
         val schedule = Schedule.forever<Throwable>()
         repeat(100) { attempt ->
-            val decision = schedule.decide(attempt, RuntimeException())
+            val decision = schedule.decide(AttemptIndex(attempt), RuntimeException())
             assertIs<Schedule.Decision.Continue>(decision)
-            assertEquals(kotlin.time.Duration.ZERO, decision.delay)
+            assertEquals(kotlin.time.Duration.ZERO, decision.delay.value)
         }
     }
 
     @Test
     fun `Schedule forever composed with recurs stops after N`() {
-        val schedule = Schedule.forever<Throwable>() and Schedule.times(3)
+        val schedule = Schedule.forever<Throwable>() and Schedule.times(RepeatCount(3))
         val err = RuntimeException()
 
-        assertIs<Schedule.Decision.Continue>(schedule.decide(0, err))
-        assertIs<Schedule.Decision.Continue>(schedule.decide(1, err))
-        assertIs<Schedule.Decision.Continue>(schedule.decide(2, err))
-        assertIs<Schedule.Decision.Done>(schedule.decide(3, err))
+        assertIs<Schedule.Decision.Continue>(schedule.decide(AttemptIndex(0), err))
+        assertIs<Schedule.Decision.Continue>(schedule.decide(AttemptIndex(1), err))
+        assertIs<Schedule.Decision.Continue>(schedule.decide(AttemptIndex(2), err))
+        assertIs<Schedule.Decision.Done>(schedule.decide(AttemptIndex(3), err))
     }
 
     @Test
     fun `Schedule forever composed with exponential uses exponential delays`() {
-        val schedule = Schedule.forever<Throwable>() and Schedule.exponential(100.milliseconds)
+        val schedule = Schedule.forever<Throwable>() and Schedule.exponential(Delay(100.milliseconds))
         val err = RuntimeException()
 
-        val d0 = schedule.decide(0, err) as Schedule.Decision.Continue
-        val d1 = schedule.decide(1, err) as Schedule.Decision.Continue
-        val d2 = schedule.decide(2, err) as Schedule.Decision.Continue
+        val d0 = schedule.decide(AttemptIndex(0), err) as Schedule.Decision.Continue
+        val d1 = schedule.decide(AttemptIndex(1), err) as Schedule.Decision.Continue
+        val d2 = schedule.decide(AttemptIndex(2), err) as Schedule.Decision.Continue
 
-        assertEquals(100.milliseconds, d0.delay)
-        assertEquals(200.milliseconds, d1.delay)
-        assertEquals(400.milliseconds, d2.delay)
+        assertEquals(100.milliseconds, d0.delay.value)
+        assertEquals(200.milliseconds, d1.delay.value)
+        assertEquals(400.milliseconds, d2.delay.value)
     }
 
     @Test
     fun `retry with Schedule forever composed with recurs retries correct times`() = runTest {
         var attempts = 0
         val schedule = Schedule.forever<Throwable>()
-            .and(Schedule.times(4))
-            .and(Schedule.spaced(10.milliseconds))
+            .and(Schedule.times(RepeatCount(4)))
+            .and(Schedule.spaced(Delay(10.milliseconds)))
 
         val failing: Kap<String> = Kap { attempts++; throw RuntimeException("fail") }
         assertFailsWith<RuntimeException> {

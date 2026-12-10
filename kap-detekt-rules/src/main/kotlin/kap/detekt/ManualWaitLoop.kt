@@ -29,7 +29,7 @@ import org.jetbrains.kotlin.psi.psiUtil.collectDescendantsOfType
  * <compliant>
  * Kap { api.poll() }
  *     .repeatWhile { it == null }
- *     .retry(Schedule.spaced(1.seconds))
+ *     .retry(Schedule.spaced(Delay(1.seconds)))
  * </compliant>
  *
  * `delay` is matched only when it is the coroutines delay (imported from

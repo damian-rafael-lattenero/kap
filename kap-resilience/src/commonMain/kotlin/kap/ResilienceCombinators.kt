@@ -57,12 +57,12 @@ private suspend fun <A> retryFold(
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Throwable) {
-                    when (val decision = schedule.decide(state.attempt, e)) {
+                    when (val decision = schedule.decide(AttemptIndex(state.attempt), e)) {
                         is Schedule.Decision.Continue -> {
-                            onRetry(state.attempt + 1, e, decision.delay)
-                            if (decision.delay > Duration.ZERO) delay(decision.delay)
+                            onRetry(state.attempt + 1, e, decision.delay.value)
+                            if (decision.delay.value > Duration.ZERO) delay(decision.delay.value)
                             Convergence.Next(
-                                RetryState.Run(state.attempt + 1, state.totalDelay + decision.delay),
+                                RetryState.Run(state.attempt + 1, state.totalDelay + decision.delay.value),
                             )
                         }
                         is Schedule.Decision.Done -> Convergence.Stop(RetryState.Failed(e))
@@ -76,7 +76,7 @@ private suspend fun <A> retryFold(
  * Retries this computation according to the given [schedule].
  *
  * ```
- * val policy = Schedule.times<Throwable>(3) and Schedule.exponential(100.milliseconds)
+ * val policy = Schedule.times<Throwable>(RepeatCount(3)) and Schedule.exponential(Delay(100.milliseconds))
  * Kap { fetchUser() }.retry(policy)
  * ```
  *
@@ -103,8 +103,8 @@ fun <A> Kap<A>.retry(
  *
  * ```
  * val policyFactory = {
- *     Schedule.exponential<Throwable>(100.milliseconds)
- *         .withMaxDuration(5.seconds)
+ *     Schedule.exponential<Throwable>(Delay(100.milliseconds))
+ *         .withMaxDuration(TimeBudget(5.seconds))
  * }
  * comp.retry(policyFactory)  // fresh timer each time
  * ```
@@ -121,7 +121,7 @@ fun <A> Kap<A>.retry(
  * When retries are exhausted, calls [orElse] with the last error instead of throwing.
  *
  * ```
- * val policy = Schedule.times<Throwable>(3) and Schedule.exponential(100.milliseconds)
+ * val policy = Schedule.times<Throwable>(RepeatCount(3)) and Schedule.exponential(Delay(100.milliseconds))
  * Kap { fetchUser() }
  *     .retryOrElse(policy) { err -> User.cached() }
  * ```
@@ -164,7 +164,9 @@ data class RetryResult<out A>(
  *
  * ```
  * val (user, attempts, totalDelay) = Kap { fetchUser() }
- *     .retryWithResult(Schedule.times<Throwable>(3) and Schedule.exponential(100.milliseconds))
+ *     .retryWithResult(
+ *         Schedule.times<Throwable>(RepeatCount(3)) and Schedule.exponential(Delay(100.milliseconds)),
+ *     )
  *     .evalGraph()
  * logger.info("Fetched user after $attempts retries (${totalDelay} delay)")
  * ```
@@ -199,8 +201,8 @@ private sealed interface RepeatState<out A> {
  *
  * ```
  * Kap { poll() }
- *     .retry(Schedule.times(2))
- *     .repeat(Schedule.spaced(500.milliseconds))   // forever, every 500 ms
+ *     .retry(Schedule.times(RepeatCount(2)))
+ *     .repeat(Schedule.spaced(Delay(500.milliseconds)))   // forever, every 500 ms
  * ```
  */
 fun <A> Kap<A>.repeat(schedule: Schedule<A>): Kap<A> = Kap {
@@ -211,9 +213,9 @@ fun <A> Kap<A>.repeat(schedule: Schedule<A>): Kap<A> = Kap {
             is RepeatState.Finished -> Convergence.Stop(state)
             is RepeatState.Run -> {
                 currentCoroutineContext().ensureActive()
-                when (val decision = schedule.decide(state.attempt, state.value)) {
+                when (val decision = schedule.decide(AttemptIndex(state.attempt), state.value)) {
                     is Schedule.Decision.Continue -> {
-                        if (decision.delay > Duration.ZERO) delay(decision.delay)
+                        if (decision.delay.value > Duration.ZERO) delay(decision.delay.value)
                         Convergence.Next(
                             RepeatState.Run(state.attempt + 1, with(this@repeat.isolated()) { execute() }),
                         )
@@ -256,5 +258,6 @@ fun Kap.Companion.awaitUntil(
     timeSource: TimeSource = TimeSource.Monotonic,
     condition: suspend () -> Boolean,
 ): Kap<Boolean> = Kap { condition() }.repeat(
-    Schedule.doUntil<Boolean> { it } and Schedule.spaced<Boolean>(every).withMaxDuration(upTo, timeSource),
+    Schedule.doUntil<Boolean> { it } and
+        Schedule.spaced<Boolean>(Delay(every)).withMaxDuration(TimeBudget(upTo), timeSource),
 )

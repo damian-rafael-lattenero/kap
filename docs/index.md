@@ -95,7 +95,7 @@ data class CheckoutResult(
     val payment: String,
 )
 
-val retryPolicy = Schedule.exponential<Throwable>(100.milliseconds) and Schedule.times(3)
+val retryPolicy = Schedule.exponential<Throwable>(Delay(100.milliseconds)) and Schedule.times(RepeatCount(3))
 val breaker = CircuitBreaker(maxFailures = MaxFailures(5), retryAfter = RetryAfter(30.seconds))
 
 kap(::CheckoutResult)
@@ -302,10 +302,10 @@ In KAP, resilience is per-call, inline, and composable:
 
 ```kotlin
 val breaker = CircuitBreaker(maxFailures = MaxFailures(5), retryAfter = RetryAfter(30.seconds))
-val retryPolicy = Schedule.exponential<Throwable>(100.milliseconds)
+val retryPolicy = Schedule.exponential<Throwable>(Delay(100.milliseconds))
     .jittered()                          // ±50% random spread (no thundering herd)
-    .and(Schedule.times(3))              // max 3 attempts
-    .withMaxDuration(10.seconds)         // total budget
+    .and(Schedule.times(RepeatCount(3)))              // max 3 attempts
+    .withMaxDuration(TimeBudget(10.seconds))         // total budget
 
 kap(::Dashboard)
     .with(DashboardKap.user from Kap { fetchUser() }
@@ -372,7 +372,7 @@ data class OrderResult(
     val notifications: List<Result<Unit>>,
 )
 
-val retryPolicy = Schedule.exponential<Throwable>(100.milliseconds).jittered() and Schedule.times(3)
+val retryPolicy = Schedule.exponential<Throwable>(Delay(100.milliseconds)).jittered() and Schedule.times(RepeatCount(3))
 val paymentBreaker = CircuitBreaker(maxFailures = 5, retryAfter = 30.seconds)
 
 suspend fun placeOrder(input: OrderInput): Either<Nel<OrderError>, OrderResult> {
@@ -434,7 +434,7 @@ Every one of these is a method call — no boilerplate, no manual state:
 | **Race** | `raceN(a, b, c)` | First success wins, losers cancelled |
 | **Bounded concurrency** | `ids.traverse(concurrency = 5) { Kap { fetch(it) } }` | Process N items, max M at a time |
 | **Timeout with fallback** | `kap.timeoutRace(2.seconds, fallback)` | Both start at t=0, primary wins if it beats the deadline |
-| **Composable retry** | `kap.retry(Schedule.exponential().jittered().and(times(3)))` | Define once, reuse everywhere |
+| **Composable retry** | `kap.retry(Schedule.exponential(Delay(100.milliseconds)).jittered().and(times(RepeatCount(3))))` | Define once, reuse everywhere |
 | **Timed** | `timed { fetchSlowService() }` | Returns `TimedResult(value, duration)` |
 | **Memoize** | `Kap { loadConfig() }.memoizeOnSuccess()` | Compute once, cache thread-safely |
 | **Quorum** | `raceQuorum(required = 2, a, b, c)` | N-of-M consensus |

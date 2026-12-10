@@ -59,7 +59,7 @@ routing {
         val breaker = call.circuitBreaker(CircuitName("user-api"))
         val user = Kap { fetchUser(call.parameters["id"]!!) }
             .withCircuitBreaker(breaker)
-            .retry(Schedule.times(3) and Schedule.exponential(50.milliseconds))
+            .retry(Schedule.times(RepeatCount(3)) and Schedule.exponential(Delay(50.milliseconds)))
             .evalGraph()
         call.respond(user)
     }

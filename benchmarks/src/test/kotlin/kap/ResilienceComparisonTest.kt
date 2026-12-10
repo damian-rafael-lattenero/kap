@@ -56,7 +56,7 @@ class ResilienceComparisonTest {
             attempts++
             if (attempts < 3) throw RuntimeException("flaky")
             "success"
-        }.retry(Schedule.times<Throwable>(3) and Schedule.spaced(10.milliseconds)).evalGraph()
+        }.retry(Schedule.times<Throwable>(RepeatCount(3)) and Schedule.spaced(Delay(10.milliseconds))).evalGraph()
         assertEquals("success", result)
     }
 
@@ -67,8 +67,8 @@ class ResilienceComparisonTest {
             if (attempts < 3) throw RuntimeException("flaky")
             "success"
         }.retry(
-            Schedule.times<Throwable>(5)
-                .and(Schedule.exponential(1.milliseconds))
+            Schedule.times<Throwable>(RepeatCount(5))
+                .and(Schedule.exponential(Delay(1.milliseconds)))
                 .jittered()
         ).evalGraph()
         assertEquals("success", result)
@@ -346,7 +346,7 @@ class ResilienceComparisonTest {
     // ═══════════════════════════════════════════════════════════════════════
 
     @Test fun `schedule - fold accumulator`() = runTest {
-        val policy = Schedule.times<Throwable>(3)
+        val policy = Schedule.times<Throwable>(RepeatCount(3))
             .fold(0) { count, _ -> count + 1 }
         var attempts = 0
         val result = Kap {
@@ -360,8 +360,8 @@ class ResilienceComparisonTest {
 
     @Test fun `schedule - composed policies`() = runTest {
         var attempts = 0
-        val policy = Schedule.times<Throwable>(5)
-            .and(Schedule.exponential(1.milliseconds))
+        val policy = Schedule.times<Throwable>(RepeatCount(5))
+            .and(Schedule.exponential(Delay(1.milliseconds)))
             .jittered()
         val result = Kap {
             attempts++

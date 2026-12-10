@@ -172,7 +172,7 @@ class CircuitBreakerTest {
         var callCount = 0
         val graph = Kap<String> {
             callCount++; throw RuntimeException("always fails")
-        }.withCircuitBreaker(breaker).retry(Schedule.times(4))
+        }.withCircuitBreaker(breaker).retry(Schedule.times(RepeatCount(4)))
 
         assertTrue(runCatching { graph.evalGraph() }.isFailure)
         assertEquals(5, callCount)

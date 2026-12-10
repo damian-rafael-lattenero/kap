@@ -46,15 +46,15 @@ implementation("io.github.damian-rafael-lattenero:kap-resilience:4.2.0")
 
     ```kotlin
     val result = Schedule.recurs<Throwable>(5)
-        .and(Schedule.exponential(10.milliseconds))
+        .and(Schedule.exponential(Delay(10.milliseconds)))
         .retry { flakyService() }
     ```
 
 === "KAP"
 
     ```kotlin
-    val policy = Schedule.times<Throwable>(5) and
-        Schedule.exponential(10.milliseconds) and
+    val policy = Schedule.times<Throwable>(RepeatCount(5)) and
+        Schedule.exponential(Delay(10.milliseconds)) and
         Schedule.doWhile<Throwable> { it is RuntimeException }
 
     var attempts = 0
@@ -74,12 +74,12 @@ Like every RETRY/CONVERT operator, `retry` runs its operand inside its own `coro
 
 | Schedule | Behavior | Example |
 |---|---|---|
-| `times(n)` | Retry up to N times | `Schedule.times<Throwable>(5)` |
-| `spaced(d)` | Fixed delay between retries | `Schedule.spaced(1.seconds)` |
-| `exponential(base, max)` | Exponential backoff | `Schedule.exponential(10.milliseconds, max = 5.seconds)` |
-| `fibonacci(base)` | Fibonacci-sequence delays | `Schedule.fibonacci(10.milliseconds)` |
-| `linear(base)` | Linearly increasing delays | `Schedule.linear(100.milliseconds)` |
-| `delays(array/list)` | An explicit sequence of delays, then done (4.3) | `Schedule.delays(arrayOf(100.milliseconds, 2.seconds))` |
+| `times(n)` | Retry up to N times | `Schedule.times<Throwable>(RepeatCount(5))` |
+| `spaced(d)` | Fixed delay between retries | `Schedule.spaced(Delay(1.seconds))` |
+| `exponential(base, max)` | Exponential backoff | `Schedule.exponential(Delay(10.milliseconds), max = MaxDelay(5.seconds))` |
+| `fibonacci(base)` | Fibonacci-sequence delays | `Schedule.fibonacci(Delay(10.milliseconds))` |
+| `linear(base)` | Linearly increasing delays | `Schedule.linear(Delay(100.milliseconds))` |
+| `delays(array/list)` | An explicit sequence of delays, then done (4.3) | `Schedule.delays(arrayOf(Delay(100.milliseconds), Delay(2.seconds)))` |
 | `forever()` | Retry indefinitely (no delay) | `Schedule.forever()` |
 | `immediate()` | Same value as `forever()`, named as the semiring identity (5.0) | `Schedule.immediate()` |
 | `never()` | Never retry — the additive identity (5.0) | `Schedule.never()` |
@@ -100,18 +100,18 @@ val policy = Schedule.forever<Throwable>()
 ```kotlin
 // Without jitter: 100 clients all retry at exactly 1s, 2s, 4s — thundering herd
 // With jitter: each client retries at a random time within the window
-val policy = Schedule.times<Throwable>(5) and
-    Schedule.exponential(100.milliseconds).jittered()
+val policy = Schedule.times<Throwable>(RepeatCount(5)) and
+    Schedule.exponential(Delay(100.milliseconds)).jittered()
 ```
 
-#### `.withMaxDuration(d)` — Total time cap
+#### `.withMaxDuration(TimeBudget(d))` — Total time cap
 
 `withMaxDuration` is a schedule **member** (it wraps the schedule it is called on, tracking elapsed time internally):
 
 ```kotlin
 // Retry for at most 30 seconds total, regardless of attempt count
 val policy = Schedule.forever<Throwable>() and
-    Schedule.exponential(100.milliseconds).withMaxDuration(30.seconds)
+    Schedule.exponential(Delay(100.milliseconds)).withMaxDuration(TimeBudget(30.seconds))
 ```
 
 **Statefulness warning:** a `withMaxDuration` schedule carries its start time. Reuse the same instance across retries and the timer leaks — prefer the `retry(scheduleFactory)` overload for a fresh schedule per invocation.
@@ -120,11 +120,11 @@ val policy = Schedule.forever<Throwable>() and
 
 ```kotlin
 // Only retry on transient errors
-val policy = Schedule.times<Throwable>(10) and
+val policy = Schedule.times<Throwable>(RepeatCount(10)) and
     Schedule.doWhile<Throwable> { it is IOException || it is TimeoutException }
 
 // Retry until we get a non-empty response
-val untilReady = Schedule.spaced<String>(1.seconds) and
+val untilReady = Schedule.spaced<String>(Delay(1.seconds)) and
     Schedule.doUntil<String> { it.isNotEmpty() }
 ```
 
@@ -132,22 +132,22 @@ val untilReady = Schedule.spaced<String>(1.seconds) and
 
 ```kotlin
 // Both must agree to continue (intersection):
-val strict = Schedule.times<Throwable>(3) and Schedule.exponential(100.milliseconds)
+val strict = Schedule.times<Throwable>(RepeatCount(3)) and Schedule.exponential(Delay(100.milliseconds))
 
 // Either can continue (union):
-val lenient = Schedule.times<Throwable>(3) or Schedule.spaced(1.seconds)
+val lenient = Schedule.times<Throwable>(RepeatCount(3)) or Schedule.spaced(Delay(1.seconds))
 ```
 
-**The schedule semiring (5.0).** `and` is multiplication (both must continue, delays merge with `max`), `or` is addition (either may continue, delays merge with `min`), and `Done` behaves as the delay `+∞`. The laws — associativity and commutativity of both, `never()` as the additive identity, `immediate()` as the multiplicative identity, `never()` as the multiplicative annihilator, distributivity and idempotence — are property-tested in `ScheduleLawsTest` and documented in `LAWS.md`. `Schedule.decideAt(attempt, value)` exposes the decision a driver would take (a schedule is a value, so inspecting it is lawful).
+**The schedule semiring (5.0).** `and` is multiplication (both must continue, delays merge with `max`), `or` is addition (either may continue, delays merge with `min`), and `Done` behaves as the delay `+∞`. The laws — associativity and commutativity of both, `never()` as the additive identity, `immediate()` as the multiplicative identity, `never()` as the multiplicative annihilator, distributivity and idempotence — are property-tested in `ScheduleLawsTest` and documented in `LAWS.md`. `Schedule.decideAt(AttemptIndex(attempt), value)` exposes the decision a driver would take (a schedule is a value, so inspecting it is lawful).
 
 ### The quiet window — `Schedule.debounce`
 
-`Schedule.debounce(n, isQuiet)` is the stop condition of a drain: keep going while the work keeps coming, and stop once `n` consecutive inputs have reported quiet. `Schedule.debounce(n)` is the count shorthand — a poll that hands over `0` is quiet.
+`Schedule.debounce(QuietWindow(n), isQuiet)` is the stop condition of a drain: keep going while the work keeps coming, and stop once `n` consecutive inputs have reported quiet. `Schedule.debounce(QuietWindow(n))` is the count shorthand — a poll that hands over `0` is quiet.
 
 ```kotlin
 // Poll every 50 ms until three consecutive polls come back empty
 Kap { poll() }
-    .repeat(Schedule.spaced<Int>(50.milliseconds) and Schedule.debounce(3))
+    .repeat(Schedule.spaced<Int>(Delay(50.milliseconds)) and Schedule.debounce(QuietWindow(3)))
 ```
 
 Every `Continue` carries `ZERO`, so the window never touches the cadence: `and` keeps the cadence's delays exactly (`max(d, 0) == d`) and stops when either operand does. The window is a **stop condition, not a clock**.
@@ -190,7 +190,7 @@ Unlike the pointwise factories above, `debounce` is **stateful** (like `withMaxD
     // You can approximate it by catching the error after Schedule exhaustion:
     val result = try {
         Schedule.recurs<Throwable>(2)
-            .and(Schedule.spaced(100.milliseconds))
+            .and(Schedule.spaced(Delay(100.milliseconds)))
             .retry { flakyService() }
     } catch (e: Throwable) {
         "fallback-after-exhaustion"
@@ -202,7 +202,7 @@ Unlike the pointwise factories above, `debounce` is **stateful** (like `withMaxD
     ```kotlin
     val result = Kap { flakyService() }
         .retryOrElse(
-            Schedule.times(2) and Schedule.spaced(100.milliseconds)
+            Schedule.times(RepeatCount(2)) and Schedule.spaced(Delay(100.milliseconds))
         ) { "fallback-after-exhaustion" }
         .evalGraph()
     ```
@@ -246,7 +246,7 @@ Unlike the pointwise factories above, `debounce` is **stateful** (like `withMaxD
 
     ```kotlin
     val retryResult = Kap { flakyService() }.retryWithResult(
-        Schedule.times<Throwable>(5) and Schedule.exponential(10.milliseconds)
+        Schedule.times<Throwable>(RepeatCount(5)) and Schedule.exponential(Delay(10.milliseconds))
     ).evalGraph()
     println(retryResult.value)       // "success"
     println(retryResult.attempts)    // 3
@@ -357,8 +357,8 @@ The state-transition bookkeeping (`shouldAttempt`/`recordSuccess`/`recordFailure
 val result = Kap { fetchUser() }
     .timeoutAsFailure(500.milliseconds)           // hard timeout, as an ORDINARY failure
     .withCircuitBreaker(breaker)                  // circuit breaker
-    .retry(Schedule.times<Throwable>(3)           // retry with backoff
-        and Schedule.exponential(10.milliseconds))
+    .retry(Schedule.times<Throwable>(RepeatCount(3))           // retry with backoff
+        and Schedule.exponential(Delay(10.milliseconds)))
     .recover { "cached-user" }                    // fallback on exhaustion
     .evalGraph()
 // timeout -> circuit breaker -> retry -> recover. All composable.
@@ -375,7 +375,7 @@ A `Process` is a long-lived supervised computation (SPEC-5.0, milestone 4.2): th
 
 ```kotlin
 val poller = Kap { pollOnce() }
-    .repeat(Schedule.spaced(500.milliseconds))
+    .repeat(Schedule.spaced(Delay(500.milliseconds)))
     .process(
         name = "tg-poller",
         restart = RestartPolicy.exponential(base = 1.seconds, maxRestarts = 5),
@@ -454,7 +454,7 @@ fun onCardMoved() = beat.send()             // a tap, a frame, a shutdown hook: 
 
 while (true) {
     redraw()
-    when (beat.awaitOr(Schedule.spaced(3.seconds))) {
+    when (beat.awaitOr(Schedule.spaced(Delay(3.seconds)))) {
         Beat.Signalled -> Unit              // a tap asked for the draw NOW
         Beat.TimedOut -> Unit               // the cadence elapsed: draw again
     }
@@ -871,7 +871,7 @@ All features composed in one chain:
     // composable resilience chains. A partial approximation:
     val result = try {
         Schedule.recurs<Throwable>(3)
-            .and(Schedule.exponential(50.milliseconds))
+            .and(Schedule.exponential(Delay(50.milliseconds)))
             .retry {
                 withTimeout(2000) { fetchData() }
             }
@@ -891,10 +891,10 @@ All features composed in one chain:
     val result = Kap { fetchData() }
         .timeoutAsFailure(2.seconds)                     // hard timeout (retryable failure)
         .withCircuitBreaker(breaker)                     // circuit breaker
-        .retry(Schedule.times<Throwable>(3)              // retry with backoff + jitter
-            and Schedule.exponential(50.milliseconds)
+        .retry(Schedule.times<Throwable>(RepeatCount(3))              // retry with backoff + jitter
+            and Schedule.exponential(Delay(50.milliseconds))
                 .jittered()
-                .withMaxDuration(10.seconds))
+                .withMaxDuration(TimeBudget(10.seconds)))
         .recover { cachedData() }                        // fallback on exhaustion
         .evalGraph()
     ```

@@ -1,5 +1,6 @@
 package kap.kotest
 
+import kap.Delay
 import kap.Schedule
 import kotlin.time.Duration
 
@@ -8,17 +9,17 @@ import kotlin.time.Duration
  * with the expected delay.
  *
  * ```
- * val policy = Schedule.times<String>(3)
- * policy.decideAt(2, "input").shouldContinue()          // any delay
- * policy.decideAt(2, "input").shouldContinue(ZERO)      // exact delay
+ * val policy = Schedule.times<String>(RepeatCount(3))
+ * policy.decideAt(AttemptIndex(2), "input").shouldContinue()          // any delay
+ * policy.decideAt(AttemptIndex(2), "input").shouldContinue(Delay(ZERO))      // exact delay
  * ```
  *
- * The delay check is exact ([Duration] equality): `shouldContinue(100.milliseconds)`
+ * The delay check is exact ([Delay] equality): `shouldContinue(Delay(100.milliseconds))`
  * fails on a Continue carrying 99 ms. Pass `null` (the default) to accept any delay.
  *
  * @param expectedDelay the delay the decision must carry, or `null` to accept any.
  */
-fun Schedule.Decision.shouldContinue(expectedDelay: Duration? = null) {
+fun Schedule.Decision.shouldContinue(expectedDelay: Delay? = null) {
     val delay = (this as? Schedule.Decision.Continue)?.delay
     assert(delay != null) {
         "Expected Decision.Continue" +
@@ -37,14 +38,14 @@ fun Schedule.Decision.shouldContinue(expectedDelay: Duration? = null) {
  * stops retrying.
  *
  * ```
- * val policy = Schedule.times<String>(3)
- * policy.decideAt(3, "input").shouldStop()
+ * val policy = Schedule.times<String>(RepeatCount(3))
+ * policy.decideAt(AttemptIndex(3), "input").shouldStop()
  * ```
  *
  * Strict by design: a [Schedule.Decision.Continue] carrying [Duration.INFINITE]
  * is *observationally* a stop (a retry that waits forever stops — see LAWS.md),
  * but this matcher still fails on it. For the observational reading, assert the
- * delay explicitly: `decision.shouldContinue(Duration.INFINITE)`.
+ * delay explicitly: `decision.shouldContinue(Delay(Duration.INFINITE))`.
  */
 fun Schedule.Decision.shouldStop() {
     assert(this is Schedule.Decision.Done) {

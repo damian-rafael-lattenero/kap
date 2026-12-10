@@ -28,7 +28,7 @@ import kotlin.time.Duration.Companion.ZERO
  *
  * ```
  * KapStream.emitted(Kap { bus.read() })
- *     .every(Schedule.spaced(500.milliseconds))
+ *     .every(Schedule.spaced(Delay(500.milliseconds)))
  *     .filterKap { event -> Kap { !event.isHeartbeat } }
  *     .mapKap(
  *         concurrency = 4,
@@ -225,7 +225,7 @@ class KapStream<out A> internal constructor(
      * Collects the whole stream into a [List] as a [Kap]. The list is complete
      * by construction: whatever the stream did not drop per its named
      * strategies is in it, in order. Terminal: only use it on finite streams
-     * (or bounded ones, e.g. via `emitted(...).every(Schedule.times(n))`).
+     * (or bounded ones, e.g. via `emitted(...).every(Schedule.times(RepeatCount(n)))`).
      */
     fun collectAsKap(): Kap<List<A>> = Kap { flow.toList() }
 
@@ -264,7 +264,7 @@ class KapStream<out A> internal constructor(
          *
          * ```
          * KapStream.emitted(Kap { sensor.read() })
-         *     .every(Schedule.spaced(1.seconds) and Schedule.doWhile { it != Reading.CLOSED })
+         *     .every(Schedule.spaced(Delay(1.seconds)) and Schedule.doWhile { it != Reading.CLOSED })
          * ```
          */
         fun <A> emitted(kap: Kap<A>): EmittedSource<A> = EmittedSource(kap)
@@ -276,9 +276,10 @@ class KapStream<out A> internal constructor(
          *
          * This is the lawful home of the "drain until quiet" loop (agent-brain's
          * `drainUntilQuiet`, D3). The quiet window is a policy value, not a
-         * counter in the loop: `Schedule.spaced(d) and Schedule.debounce(n) {
-         * it.quiet }` polls every `d` until `n` consecutive polls come back
-         * quiet, and the drain then completes exactly there.
+         * counter in the loop: `Schedule.spaced(Delay(d)) and
+         * Schedule.debounce(QuietWindow(n)) { it.quiet }` polls every `d` until
+         * `n` consecutive polls come back quiet, and the drain then completes
+         * exactly there.
          *
          * ```
          * // Ingest until three consecutive polls find nothing, 50 ms apart
@@ -287,8 +288,8 @@ class KapStream<out A> internal constructor(
          *         val count = consumer.pollOnce()
          *         Progress(total = count, quiet = count == 0)
          *     },
-         *     schedule = Schedule.spaced<Progress>(50.milliseconds) and
-         *         Schedule.debounce<Progress>(3) { it.quiet },
+         *     schedule = Schedule.spaced<Progress>(Delay(50.milliseconds)) and
+         *         Schedule.debounce<Progress>(QuietWindow(3)) { it.quiet },
          * ).drainTo(sink)
          * ```
          *
@@ -302,7 +303,7 @@ class KapStream<out A> internal constructor(
          *    emitted after that. With the canonical policy above, `Done` lands
          *    exactly on the `n`-th consecutive quiet report — the drain's
          *    quietness — so no element is emitted after the drain went quiet.
-         *    A budget (`Schedule.times(n)`, `withMaxDuration(...)`) is an
+         *    A budget (`Schedule.times(RepeatCount(n))`, `withMaxDuration(...)`) is an
          *    explicit early stop, and it is the caller's named choice.
          * 3. **Cadence is the schedule's.** The wait between two polls is
          *    exactly the `Continue` delay the schedule asks for (virtual time:
@@ -333,10 +334,10 @@ class KapStream<out A> internal constructor(
                     // is this stream's failure, not a cancellation of the scope.
                     val report = coroutineScope { with(Kap { progress() }) { execute() } }
                     if (!report.quiet) emit(report)
-                    when (val decision = schedule.decideAt(attempt, report)) {
+                    when (val decision = schedule.decideAt(AttemptIndex(attempt), report)) {
                         is Schedule.Decision.Done -> Convergence.Stop(attempt)
                         is Schedule.Decision.Continue -> {
-                            if (decision.delay > ZERO) delay(decision.delay)
+                            if (decision.delay.value > ZERO) delay(decision.delay.value)
                             Convergence.Next(attempt + 1)
                         }
                     }
@@ -397,10 +398,10 @@ class EmittedSource<A> internal constructor(
             converge(0) { attempt ->
                 val value = coroutineScope { with(kap.isolated()) { execute() } }
                 emit(value)
-                when (val decision = schedule.decideAt(attempt, value)) {
+                when (val decision = schedule.decideAt(AttemptIndex(attempt), value)) {
                     is Schedule.Decision.Done -> Convergence.Stop(attempt)
                     is Schedule.Decision.Continue -> {
-                        if (decision.delay > ZERO) delay(decision.delay)
+                        if (decision.delay.value > ZERO) delay(decision.delay.value)
                         Convergence.Next(attempt + 1)
                     }
                 }

@@ -209,7 +209,7 @@ class Supervisor(
                         }
                     }
                     is Event.Failed -> {
-                        val decision = restartPolicy.schedule.decide(state.attempt, event.cause)
+                        val decision = restartPolicy.schedule.decide(AttemptIndex(state.attempt), event.cause)
                         if (state.attempt >= restartPolicy.maxRestarts || decision is Schedule.Decision.Done) {
                             outcome.complete(
                                 Result.failure(
@@ -218,7 +218,7 @@ class Supervisor(
                             )
                             return
                         }
-                        restart(cohortOf(states, state), (decision as Schedule.Decision.Continue).delay, events)
+                        restart(cohortOf(states, state), (decision as Schedule.Decision.Continue).delay.value, events)
                     }
                 }
             }

@@ -163,7 +163,7 @@ fun RateLimiter(
  * ```
  * Kap { tg.sendMessage(chat, text) }
  *     .rateLimited(RateLimiter(PermitCount(30), RateWindow(1.seconds)))   // Telegram's 1 msg/s floor
- *     .retry(Schedule.exponential<Throwable>(1.seconds))
+ *     .retry(Schedule.exponential<Throwable>(Delay(1.seconds)))
  * ```
  */
 fun <A> Kap<A>.rateLimited(limiter: RateLimiter): Kap<A> = Kap {

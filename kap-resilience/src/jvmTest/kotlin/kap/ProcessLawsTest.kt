@@ -29,9 +29,9 @@ class ProcessLawsTest {
         checkAll(Arb.int(1..10_000), Arb.int(0..50)) { baseMs, maxRestarts ->
             val policy = RestartPolicy.exponential(baseMs.milliseconds, maxRestarts = maxRestarts)
             (0 until policy.maxRestarts).forEach { n ->
-                val d = policy.schedule.decide(n, failure)
+                val d = policy.schedule.decide(AttemptIndex(n), failure)
                 assertTrue(
-                    d is Schedule.Decision.Continue && d.delay > ZERO,
+                    d is Schedule.Decision.Continue && d.delay.value > ZERO,
                     "exponential restart delay must be strictly positive (base=$baseMs, n=$n)",
                 )
             }
@@ -39,9 +39,9 @@ class ProcessLawsTest {
         checkAll(Arb.int(1..10_000), Arb.int(0..50)) { ms, maxRestarts ->
             val policy = RestartPolicy.constant(ms.milliseconds, maxRestarts = maxRestarts)
             (0 until policy.maxRestarts).forEach { n ->
-                val d = policy.schedule.decide(n, failure)
+                val d = policy.schedule.decide(AttemptIndex(n), failure)
                 assertTrue(
-                    d is Schedule.Decision.Continue && d.delay > ZERO,
+                    d is Schedule.Decision.Continue && d.delay.value > ZERO,
                     "constant restart delay must be strictly positive (delay=$ms, n=$n)",
                 )
             }
@@ -61,9 +61,9 @@ class ProcessLawsTest {
             val policy = RestartPolicy.exponential(baseMs.milliseconds, maxRestarts = maxRestarts)
             var previous = ZERO
             (0 until policy.maxRestarts).forEach { n ->
-                val d = policy.schedule.decide(n, failure) as Schedule.Decision.Continue
-                assertTrue(d.delay >= previous, "exponential delay must not decrease (n=$n)")
-                previous = d.delay
+                val d = policy.schedule.decide(AttemptIndex(n), failure) as Schedule.Decision.Continue
+                assertTrue(d.delay.value >= previous, "exponential delay must not decrease (n=$n)")
+                previous = d.delay.value
             }
         }
     }
@@ -72,8 +72,8 @@ class ProcessLawsTest {
     fun `exponential backoff respects its max cap`() = runTest {
         checkAll(Arb.int(1..1_000), Arb.int(0..40)) { baseMs, n ->
             val policy = RestartPolicy.exponential(baseMs.milliseconds, max = 1.seconds, maxRestarts = 100)
-            val d = policy.schedule.decide(n, failure) as Schedule.Decision.Continue
-            assertTrue(d.delay <= 1.seconds, "delay must respect the cap (n=$n)")
+            val d = policy.schedule.decide(AttemptIndex(n), failure) as Schedule.Decision.Continue
+            assertTrue(d.delay.value <= 1.seconds, "delay must respect the cap (n=$n)")
         }
     }
 
@@ -81,8 +81,8 @@ class ProcessLawsTest {
     fun `constant policy waits the same delay every restart`() = runTest {
         checkAll(Arb.int(1..5_000), Arb.int(0..40)) { ms, n ->
             val policy = RestartPolicy.constant(ms.milliseconds, maxRestarts = n + 1)
-            val d = policy.schedule.decide(n, failure) as Schedule.Decision.Continue
-            assertEquals(ms.milliseconds, d.delay)
+            val d = policy.schedule.decide(AttemptIndex(n), failure) as Schedule.Decision.Continue
+            assertEquals(ms.milliseconds, d.delay.value)
         }
     }
 

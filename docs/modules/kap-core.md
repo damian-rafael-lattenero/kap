@@ -509,7 +509,7 @@ Like `settled { }`, `timed { }` is a top-level shorthand for `Kap { block() }.ti
 ```kotlin
 val result = Kap { fetchSlowService() }
     .timeoutAsFailure(2.seconds)   // KapTimeoutException, not a cancellation
-    .retry(Schedule.times<Throwable>(3))  // retries slow calls too (kap-resilience)
+    .retry(Schedule.times<Throwable>(RepeatCount(3)))  // retries slow calls too (kap-resilience)
     .evalGraph()
 ```
 
@@ -568,7 +568,7 @@ Simple retry (for composable Schedule-based retry, see [kap-resilience](kap-resi
     ```kotlin
     // Arrow's Schedule can express retry policies, but requires arrow-resilience:
     val result = Schedule.recurs<Throwable>(3)
-        .and(Schedule.exponential<Throwable>(10.milliseconds))
+        .and(Schedule.exponential<Throwable>(Delay(10.milliseconds)))
         .retry { flakyService() }
     ```
 

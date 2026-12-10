@@ -121,8 +121,8 @@ suspend fun main() {
     println("=== 2. retryWithResult: exponential backoff on flaky user API ===\n")
 
     var userAttempt = 0
-    val retryPolicy = Schedule.times<Throwable>(5) and
-        Schedule.exponential<Throwable>(50.milliseconds).jittered()
+    val retryPolicy = Schedule.times<Throwable>(RepeatCount(5)) and
+        Schedule.exponential<Throwable>(Delay(50.milliseconds)).jittered()
 
     val retryResult = Kap { fetchUserFlaky(userAttempt++) }
             .retryWithResult(retryPolicy)
@@ -226,8 +226,8 @@ suspend fun main() {
     // ═══════════════════════════════════════════════════════════════════
     println("=== 7. retryOrElse: fallback when retries exhausted ===\n")
 
-    val limitedPolicy = Schedule.times<Throwable>(2) and
-        Schedule.spaced<Throwable>(30.milliseconds)
+    val limitedPolicy = Schedule.times<Throwable>(RepeatCount(2)) and
+        Schedule.spaced<Throwable>(Delay(30.milliseconds))
 
     val graceful = Kap<String> { throw RuntimeException("Always fails") }
             .retryOrElse(limitedPolicy) { err ->
@@ -260,7 +260,7 @@ suspend fun main() {
         .with(FetcherResultKap.user from run {
             var att = 0
             Kap { fetchUserFlaky(att++) }
-                .retry(Schedule.times<Throwable>(3) and Schedule.exponential(20.milliseconds))
+                .retry(Schedule.times<Throwable>(RepeatCount(3)) and Schedule.exponential(Delay(20.milliseconds)))
         })
         // Phase 3: bracketed config (sequential — needs user for auth)
         .then(FetcherResultKap.config from

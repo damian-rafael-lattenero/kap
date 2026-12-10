@@ -22,7 +22,7 @@ class SignalTest {
             delay(750.milliseconds)
             signal.send()
         }
-        assertEquals(Beat.Signalled, signal.awaitOr(Schedule.spaced(5.seconds)))
+        assertEquals(Beat.Signalled, signal.awaitOr(Schedule.spaced(Delay(5.seconds))))
         assertEquals(start + 750, currentTime)
         sender.join()
     }
@@ -50,7 +50,7 @@ class SignalTest {
         val start = currentTime
         assertEquals(
             Beat.TimedOut,
-            signal.awaitOr(Schedule.delays(listOf(2.seconds))),
+            signal.awaitOr(Schedule.delays(listOf(Delay(2.seconds)))),
         )
         assertEquals(start + 2_000, currentTime)
     }
@@ -62,7 +62,7 @@ class SignalTest {
         val loop = launch {
             repeat(3) {
                 draws += currentTime
-                signal.awaitOr(Schedule.spaced(1.seconds))
+                signal.awaitOr(Schedule.spaced(Delay(1.seconds)))
             }
         }
 
@@ -79,8 +79,8 @@ class SignalTest {
     fun `every await consumes at most one wake`() = runTest {
         val signal = Signal()
         signal.send()
-        assertEquals(Beat.Signalled, signal.awaitOr(Schedule.spaced(1.seconds)))
-        assertEquals(Beat.TimedOut, signal.awaitOr(Schedule.spaced(1.seconds)))
-        assertEquals(Beat.TimedOut, signal.awaitOr(Schedule.spaced(1.seconds)))
+        assertEquals(Beat.Signalled, signal.awaitOr(Schedule.spaced(Delay(1.seconds))))
+        assertEquals(Beat.TimedOut, signal.awaitOr(Schedule.spaced(Delay(1.seconds))))
+        assertEquals(Beat.TimedOut, signal.awaitOr(Schedule.spaced(Delay(1.seconds))))
     }
 }

@@ -6,6 +6,7 @@ import io.ktor.client.engine.mock.respondOk
 import io.ktor.client.request.url
 import io.ktor.client.statement.bodyAsText
 import kotlinx.coroutines.test.runTest
+import kap.RepeatCount
 import kap.Schedule
 import kap.evalGraph
 import kap.retry
@@ -42,7 +43,7 @@ class KapHttpTest {
         HttpClient(engine).use { client ->
             val body = client
                 .kapCall { url("https://example.test/thing") }
-                .retry(Schedule.times<Throwable>(2))
+                .retry(Schedule.times<Throwable>(RepeatCount(2)))
                 .evalGraph()
                 .bodyAsText()
             assertEquals("second try", body)

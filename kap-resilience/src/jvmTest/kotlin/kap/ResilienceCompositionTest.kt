@@ -19,7 +19,7 @@ class ResilienceCompositionTest {
 
     @Test
     fun `retryOrElse invokes fallback when schedule exhausted`() = runTest {
-        val schedule = Schedule.times<Throwable>(2)
+        val schedule = Schedule.times<Throwable>(RepeatCount(2))
         var attempts = 0
         val result = Kap<String> {
             attempts++
@@ -31,7 +31,7 @@ class ResilienceCompositionTest {
 
     @Test
     fun `retryOrElse succeeds before exhaustion`() = runTest {
-        val schedule = Schedule.times<Throwable>(5)
+        val schedule = Schedule.times<Throwable>(RepeatCount(5))
         var attempts = 0
         val result = Kap {
             attempts++
@@ -44,7 +44,7 @@ class ResilienceCompositionTest {
 
     @Test
     fun `retryOrElse propagates CancellationException without fallback`() = runTest {
-        val schedule = Schedule.times<Throwable>(3)
+        val schedule = Schedule.times<Throwable>(RepeatCount(3))
         val comp = Kap<String> {
             throw CancellationException("cancel")
         }.retryOrElse(schedule) { "should not reach" }
@@ -53,7 +53,7 @@ class ResilienceCompositionTest {
 
     @Test
     fun `retryOrElse with zero retries goes directly to fallback`() = runTest {
-        val schedule = Schedule.times<Throwable>(0)
+        val schedule = Schedule.times<Throwable>(RepeatCount(0))
         val result = Kap<String> { error("fail") }
             .retryOrElse(schedule) { "fallback" }.evalGraph()
         assertEquals("fallback", result)
@@ -63,7 +63,7 @@ class ResilienceCompositionTest {
 
     @Test
     fun `retryWithResult returns metadata on success after retries`() = runTest {
-        val schedule = Schedule.times<Throwable>(5) and Schedule.spaced(10.milliseconds)
+        val schedule = Schedule.times<Throwable>(RepeatCount(5)) and Schedule.spaced(Delay(10.milliseconds))
         var attempts = 0
         val result = Kap {
             attempts++
@@ -77,7 +77,7 @@ class ResilienceCompositionTest {
 
     @Test
     fun `retryWithResult with immediate success has zero retries`() = runTest {
-        val schedule = Schedule.times<Throwable>(5)
+        val schedule = Schedule.times<Throwable>(RepeatCount(5))
         val result = Kap { "immediate" }.retryWithResult(schedule).evalGraph()
         assertEquals("immediate", result.value)
         assertEquals(0, result.attempts)
@@ -86,7 +86,7 @@ class ResilienceCompositionTest {
 
     @Test
     fun `retryWithResult throws when schedule exhausted`() = runTest {
-        val schedule = Schedule.times<Throwable>(2)
+        val schedule = Schedule.times<Throwable>(RepeatCount(2))
         val comp = Kap<String> { error("always fails") }
             .retryWithResult(schedule)
         assertFailsWith<IllegalStateException> { val r = comp.evalGraph() }
@@ -218,7 +218,7 @@ class ResilienceCompositionTest {
         }
         .timeout(50.milliseconds)
         .withCircuitBreaker(breaker)
-        .retry(Schedule.times<Throwable>(5) and Schedule.spaced(1.milliseconds))
+        .retry(Schedule.times<Throwable>(RepeatCount(5)) and Schedule.spaced(Delay(1.milliseconds)))
         .recover { "fallback" }.evalGraph()
         // After 2 failures the breaker opens, retry catches CircuitBreakerOpenException,
         // eventually the breaker half-opens and the 3rd attempt succeeds
@@ -245,7 +245,7 @@ class ResilienceCompositionTest {
 
     @Test
     fun `retryOrElse with exponential backoff`() = runTest {
-        val schedule = Schedule.times<Throwable>(3) and Schedule.exponential(10.milliseconds)
+        val schedule = Schedule.times<Throwable>(RepeatCount(3)) and Schedule.exponential(Delay(10.milliseconds))
         var attempts = 0
         val result = Kap<String> {
             attempts++

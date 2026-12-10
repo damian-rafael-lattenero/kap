@@ -23,7 +23,7 @@ import kotlin.time.Duration.Companion.seconds
  *    emitted, in poll order, one element per poll; a quiet report is never
  *    emitted.
  * 2. **Quiet-driven termination.** With the canonical policy
- *    (`cadence and Schedule.debounce(n) { it.quiet }`) the stream completes
+ *    (`cadence and Schedule.debounce(QuietWindow(n)) { it.quiet }`) the stream completes
  *    exactly on the `n`-th consecutive quiet poll, and nothing is polled or
  *    emitted after it — a transient empty poll does not end the drain. A
  *    budget schedule is an explicit early stop.
@@ -57,7 +57,7 @@ class KapStreamPollUntilQuietTest {
 
     /** The canonical policy: a cadence plus a quiet window of [window]. */
     private fun quietWindow(window: Int, cadence: kotlin.time.Duration = ZERO): Schedule<Progress> =
-        Schedule.spaced<Progress>(cadence) and Schedule.debounce<Progress>(window) { it.quiet }
+        Schedule.spaced<Progress>(Delay(cadence)) and Schedule.debounce<Progress>(QuietWindow(window)) { it.quiet }
 
     // ── 1 + 2. Work-only emission and quiet-driven termination ──────────
 
@@ -109,7 +109,7 @@ class KapStreamPollUntilQuietTest {
     fun `a budget schedule is an explicit early stop`() = runTest {
         val poller = ScriptedPoller(counts(1, 2, 3, 4))
 
-        val emitted = KapStream.pollUntilQuiet({ poller.poll() }, Schedule.times<Progress>(2))
+        val emitted = KapStream.pollUntilQuiet({ poller.poll() }, Schedule.times<Progress>(RepeatCount(2)))
             .collectAsKap()
             .evalGraph()
 

@@ -21,7 +21,7 @@ class RepeatTest {
     fun `repeat runs once more per Continue and returns the last value`() = runTest {
         var n = 0
         val counter = Kap { ++n }
-        val last = counter.repeat(Schedule.times(3)).evalGraph()
+        val last = counter.repeat(Schedule.times(RepeatCount(3))).evalGraph()
         assertEquals(4, last)   // 1 initial run + 3 repeats
         assertEquals(4, n)
     }
@@ -30,7 +30,7 @@ class RepeatTest {
     fun `spaced cadence is honoured in virtual time`() = runTest {
         var n = 0
         val start = currentTime
-        Kap { ++n }.repeat(Schedule.times<Int>(4) and Schedule.spaced(500.milliseconds)).evalGraph()
+        Kap { ++n }.repeat(Schedule.times<Int>(RepeatCount(4)) and Schedule.spaced(Delay(500.milliseconds))).evalGraph()
         assertEquals(5, n)
         assertEquals(2_000, currentTime - start)   // 4 gaps of 500 ms
     }
@@ -52,7 +52,7 @@ class RepeatTest {
             if (calls % 2 == 1) throw IllegalStateException("flaky $calls")
             ++runs
         }
-        val last = flaky.retry(Schedule.times(1)).repeat(Schedule.times(2)).evalGraph()
+        val last = flaky.retry(Schedule.times(RepeatCount(1))).repeat(Schedule.times(RepeatCount(2))).evalGraph()
         assertEquals(3, last)
         assertEquals(6, calls)
     }
@@ -68,7 +68,7 @@ class RepeatTest {
     @Test
     fun `cancellation between iterations stops a forever loop cleanly`() = runTest {
         var n = 0
-        val job = async { Kap { ++n }.repeat(Schedule.spaced(1.seconds)).evalGraph() }
+        val job = async { Kap { ++n }.repeat(Schedule.spaced(Delay(1.seconds))).evalGraph() }
         delay(3_500)
         job.cancel()
         assertFailsWith<CancellationException> { job.await() }
@@ -79,7 +79,7 @@ class RepeatTest {
     fun `withMaxDuration bounds a repeat`() = runTest {
         var n = 0
         val start = currentTime
-        val fresh = { Schedule.spaced<Int>(100.milliseconds).withMaxDuration(1.seconds, testScheduler.timeSource) }
+        val fresh = { Schedule.spaced<Int>(Delay(100.milliseconds)).withMaxDuration(TimeBudget(1.seconds), testScheduler.timeSource) }
         Kap { ++n }.repeat(fresh()).evalGraph()
         assertTrue(n in 10..12, "ran $n times")
         assertTrue(currentTime - start <= 1_100)

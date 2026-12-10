@@ -1,10 +1,54 @@
 package kap
 
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.ZERO
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
+
+/** 0-based retry attempt: the first retry after the initial run is 0. */
+inline value class AttemptIndex(val value: Int) {
+    init { require(value >= 0) { "attempt index must be >= 0, was $value" } }
+}
+
+/** Number of retries allowed after the first attempt. Zero means none. */
+inline value class RepeatCount(val value: Int) {
+    init { require(value >= 0) { "repeat count must be >= 0, was $value" } }
+}
+
+/** A wait between attempts. Non-negative; INFINITE is allowed and is observationally Done. */
+inline value class Delay(val value: Duration) {
+    init { require(value >= Duration.ZERO) { "delay must be >= 0, was $value" } }
+}
+
+/** A cap on a computed delay. Non-negative; INFINITE means no cap. */
+inline value class MaxDelay(val value: Duration) {
+    init { require(value >= Duration.ZERO) { "max delay must be >= 0, was $value" } }
+}
+
+/** Total wall-time budget across retries. Non-negative; INFINITE is allowed. */
+inline value class TimeBudget(val value: Duration) {
+    init { require(value >= Duration.ZERO) { "time budget must be >= 0, was $value" } }
+}
+
+/** Exponential growth multiplier. Strictly positive; 2.0 doubles each retry. */
+inline value class BackoffFactor(val value: Double) {
+    init { require(value > 0.0) { "backoff factor must be > 0, was $value" } }
+}
+
+/** Jitter spread in [0.0, 1.0]: each delay is multiplied by 1 ± factor. */
+inline value class JitterFactor(val value: Double) {
+    init { require(value in 0.0..1.0) { "jitter factor must be in [0.0, 1.0], was $value" } }
+}
+
+/** Consecutive quiet inputs that end a debounce window. Zero stops immediately. */
+inline value class QuietWindow(val value: Int) {
+    init { require(value >= 0) { "quiet window must be >= 0, was $value" } }
+}
+
+/** The default jitter spread: ±50% around each computed delay. */
+private const val DEFAULT_JITTER_FACTOR: Double = 0.5
 
 /**
  * A composable retry policy that decides whether to continue and how long to wait.
@@ -14,8 +58,8 @@ import kotlin.time.TimeSource
  * [Kap.retry].
  *
  * ```
- * val policy = Schedule.times<Throwable>(5) and
- *     Schedule.exponential(100.milliseconds) and
+ * val policy = Schedule.times<Throwable>(RepeatCount(5)) and
+ *     Schedule.exponential(Delay(100.milliseconds)) and
  *     Schedule.doWhile { it is IOException }
  *
  * Kap { fetchUser() }.retry(policy)
@@ -41,16 +85,16 @@ import kotlin.time.TimeSource
  * `a and a == a`). The laws are property-tested in `ScheduleLawsTest`.
  *
  * Two boundary notes: the law statements compare underlying decisions, and a
- * [Decision.Continue] carrying [Duration.INFINITE] is observationally
+ * [Decision.Continue] whose [Delay] is [Duration.INFINITE] is observationally
  * [Decision.Done] (a retry that waits forever stops). Schedules produced by
- * the factories only yield finite delays unless an explicit
- * `Duration.INFINITE` cap is passed.
+ * the factories only yield finite delays unless an explicit [MaxDelay] of
+ * [Duration.INFINITE] is passed.
  */
 class Schedule<A>(
-    @PublishedApi internal val decide: (attempt: Int, value: A) -> Decision,
+    @PublishedApi internal val decide: (attempt: AttemptIndex, value: A) -> Decision,
 ) {
     sealed class Decision {
-        data class Continue(val delay: Duration) : Decision()
+        data class Continue(val delay: Delay) : Decision()
         data object Done : Decision()
     }
 
@@ -65,8 +109,8 @@ class Schedule<A>(
          * @return a schedule that continues for attempts `0..n-1` and is
          *   [Decision.Done] from attempt `n` on.
          */
-        fun <A> times(n: Int): Schedule<A> = Schedule { attempt, _ ->
-            if (attempt < n) Decision.Continue(ZERO) else Decision.Done
+        fun <A> times(n: RepeatCount): Schedule<A> = Schedule { attempt, _ ->
+            if (attempt.value < n.value) Decision.Continue(Delay(ZERO)) else Decision.Done
         }
 
         /**
@@ -75,7 +119,7 @@ class Schedule<A>(
          * @param duration the wait between consecutive attempts.
          * @return a schedule that always continues with [duration].
          */
-        fun <A> spaced(duration: Duration): Schedule<A> = Schedule { _, _ ->
+        fun <A> spaced(duration: Delay): Schedule<A> = Schedule { _, _ ->
             Decision.Continue(duration)
         }
 
@@ -86,55 +130,51 @@ class Schedule<A>(
          * immediately (no retries).
          *
          * Kotlin forbids `vararg` parameters of value-class types, and
-         * [Duration] is a value class, so the "literal" form takes an array —
+         * [Delay] is a value class, so the "literal" form takes an array —
          * pass `arrayOf(...)` or spread an existing one:
          * ```
-         * Kap { fetch() }.retry(Schedule.delays(arrayOf(100.milliseconds, 2.seconds)))
-         * val delays = arrayOf(100.milliseconds, 500.milliseconds)
+         * Kap { fetch() }.retry(Schedule.delays(arrayOf(Delay(100.milliseconds), Delay(2.seconds))))
+         * val delays = arrayOf(Delay(100.milliseconds), Delay(500.milliseconds))
          * Kap { fetch() }.retry(Schedule.delays(*delays))
          * // retries after 100 ms and 500 ms; the third failure is final.
          * ```
          *
-         * @param delays non-negative delays, consumed in order.
-         * @throws IllegalArgumentException when any delay is negative.
+         * @param delays delays, consumed in order; [Delay] guarantees non-negativity.
          */
-        fun <A> delays(delays: Array<Duration>): Schedule<A> = fromDelays(delays.asList())
+        fun <A> delays(delays: Array<Delay>): Schedule<A> = fromDelays(delays.asList())
 
         /**
          * List overload of [delays] — same semantics, for a dynamic sequence of delays.
-         *
-         * @throws IllegalArgumentException when any delay is negative.
          */
-        fun <A> delays(delays: List<Duration>): Schedule<A> = fromDelays(delays)
+        fun <A> delays(delays: List<Delay>): Schedule<A> = fromDelays(delays)
 
-        private fun <A> fromDelays(delays: List<Duration>): Schedule<A> {
-            require(delays.all { it >= ZERO }) { "delays must be non-negative, was $delays" }
+        private fun <A> fromDelays(delays: List<Delay>): Schedule<A> {
             val snapshot = delays.toList()
             return Schedule { attempt, _ ->
-                if (attempt >= snapshot.size) Decision.Done
-                else Decision.Continue(snapshot[attempt])
+                if (attempt.value >= snapshot.size) Decision.Done
+                else Decision.Continue(snapshot[attempt.value])
             }
         }
 
         /**
          * Exponential backoff starting from [base], multiplied by [factor] each retry, capped at [max].
          *
-         * @param base the delay before the first retry (must be positive to keep
-         *   the schedule meaningful; `ZERO` retries immediately).
-         * @param factor the multiplier applied per retry; `2.0` doubles each wait.
+         * @param base the delay before the first retry (`Delay(ZERO)` retries immediately).
+         * @param factor the multiplier applied per retry; `BackoffFactor(2.0)` doubles each wait.
          * @param max the cap; a computed delay beyond it is clamped. Defaults to
          *   no cap.
          * @return a schedule producing `base, base*factor, base*factor^2, ...`
          *   capped at [max].
          */
         fun <A> exponential(
-            base: Duration,
-            factor: Double = 2.0,
-            max: Duration = Duration.INFINITE,
+            base: Delay,
+            factor: BackoffFactor = BackoffFactor(2.0),
+            max: MaxDelay = MaxDelay(Duration.INFINITE),
         ): Schedule<A> = Schedule { attempt, _ ->
-            var delay = base
-            repeat(attempt) { delay = minOf(delay * factor, max) }
-            Decision.Continue(delay)
+            val grown = (0 until attempt.value).fold(base.value) { delay, _ ->
+                minOf(delay * factor.value, max.value)
+            }
+            Decision.Continue(Delay(grown))
         }
 
         /**
@@ -145,7 +185,7 @@ class Schedule<A>(
          * @return a schedule that retries immediately while [predicate] holds.
          */
         fun <A> doWhile(predicate: (A) -> Boolean): Schedule<A> = Schedule { _, a ->
-            if (predicate(a)) Decision.Continue(ZERO) else Decision.Done
+            if (predicate(a)) Decision.Continue(Delay(ZERO)) else Decision.Done
         }
 
         /**
@@ -156,7 +196,7 @@ class Schedule<A>(
          * @return a schedule that retries immediately until [predicate] holds.
          */
         fun <A> doUntil(predicate: (A) -> Boolean): Schedule<A> = Schedule { _, a ->
-            if (predicate(a)) Decision.Done else Decision.Continue(ZERO)
+            if (predicate(a)) Decision.Done else Decision.Continue(Delay(ZERO))
         }
 
         /**
@@ -188,7 +228,7 @@ class Schedule<A>(
          * ```
          * // Poll every 50 ms until three consecutive polls come back empty
          * Kap { poll() }
-         *     .repeat(Schedule.spaced<Int>(50.milliseconds) and Schedule.debounce(3))
+         *     .repeat(Schedule.spaced<Int>(Delay(50.milliseconds)) and Schedule.debounce(QuietWindow(3)))
          * ```
          *
          * ## Laws
@@ -200,8 +240,8 @@ class Schedule<A>(
          * | Stop at the filled window | [Decision.Done] exactly when the run of quiet inputs ending at `ai` is `>= n` |
          * | Reset | a non-quiet input resets the run to zero |
          * | Delay neutrality | every [Decision.Continue] carries [ZERO] |
-         * | Empty window | `debounce(0, isQuiet)` decides exactly like [never] (Done at attempt 0) |
-         * | Singleton window | `debounce(1, isQuiet)` decides exactly like [doUntil]`(isQuiet)` |
+         * | Empty window | `debounce(QuietWindow(0), isQuiet)` decides exactly like [never] (Done at attempt 0) |
+         * | Singleton window | `debounce(QuietWindow(1), isQuiet)` decides exactly like [doUntil]`(isQuiet)` |
          *
          * Because every Continue delay is [ZERO], `cadence and debounce(n)`
          * keeps the cadence's delays exactly (`max(d, 0) == d`) and is Done
@@ -215,17 +255,15 @@ class Schedule<A>(
          * share an instance between concurrent drivers.
          *
          * @param n the window: how many consecutive quiet inputs end the loop.
-         *   `0` stops immediately — the first decision is [Decision.Done].
+         *   `QuietWindow(0)` stops immediately — the first decision is [Decision.Done].
          * @param isQuiet reads one input as "this attempt found no work".
          * @return a schedule that continues with no delay until the window fills.
-         * @throws IllegalArgumentException when [n] is negative.
          */
-        fun <A> debounce(n: Int, isQuiet: (A) -> Boolean): Schedule<A> {
-            require(n >= 0) { "debounce needs n >= 0, was $n" }
-            var quietRun = 0
+        fun <A> debounce(n: QuietWindow, isQuiet: (A) -> Boolean): Schedule<A> {
+            val quietRun = MutableStateFlow(0)
             return Schedule { _, value ->
-                quietRun = if (isQuiet(value)) quietRun + 1 else 0
-                if (quietRun >= n) Decision.Done else Decision.Continue(ZERO)
+                quietRun.value = if (isQuiet(value)) quietRun.value + 1 else 0
+                if (quietRun.value >= n.value) Decision.Done else Decision.Continue(Delay(ZERO))
             }
         }
 
@@ -235,16 +273,15 @@ class Schedule<A>(
          *
          * ```
          * // Drain until three consecutive polls find nothing, then stop
-         * Kap { poll() }.repeat(Schedule.spaced<Int>(50.milliseconds) and Schedule.debounce(3))
+         * Kap { poll() }.repeat(Schedule.spaced<Int>(Delay(50.milliseconds)) and Schedule.debounce(QuietWindow(3)))
          * ```
          *
          * Same laws as [debounce]; the result is a `Schedule<Int>`, so it
          * composes with a polling body that returns an `Int` count.
          *
          * @param n the window: how many consecutive empty polls end the loop.
-         * @throws IllegalArgumentException when [n] is negative.
          */
-        fun debounce(n: Int): Schedule<Int> = debounce(n) { it == 0 }
+        fun debounce(n: QuietWindow): Schedule<Int> = debounce(n) { it == 0 }
 
         /**
          * Retry forever with no delay. Combine with other schedules for
@@ -253,8 +290,8 @@ class Schedule<A>(
          * ```
          * // Infinite retries with exponential backoff, capped at 30 seconds total
          * Schedule.forever<Throwable>()
-         *     .and(Schedule.exponential(100.milliseconds))
-         *     .withMaxDuration(30.seconds)
+         *     .and(Schedule.exponential(Delay(100.milliseconds)))
+         *     .withMaxDuration(TimeBudget(30.seconds))
          * ```
          *
          * This is the same value as [immediate]: always
@@ -263,7 +300,7 @@ class Schedule<A>(
          * untouched).
          */
         fun <A> forever(): Schedule<A> = Schedule { _, _ ->
-            Decision.Continue(ZERO)
+            Decision.Continue(Delay(ZERO))
         }
 
         /**
@@ -272,7 +309,7 @@ class Schedule<A>(
          * and `Schedule.immediate() and s == s`.
          *
          * Same value as [forever], named for its algebraic role so a policy
-         * reads as an equation: `times(5) and (maybeRetry() or immediate())`.
+         * reads as an equation: `times(RepeatCount(5)) and (maybeRetry() or immediate())`.
          */
         fun <A> immediate(): Schedule<A> = forever()
 
@@ -283,7 +320,7 @@ class Schedule<A>(
          * expresses "this branch never retries".
          *
          * ```
-         * val policy = Schedule.exponential<Throwable>(100.milliseconds)
+         * val policy = Schedule.exponential<Throwable>(Delay(100.milliseconds))
          *     .and(Schedule.never<Throwable>())   // never retries at all
          * ```
          */
@@ -305,11 +342,11 @@ class Schedule<A>(
          * @return a schedule producing `base * (attempt + 1)`, capped at [max].
          */
         fun <A> linear(
-            base: Duration,
-            max: Duration = Duration.INFINITE,
+            base: Delay,
+            max: MaxDelay = MaxDelay(Duration.INFINITE),
         ): Schedule<A> = Schedule { attempt, _ ->
-            val delay = minOf(base * (attempt + 1), max)
-            Decision.Continue(delay)
+            val delay = minOf(base.value * (attempt.value + 1), max.value)
+            Decision.Continue(Delay(delay))
         }
 
         /**
@@ -325,19 +362,13 @@ class Schedule<A>(
          * @return a schedule producing Fibonacci multiples of [base], capped at [max].
          */
         fun <A> fibonacci(
-            base: Duration,
-            max: Duration = Duration.INFINITE,
-        ): Schedule<A> {
-            return Schedule { attempt, _ ->
-                var a = base
-                var b = base
-                repeat(attempt) {
-                    val next = a + b
-                    a = b
-                    b = next
-                }
-                Decision.Continue(minOf(a, max))
+            base: Delay,
+            max: MaxDelay = MaxDelay(Duration.INFINITE),
+        ): Schedule<A> = Schedule { attempt, _ ->
+            val (a, _) = (0 until attempt.value).fold(base.value to base.value) { (a, b), _ ->
+                b to a + b
             }
+            Decision.Continue(Delay(minOf(a, max.value)))
         }
     }
 
@@ -348,9 +379,9 @@ class Schedule<A>(
      * is lawful — this is exactly the call the drivers make.
      *
      * ```
-     * val policy = Schedule.times<Throwable>(3)
-     * policy.decideAt(2, error)   // Continue(ZERO)
-     * policy.decideAt(3, error)   // Done
+     * val policy = Schedule.times<Throwable>(RepeatCount(3))
+     * policy.decideAt(AttemptIndex(2), error)   // Continue(Delay(ZERO))
+     * policy.decideAt(AttemptIndex(3), error)   // Done
      * ```
      *
      * @param attempt 0-based retry attempt number (the first call after the
@@ -359,7 +390,7 @@ class Schedule<A>(
      * @return [Decision.Continue] with the wait before the next attempt, or
      *   [Decision.Done] when the schedule is exhausted.
      */
-    fun decideAt(attempt: Int, value: A): Decision = decide(attempt, value)
+    fun decideAt(attempt: AttemptIndex, value: A): Decision = decide(attempt, value)
 
     /**
      * Accumulates all retry inputs into a list. Specialization of [fold].
@@ -379,7 +410,7 @@ class Schedule<A>(
      * @return a schedule that continues only when both operands continue at the
      *   same attempt, carrying `f(delay1, delay2)`.
      */
-    fun zipWith(other: Schedule<A>, f: (Duration, Duration) -> Duration): Schedule<A> = Schedule { attempt, a ->
+    fun zipWith(other: Schedule<A>, f: (Delay, Delay) -> Delay): Schedule<A> = Schedule { attempt, a ->
         val d1 = this@Schedule.decide(attempt, a)
         val d2 = other.decide(attempt, a)
         if (d1 is Decision.Continue && d2 is Decision.Continue)
@@ -401,7 +432,7 @@ class Schedule<A>(
      *
      * ```
      * // At most 5 retries, each waiting at least 100 ms, growing ×2
-     * Schedule.times<Throwable>(5) and Schedule.exponential(100.milliseconds)
+     * Schedule.times<Throwable>(RepeatCount(5)) and Schedule.exponential(Delay(100.milliseconds))
      * ```
      *
      * @param other the schedule composed with this one.
@@ -412,7 +443,7 @@ class Schedule<A>(
         val d1 = this@Schedule.decide(attempt, a)
         val d2 = other.decide(attempt, a)
         if (d1 is Decision.Continue && d2 is Decision.Continue)
-            Decision.Continue(maxOf(d1.delay, d2.delay))
+            Decision.Continue(Delay(maxOf(d1.delay.value, d2.delay.value)))
         else Decision.Done
     }
 
@@ -420,26 +451,29 @@ class Schedule<A>(
      * Adds random jitter to delays, spreading retry storms across time.
      *
      * Each delay is multiplied by a random factor in the range
-     * `[1 - factor, 1 + factor]`. The default [factor] of `0.5` gives ±50% spread.
+     * `[1 - factor, 1 + factor]`. The default [factor] of `JitterFactor(0.5)`
+     * gives ±50% spread.
      *
      * Essential for production retry policies to prevent thundering herd:
      * ```
-     * Schedule.exponential<Throwable>(100.milliseconds).jittered()
+     * Schedule.exponential<Throwable>(Delay(100.milliseconds)).jittered()
      * // Delays: ~100ms, ~200ms, ~400ms... each ±50% random
      * ```
      *
-     * @param factor jitter spread factor in `[0.0, 1.0]`. Default `0.5`.
+     * @param factor jitter spread; [JitterFactor] guarantees `[0.0, 1.0]`.
+     *   Default `JitterFactor(0.5)`.
      * @param random random source, injectable for testing.
      * @return a schedule whose Continue delays are `original * (1 ± factor)`.
-     * @throws IllegalArgumentException when [factor] is outside `[0.0, 1.0]`.
      */
-    fun jittered(factor: Double = 0.5, random: Random = Random): Schedule<A> {
-        require(factor in 0.0..1.0) { "jitter factor must be in [0.0, 1.0], was $factor" }
+    fun jittered(
+        factor: JitterFactor = JitterFactor(DEFAULT_JITTER_FACTOR),
+        random: Random = Random,
+    ): Schedule<A> {
         return Schedule { attempt, a ->
             when (val d = this@Schedule.decide(attempt, a)) {
                 is Decision.Continue -> {
-                    val jitter = 1.0 - factor + random.nextDouble() * factor * 2.0
-                    Decision.Continue(d.delay * jitter)
+                    val jitter = 1.0 - factor.value + random.nextDouble() * factor.value * 2.0
+                    Decision.Continue(Delay(d.delay.value * jitter))
                 }
                 is Decision.Done -> Decision.Done
             }
@@ -457,25 +491,20 @@ class Schedule<A>(
      *
      * ```
      * Schedule.forever<Throwable>()
-     *     .delayBy { error -> if (error is RateLimited) 30.seconds else 500.milliseconds }
+     *     .delayBy { error -> if (error is RateLimited) Delay(30.seconds) else Delay(500.milliseconds) }
      * ```
      *
      * [f] is only called when the original schedule says
      * [Decision.Continue]; a [Decision.Done] result is passed through untouched.
-     * **A negative result is a programming error and fails fast** with
-     * [IllegalArgumentException] instead of being silently coerced to zero.
+     * [Delay] is non-negative by construction, so a negative wait cannot be
+     * expressed.
      *
      * @param f computes the wait for the current input.
      * @return a schedule with the same Continue/Done decisions and `f`-derived delays.
-     * @throws IllegalArgumentException when [f] produces a negative delay.
      */
-    fun delayBy(f: (A) -> Duration): Schedule<A> = Schedule { attempt, a ->
+    fun delayBy(f: (A) -> Delay): Schedule<A> = Schedule { attempt, a ->
         when (this@Schedule.decide(attempt, a)) {
-            is Decision.Continue -> {
-                val delay = f(a)
-                require(delay >= ZERO) { "delayBy produced a negative delay: $delay" }
-                Decision.Continue(delay)
-            }
+            is Decision.Continue -> Decision.Continue(f(a))
             is Decision.Done -> Decision.Done
         }
     }
@@ -492,12 +521,12 @@ class Schedule<A>(
      * [Kap.retry] calls, the timer carries over from the first invocation.
      * Use the `retry(scheduleFactory)` overload to get a fresh schedule each time:
      * ```
-     * comp.retry { Schedule.exponential<Throwable>(100.ms).withMaxDuration(5.seconds) }
+     * comp.retry { Schedule.exponential<Throwable>(Delay(100.ms)).withMaxDuration(TimeBudget(5.seconds)) }
      * ```
      *
      * ```
-     * val policy = Schedule.exponential<Throwable>(100.milliseconds)
-     *     .withMaxDuration(5.seconds)
+     * val policy = Schedule.exponential<Throwable>(Delay(100.milliseconds))
+     *     .withMaxDuration(TimeBudget(5.seconds))
      * // Stops retrying after 5 seconds total, regardless of attempt count.
      * ```
      *
@@ -506,18 +535,18 @@ class Schedule<A>(
      * @return a schedule that is [Decision.Done] once the budget is spent.
      */
     fun withMaxDuration(
-        maxDuration: Duration,
+        maxDuration: TimeBudget,
         timeSource: TimeSource = TimeSource.Monotonic,
     ): Schedule<A> {
-        var startMark: TimeMark? = null
+        val startMark = MutableStateFlow<TimeMark?>(null)
         return Schedule { attempt, a ->
-            val mark = startMark ?: timeSource.markNow().also { startMark = it }
+            val mark = startMark.value ?: timeSource.markNow().also { startMark.value = it }
             val elapsed = mark.elapsedNow()
-            if (elapsed >= maxDuration) Decision.Done
+            if (elapsed >= maxDuration.value) Decision.Done
             else when (val d = this@Schedule.decide(attempt, a)) {
                 is Decision.Continue -> {
-                    val remaining = maxDuration - elapsed
-                    if (d.delay > remaining) Decision.Done else d
+                    val remaining = maxDuration.value - elapsed
+                    if (d.delay.value > remaining) Decision.Done else d
                 }
                 is Decision.Done -> Decision.Done
             }
@@ -533,7 +562,7 @@ class Schedule<A>(
      * failure types.
      *
      * ```
-     * val countIOErrors = Schedule.times<Throwable>(5)
+     * val countIOErrors = Schedule.times<Throwable>(RepeatCount(5))
      *     .fold(0) { count, err -> if (err is IOException) count + 1 else count }
      * ```
      *
@@ -542,9 +571,9 @@ class Schedule<A>(
      * @return a schedule that behaves exactly like this one while accumulating.
      */
     fun <B> fold(initial: B, combine: (B, A) -> B): Schedule<A> {
-        var acc = initial
+        val acc = MutableStateFlow(initial)
         return Schedule { attempt, a ->
-            acc = combine(acc, a)
+            acc.value = combine(acc.value, a)
             this@Schedule.decide(attempt, a)
         }
     }
@@ -562,7 +591,7 @@ class Schedule<A>(
      *
      * ```
      * // Retry 5 times *or* while the error is an IOException, whichever lasts longer
-     * Schedule.times<Throwable>(5) or Schedule.doWhile { it is IOException }
+     * Schedule.times<Throwable>(RepeatCount(5)) or Schedule.doWhile { it is IOException }
      * ```
      *
      * @param other the schedule composed with this one.
@@ -574,7 +603,7 @@ class Schedule<A>(
         val d2 = other.decide(attempt, a)
         when {
             d1 is Decision.Continue && d2 is Decision.Continue ->
-                Decision.Continue(minOf(d1.delay, d2.delay))
+                Decision.Continue(Delay(minOf(d1.delay.value, d2.delay.value)))
             d1 is Decision.Continue -> d1
             d2 is Decision.Continue -> d2
             else -> Decision.Done

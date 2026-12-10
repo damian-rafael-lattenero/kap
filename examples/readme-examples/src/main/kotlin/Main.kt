@@ -1,6 +1,7 @@
 @file:Suppress("unused", "RedundantSuspendModifier", "UNUSED_VARIABLE")
 
 import kap.*
+import kap.Delay
 import arrow.core.Either
 import arrow.core.NonEmptyList
 import arrow.core.getOrElse
@@ -398,7 +399,7 @@ suspend fun quickStartResilience() {
     println("=== Quick Start: Resilience ===\n")
 
     val breaker = CircuitBreaker(maxFailures = MaxFailures(5), retryAfter = RetryAfter(30.seconds))
-    val retryPolicy = Schedule.times<Throwable>(3) and Schedule.exponential(10.milliseconds)
+    val retryPolicy = Schedule.times<Throwable>(RepeatCount(3)) and Schedule.exponential(Delay(10.milliseconds))
 
     val result = kap(::Dashboard)
         .with(DashboardKap.user from Kap { fetchDashUser() }
@@ -599,8 +600,8 @@ suspend fun featureRetrySchedule() {
         return "success on attempt $attempts"
     }
 
-    val policy = Schedule.times<Throwable>(5) and
-        Schedule.exponential(10.milliseconds) and
+    val policy = Schedule.times<Throwable>(RepeatCount(5)) and
+        Schedule.exponential(Delay(10.milliseconds)) and
         Schedule.doWhile<Throwable> { it is RuntimeException }
 
     val result = Kap { flakyService() }.retry(policy)
@@ -761,7 +762,7 @@ suspend fun featureCircuitBreaker() {
     val result = Kap { fetchDashUser() }
             .timeout(500.milliseconds)
             .withCircuitBreaker(breaker)
-            .retry(Schedule.times<Throwable>(3) and Schedule.exponential(10.milliseconds))
+            .retry(Schedule.times<Throwable>(RepeatCount(3)) and Schedule.exponential(Delay(10.milliseconds)))
             .recover { "cached-user" }
             .evalGraph()
     println("  Composable chain: $result\n")
@@ -1475,7 +1476,7 @@ suspend fun featureRetryOrElse() {
         throw RuntimeException("down (attempt $attempts)")
     }
 
-    val policy = Schedule.times<Throwable>(3) and Schedule.exponential(10.milliseconds)
+    val policy = Schedule.times<Throwable>(RepeatCount(3)) and Schedule.exponential(Delay(10.milliseconds))
 
     val result = Kap { unreliableService() }
             .retryOrElse(policy) { err -> "fallback after $attempts attempts: ${err.message}" }
@@ -1497,7 +1498,7 @@ suspend fun featureRetryWithResult() {
         return "data from attempt $attempts"
     }
 
-    val policy = Schedule.times<Throwable>(5) and Schedule.exponential(10.milliseconds)
+    val policy = Schedule.times<Throwable>(RepeatCount(5)) and Schedule.exponential(Delay(10.milliseconds))
 
     val retryResult: RetryResult<String> = Kap { flakyApi() }.retryWithResult(policy)
             .evalGraph()
@@ -1846,7 +1847,7 @@ suspend fun readmeRawProblem() {
 suspend fun readmeKapSolution() {
     println("=== README: KAP solution (typed-applicative + from) ===\n")
 
-    val retryPolicy = Schedule.exponential<Throwable>(100.milliseconds) and Schedule.times(3)
+    val retryPolicy = Schedule.exponential<Throwable>(Delay(100.milliseconds)) and Schedule.times(RepeatCount(3))
     val breaker = CircuitBreaker(maxFailures = MaxFailures(5), retryAfter = RetryAfter(30.seconds))
 
     val result = with(ResilientCheckoutKap) {
@@ -2028,10 +2029,10 @@ suspend fun readmeComposableSuperpowers() {
     println("  timeoutRace: $data")
 
     // Composable retry
-    val policy = Schedule.exponential<Throwable>(100.milliseconds)
+    val policy = Schedule.exponential<Throwable>(Delay(100.milliseconds))
         .jittered()
-        .and(Schedule.times(3))
-        .withMaxDuration(10.seconds)
+        .and(Schedule.times(RepeatCount(3)))
+        .withMaxDuration(TimeBudget(10.seconds))
     val retried = Kap { callFlakyService() }.retry(policy).evalGraph()
     println("  retry: $retried")
 
@@ -2093,7 +2094,7 @@ suspend fun readmeFullPicture() {
 
     val input = OrderInput("123 Main St", "visa-4242", listOf("item-a", "item-b"))
 
-    val retryPolicy = Schedule.exponential<Throwable>(100.milliseconds).jittered() and Schedule.times(3)
+    val retryPolicy = Schedule.exponential<Throwable>(Delay(100.milliseconds)).jittered() and Schedule.times(RepeatCount(3))
     val paymentBreaker = CircuitBreaker(maxFailures = MaxFailures(5), retryAfter = RetryAfter(30.seconds))
 
     // Phase 1: validate

@@ -32,7 +32,7 @@ sealed interface Beat {
  * // the publisher's loop sleeps on schedule algebra, never on a raw channel
  * while (true) {
  *     redraw()
- *     when (beat.awaitOr(Schedule.spaced(3.seconds))) {
+ *     when (beat.awaitOr(Schedule.spaced(Delay(3.seconds)))) {
  *         Beat.Signalled -> Unit          // a tap asked for the draw NOW
  *         Beat.TimedOut -> Unit           // the cadence elapsed: the next draw is due
  *     }
@@ -92,8 +92,8 @@ class Signal {
      * schedule.
      *
      * ```
-     * beat.awaitOr(Schedule.spaced(3.seconds))                  // the cadence
-     * beat.awaitOr(Schedule.exponential<Unit>(100.milliseconds)) // retrying publisher
+     * beat.awaitOr(Schedule.spaced(Delay(3.seconds)))                  // the cadence
+     * beat.awaitOr(Schedule.exponential<Unit>(Delay(100.milliseconds))) // retrying publisher
      * ```
      *
      * @param schedule the window policy: its attempt-0 `Continue` delay is the
@@ -103,13 +103,13 @@ class Signal {
      */
     suspend fun awaitOr(schedule: Schedule<Unit>): Beat {
         if (wakes.tryReceive().isSuccess) return Beat.Signalled
-        return when (val decision = schedule.decideAt(0, Unit)) {
+        return when (val decision = schedule.decideAt(AttemptIndex(0), Unit)) {
             is Schedule.Decision.Done -> Beat.TimedOut
             is Schedule.Decision.Continue ->
-                if (decision.delay <= ZERO) {
+                if (decision.delay.value <= ZERO) {
                     Beat.TimedOut
                 } else {
-                    val woken = withTimeoutOrNull(decision.delay) { wakes.receive() }
+                    val woken = withTimeoutOrNull(decision.delay.value) { wakes.receive() }
                     if (woken != null) Beat.Signalled else Beat.TimedOut
                 }
         }

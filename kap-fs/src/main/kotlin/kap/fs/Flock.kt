@@ -1,7 +1,9 @@
 package kap.fs
 
+import kap.Delay
 import kap.Kap
 import kap.Schedule
+import kap.TimeBudget
 import kap.evalGraph
 import kap.retry
 import kotlinx.coroutines.sync.Mutex
@@ -51,7 +53,7 @@ class FlockTimeoutException(
  *
  * Absorbed verbatim from the fleet outbox's updateCrossProcess
  * (tryLock → busy exception → `doWhile { busy } and spaced(poll)
- * .withMaxDuration(deadline)` → wrapped verdict).
+ * .withMaxDuration(TimeBudget(deadline))` → wrapped verdict).
  */
 class Flock(
     private val path: File,
@@ -101,5 +103,5 @@ class Flock(
      */
     private fun busySchedule(poll: Duration, deadline: Duration): Schedule<Throwable> =
         Schedule.doWhile<Throwable> { it is FlockBusy } and
-            Schedule.spaced<Throwable>(poll).withMaxDuration(deadline, timeSource)
+            Schedule.spaced<Throwable>(Delay(poll)).withMaxDuration(TimeBudget(deadline), timeSource)
 }

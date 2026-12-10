@@ -181,7 +181,7 @@ The litmus test: 11 microservice calls, 5 phases, dependencies between them.
     ```kotlin
     // Arrow has Schedule but no CircuitBreaker or timeoutRace
     val result = Schedule.recurs<Throwable>(3)
-        .and(Schedule.exponential(50.milliseconds))
+        .and(Schedule.exponential(Delay(50.milliseconds)))
         .retry { fetchUser() }
     // No circuit breaker. No parallel timeout fallback.
     // No composable chain with .recover at the end.
@@ -195,8 +195,8 @@ The litmus test: 11 microservice calls, 5 phases, dependencies between them.
     val result = Kap { fetchUser() }
         .timeoutAsFailure(500.milliseconds)   // ordinary failure — retry can handle it
         .withCircuitBreaker(breaker)
-        .retry(Schedule.times<Throwable>(3)
-            and Schedule.exponential(50.milliseconds).jittered())
+        .retry(Schedule.times<Throwable>(RepeatCount(3))
+            and Schedule.exponential(Delay(50.milliseconds)).jittered())
         .recover { "cached-user" }
         .evalGraph()
     // 8 lines. Composable. timeout → breaker → retry → fallback.

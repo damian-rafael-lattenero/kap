@@ -531,8 +531,8 @@ fun Routing.resilienceRoutes() {
 
         when (mode) {
             "retry" -> {
-                val policy = Schedule.times<Throwable>(5) and
-                    Schedule.exponential<Throwable>(30.milliseconds).jittered()
+                val policy = Schedule.times<Throwable>(RepeatCount(5)) and
+                    Schedule.exponential<Throwable>(Delay(30.milliseconds)).jittered()
 
                 val retryResult = Kap { Services.fetchUserFlaky(userId) }
                         .withCircuitBreaker(userCircuitBreaker)
@@ -542,8 +542,8 @@ fun Routing.resilienceRoutes() {
                 call.respond(UserResponse(retryResult.value, retryResult.attempts, retryResult.totalDelay.toString()))
             }
             "fallback" -> {
-                val policy = Schedule.times<Throwable>(1) and
-                    Schedule.spaced<Throwable>(10.milliseconds)
+                val policy = Schedule.times<Throwable>(RepeatCount(1)) and
+                    Schedule.spaced<Throwable>(Delay(10.milliseconds))
 
                 val user = Kap { Services.fetchUserFlaky(userId) }
                         .withCircuitBreaker(userCircuitBreaker)
@@ -684,8 +684,8 @@ fun Routing.combinedRoutes() {
         val req = call.receive<OrderRequest>()
         Services.resetCounters()
 
-        val retryPolicy = Schedule.times<Throwable>(4) and
-            Schedule.exponential<Throwable>(20.milliseconds).jittered()
+        val retryPolicy = Schedule.times<Throwable>(RepeatCount(4)) and
+            Schedule.exponential<Throwable>(Delay(20.milliseconds)).jittered()
 
         val paymentBreaker = CircuitBreaker(
             maxFailures = MaxFailures(3),
@@ -717,7 +717,7 @@ fun Routing.combinedRoutes() {
                         .then(PlacedOrderKap.payment from
                             Kap { Services.processPayment(validated.qty.value * 49.99 * 0.95) }
                                 .withCircuitBreaker(paymentBreaker)
-                                .retry(Schedule.times<Throwable>(2) and Schedule.spaced(30.milliseconds))
+                                .retry(Schedule.times<Throwable>(RepeatCount(2)) and Schedule.spaced(Delay(30.milliseconds)))
                                 .traced("payment", tracer)
                         )
                         .then(PlacedOrderKap.confirmation from

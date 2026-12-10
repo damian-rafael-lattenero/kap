@@ -29,7 +29,7 @@ class ScheduleTest {
                         Kap<String> {
                 attempts++
                 throw RuntimeException("fail #$attempts")
-            }.retry(Schedule.times(3)).evalGraph()
+            }.retry(Schedule.times(RepeatCount(3))).evalGraph()
         }
         assertTrue(result.isFailure)
         assertEquals(4, attempts, "Should attempt 1 + 3 retries = 4 total")
@@ -42,7 +42,7 @@ class ScheduleTest {
             attempts++
             if (attempts < 3) throw RuntimeException("fail")
             "ok"
-        }.retry(Schedule.times(5)).evalGraph()
+        }.retry(Schedule.times(RepeatCount(5))).evalGraph()
         assertEquals("ok", result)
         assertEquals(3, attempts)
     }
@@ -58,7 +58,7 @@ class ScheduleTest {
                         Kap<String> {
                 throw RuntimeException("fail")
             }.retry(
-                Schedule.times<Throwable>(3) and Schedule.exponential(100.milliseconds),
+                Schedule.times<Throwable>(RepeatCount(3)) and Schedule.exponential(Delay(100.milliseconds)),
                 onRetry = { _, _, _ -> delays.add(currentTime) },
             ).evalGraph()
         }
@@ -82,7 +82,7 @@ class ScheduleTest {
                         Kap<String> {
                 attempts++
                 throw RuntimeException("fail")
-            }.retry(Schedule.times<Throwable>(3) and Schedule.spaced(50.milliseconds)).evalGraph()
+            }.retry(Schedule.times<Throwable>(RepeatCount(3)) and Schedule.spaced(Delay(50.milliseconds))).evalGraph()
         }
         assertTrue(result.isFailure)
         assertEquals(4, attempts)
@@ -120,7 +120,7 @@ class ScheduleTest {
                         Kap<String> {
                 attempts++
                 throw RuntimeException("fail")
-            }.retry(Schedule.times<Throwable>(2) and Schedule.doWhile { true }).evalGraph()
+            }.retry(Schedule.times<Throwable>(RepeatCount(2)) and Schedule.doWhile { true }).evalGraph()
         }
         assertTrue(result.isFailure)
         assertEquals(3, attempts, "recurs(2) limits to 3 total attempts")
@@ -134,7 +134,7 @@ class ScheduleTest {
                         Kap<String> {
                 attempts++
                 throw RuntimeException("fail")
-            }.retry(Schedule.times<Throwable>(1) or Schedule.times(3)).evalGraph()
+            }.retry(Schedule.times<Throwable>(RepeatCount(1)) or Schedule.times(RepeatCount(3))).evalGraph()
         }
         assertTrue(result.isFailure)
         assertEquals(4, attempts, "or takes the more permissive schedule: 3 retries = 4 attempts")
@@ -142,19 +142,19 @@ class ScheduleTest {
 
     @Test
     fun `and uses max delay or uses min delay`() {
-        val s1 = Schedule.spaced<Throwable>(100.milliseconds)
-        val s2 = Schedule.spaced<Throwable>(200.milliseconds)
+        val s1 = Schedule.spaced<Throwable>(Delay(100.milliseconds))
+        val s2 = Schedule.spaced<Throwable>(Delay(200.milliseconds))
         val err = RuntimeException("test")
 
         val combined: Schedule<Throwable> = s1 and s2
-        val andDecision = combined.decide(0, err)
+        val andDecision = combined.decide(AttemptIndex(0), err)
         assertIs<Schedule.Decision.Continue>(andDecision)
-        assertEquals(200.milliseconds, andDecision.delay, "and uses max delay")
+        assertEquals(200.milliseconds, andDecision.delay.value, "and uses max delay")
 
         val either: Schedule<Throwable> = s1 or s2
-        val orDecision = either.decide(0, err)
+        val orDecision = either.decide(AttemptIndex(0), err)
         assertIs<Schedule.Decision.Continue>(orDecision)
-        assertEquals(100.milliseconds, orDecision.delay, "or uses min delay")
+        assertEquals(100.milliseconds, orDecision.delay.value, "or uses min delay")
     }
 
     // ════════════════════════════════════════════════════════════════════════
@@ -169,56 +169,46 @@ class ScheduleTest {
     fun `jittered adds random spread to delays`() {
         // Seeded random for deterministic test
         val seeded = Random(42)
-        val schedule = Schedule.spaced<Throwable>(100.milliseconds).jittered(0.5, seeded)
+        val schedule = Schedule.spaced<Throwable>(Delay(100.milliseconds)).jittered(JitterFactor(0.5), seeded)
         val err = RuntimeException("test")
 
         // All decisions should be Continue with delay in [50ms, 150ms]
         repeat(20) { attempt ->
-            val decision = schedule.decide(attempt, err)
+            val decision = schedule.decide(AttemptIndex(attempt), err)
             assertIs<Schedule.Decision.Continue>(decision)
-            assertTrue(decision.delay >= 50.milliseconds, "delay ${decision.delay} should be >= 50ms")
-            assertTrue(decision.delay <= 150.milliseconds, "delay ${decision.delay} should be <= 150ms")
+            assertTrue(decision.delay.value >= 50.milliseconds, "delay ${decision.delay} should be >= 50ms")
+            assertTrue(decision.delay.value <= 150.milliseconds, "delay ${decision.delay} should be <= 150ms")
         }
     }
 
     @Test
     fun `jittered preserves Done decisions`() {
-        val schedule = Schedule.times<Throwable>(1).jittered()
+        val schedule = Schedule.times<Throwable>(RepeatCount(1)).jittered()
         val err = RuntimeException("test")
 
         // attempt 0 → Continue (within recurs limit)
-        assertIs<Schedule.Decision.Continue>(schedule.decide(0, err))
+        assertIs<Schedule.Decision.Continue>(schedule.decide(AttemptIndex(0), err))
         // attempt 1 → Done (recurs exhausted)
-        assertIs<Schedule.Decision.Done>(schedule.decide(1, err))
-    }
-
-    @Test
-    fun `jittered factor must be in valid range`() {
-        assertFailsWith<IllegalArgumentException> {
-            Schedule.spaced<Throwable>(100.milliseconds).jittered(factor = -0.1)
-        }
-        assertFailsWith<IllegalArgumentException> {
-            Schedule.spaced<Throwable>(100.milliseconds).jittered(factor = 1.1)
-        }
+        assertIs<Schedule.Decision.Done>(schedule.decide(AttemptIndex(1), err))
     }
 
     @Test
     fun `jittered with factor zero produces exact delays`() {
-        val schedule = Schedule.spaced<Throwable>(100.milliseconds).jittered(factor = 0.0)
+        val schedule = Schedule.spaced<Throwable>(Delay(100.milliseconds)).jittered(JitterFactor(0.0))
         val err = RuntimeException("test")
 
         repeat(5) { attempt ->
-            val decision = schedule.decide(attempt, err)
+            val decision = schedule.decide(AttemptIndex(attempt), err)
             assertIs<Schedule.Decision.Continue>(decision)
-            assertEquals(100.milliseconds, decision.delay, "factor=0 should produce exact delay")
+            assertEquals(100.milliseconds, decision.delay.value, "factor=0 should produce exact delay")
         }
     }
 
     @Test
     fun `jittered composes with exponential for production retry`() = runTest {
         val seeded = Random(123)
-        val policy = Schedule.times<Throwable>(3) and
-            Schedule.exponential<Throwable>(100.milliseconds).jittered(0.5, seeded)
+        val policy = Schedule.times<Throwable>(RepeatCount(3)) and
+            Schedule.exponential<Throwable>(Delay(100.milliseconds)).jittered(JitterFactor(0.5), seeded)
 
         var attempts = 0
         val result = runCatching {
@@ -239,37 +229,37 @@ class ScheduleTest {
 
     @Test
     fun `fibonacci produces correct delay sequence`() {
-        val schedule = Schedule.fibonacci<Throwable>(50.milliseconds)
+        val schedule = Schedule.fibonacci<Throwable>(Delay(50.milliseconds))
         val err = RuntimeException("test")
 
         // Fibonacci: 50, 50, 100, 150, 250, 400, 650
         val expected = listOf(50L, 50L, 100L, 150L, 250L, 400L, 650L)
         expected.forEachIndexed { attempt, expectedMs ->
-            val decision = schedule.decide(attempt, err)
+            val decision = schedule.decide(AttemptIndex(attempt), err)
             assertIs<Schedule.Decision.Continue>(decision)
-            assertEquals(expectedMs.milliseconds, decision.delay, "attempt $attempt")
+            assertEquals(expectedMs.milliseconds, decision.delay.value, "attempt $attempt")
         }
     }
 
     @Test
     fun `fibonacci respects max cap`() {
-        val schedule = Schedule.fibonacci<Throwable>(50.milliseconds, max = 200.milliseconds)
+        val schedule = Schedule.fibonacci<Throwable>(Delay(50.milliseconds), max = MaxDelay(200.milliseconds))
         val err = RuntimeException("test")
 
         // 50, 50, 100, 150, 200(capped), 200(capped)...
         val expected = listOf(50L, 50L, 100L, 150L, 200L, 200L)
         expected.forEachIndexed { attempt, expectedMs ->
-            val decision = schedule.decide(attempt, err)
+            val decision = schedule.decide(AttemptIndex(attempt), err)
             assertIs<Schedule.Decision.Continue>(decision)
-            assertEquals(expectedMs.milliseconds, decision.delay, "attempt $attempt")
+            assertEquals(expectedMs.milliseconds, decision.delay.value, "attempt $attempt")
         }
     }
 
     @Test
     fun `fibonacci with recurs produces correct virtual time`() = runTest {
         var attempts = 0
-        val policy = Schedule.times<Throwable>(4) and
-            Schedule.fibonacci(50.milliseconds)
+        val policy = Schedule.times<Throwable>(RepeatCount(4)) and
+            Schedule.fibonacci(Delay(50.milliseconds))
 
         val result = runCatching {
                         Kap<String> {
@@ -286,19 +276,19 @@ class ScheduleTest {
     @Test
     fun `fibonacci composes with doWhile and jittered`() {
         val seeded = Random(99)
-        val policy = Schedule.fibonacci<Throwable>(100.milliseconds, max = 1.seconds) and
+        val policy = Schedule.fibonacci<Throwable>(Delay(100.milliseconds), max = MaxDelay(1.seconds)) and
             Schedule.doWhile<Throwable> { it is IOException }
 
-        val jittered = policy.jittered(0.3, seeded)
+        val jittered = policy.jittered(JitterFactor(0.3), seeded)
 
         // IOException → Continue with jittered fibonacci delay
-        val ioDecision = jittered.decide(0, IOException("net"))
+        val ioDecision = jittered.decide(AttemptIndex(0), IOException("net"))
         assertIs<Schedule.Decision.Continue>(ioDecision)
-        assertTrue(ioDecision.delay >= 70.milliseconds, "jittered delay should be >= 70ms (100 * 0.7)")
-        assertTrue(ioDecision.delay <= 130.milliseconds, "jittered delay should be <= 130ms (100 * 1.3)")
+        assertTrue(ioDecision.delay.value >= 70.milliseconds, "jittered delay should be >= 70ms (100 * 0.7)")
+        assertTrue(ioDecision.delay.value <= 130.milliseconds, "jittered delay should be <= 130ms (100 * 1.3)")
 
         // Non-IOException → Done (doWhile stops)
-        val iseDecision = jittered.decide(0, IllegalStateException("bad"))
+        val iseDecision = jittered.decide(AttemptIndex(0), IllegalStateException("bad"))
         assertIs<Schedule.Decision.Done>(iseDecision)
     }
 
@@ -309,8 +299,8 @@ class ScheduleTest {
     @Test
     fun `withMaxDuration stops retrying after total elapsed time`() = runTest {
         var attempts = 0
-        val policy = Schedule.spaced<Throwable>(100.milliseconds)
-            .withMaxDuration(350.milliseconds)
+        val policy = Schedule.spaced<Throwable>(Delay(100.milliseconds))
+            .withMaxDuration(TimeBudget(350.milliseconds))
 
         val result = runCatching {
                         Kap<String> {
@@ -326,8 +316,8 @@ class ScheduleTest {
     @Test
     fun `withMaxDuration composes with exponential`() = runTest {
         var attempts = 0
-        val policy = Schedule.exponential<Throwable>(100.milliseconds)
-            .withMaxDuration(500.milliseconds)
+        val policy = Schedule.exponential<Throwable>(Delay(100.milliseconds))
+            .withMaxDuration(TimeBudget(500.milliseconds))
 
         val result = runCatching {
                         Kap<String> {
@@ -347,8 +337,8 @@ class ScheduleTest {
     @Test
     fun `composed policy - recurs + exponential + doWhile`() = runTest {
         var attempts = 0
-        val policy = Schedule.times<Throwable>(5) and
-            Schedule.exponential(50.milliseconds) and
+        val policy = Schedule.times<Throwable>(RepeatCount(5)) and
+            Schedule.exponential(Delay(50.milliseconds)) and
             Schedule.doWhile { it is IOException }
 
         val result = runCatching {
@@ -377,7 +367,7 @@ class ScheduleTest {
     @Test
     fun `fold accumulates values across retries`() = runTest {
         var errorLog = emptyList<String>()
-        val policy = Schedule.times<Throwable>(3)
+        val policy = Schedule.times<Throwable>(RepeatCount(3))
             .fold(emptyList<String>()) { acc, err -> acc + err.message.orEmpty() }
 
         // Capture the fold side-effect via the schedule itself
@@ -407,7 +397,7 @@ class ScheduleTest {
     @Test
     fun `retryWithResult returns attempt count and total delay on success`() = runTest {
         var attempts = 0
-        val policy = Schedule.times<Throwable>(3) and Schedule.spaced(50.milliseconds)
+        val policy = Schedule.times<Throwable>(RepeatCount(3)) and Schedule.spaced(Delay(50.milliseconds))
 
         val retryResult = Kap<String> {
             attempts++
@@ -423,7 +413,7 @@ class ScheduleTest {
 
     @Test
     fun `retryWithResult reports zero attempts on immediate success`() = runTest {
-        val policy = Schedule.times<Throwable>(3)
+        val policy = Schedule.times<Throwable>(RepeatCount(3))
 
         val retryResult = Kap { "instant" }.retryWithResult(policy).evalGraph()
 
@@ -434,7 +424,7 @@ class ScheduleTest {
 
     @Test
     fun `retryWithResult throws when schedule exhausted`() = runTest {
-        val policy = Schedule.times<Throwable>(2)
+        val policy = Schedule.times<Throwable>(RepeatCount(2))
 
         val result = runCatching {
                         Kap<String> { throw RuntimeException("always fail") }
@@ -449,7 +439,7 @@ class ScheduleTest {
     fun `delays uses the listed delays in order and then stops`() = runTest {
         var attempts = 0
         val policy = Schedule.delays<Throwable>(
-            arrayOf(100.milliseconds, 200.milliseconds, 300.milliseconds),
+            arrayOf(Delay(100.milliseconds), Delay(200.milliseconds), Delay(300.milliseconds)),
         )
 
         val result = runCatching {
@@ -477,10 +467,10 @@ class ScheduleTest {
 
     @Test
     fun `delayBy replaces Continue delays and preserves attempts and Done`() {
-        val schedule = Schedule.times<Int>(2).delayBy { (it * 10).milliseconds }
+        val schedule = Schedule.times<Int>(RepeatCount(2)).delayBy { Delay((it * 10).milliseconds) }
 
-        assertEquals(Schedule.Decision.Continue(10.milliseconds), schedule.decide(0, 1))
-        assertEquals(Schedule.Decision.Continue(20.milliseconds), schedule.decide(1, 2))
-        assertEquals(Schedule.Decision.Done, schedule.decide(2, 3))
+        assertEquals(Schedule.Decision.Continue(Delay(10.milliseconds)), schedule.decide(AttemptIndex(0), 1))
+        assertEquals(Schedule.Decision.Continue(Delay(20.milliseconds)), schedule.decide(AttemptIndex(1), 2))
+        assertEquals(Schedule.Decision.Done, schedule.decide(AttemptIndex(2), 3))
     }
 }
