@@ -2104,7 +2104,7 @@
 </tr>
 <tr>
 <td><strong>Bounded concurrency</strong></td>
-<td><code>ids.traverse(concurrency = 5) { Kap { fetch(it) } }</code></td>
+<td><code>ids.traverse(concurrency = Concurrency(5)) { Kap { fetch(it) } }</code></td>
 <td>Process N items, max M at a time</td>
 </tr>
 <tr>

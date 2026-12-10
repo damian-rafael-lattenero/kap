@@ -2,7 +2,7 @@
 <html class="no-js" lang="en">
 <head>
     <meta name="viewport" content="width=device-width, initial-scale=1" charset="UTF-8">
-    <title>quiet</title>
+    <title>ProgressState</title>
 <link href="../../../images/logo-icon.svg" rel="icon" type="image/svg"><script>var pathToRoot = "../../../";</script>
     <script>document.documentElement.classList.replace("no-js", "js");</script>
     <script>const storage = localStorage.getItem("dokka-dark-mode")
@@ -89,12 +89,51 @@
         </nav>
         <div id="resizer" class="resizer" data-item-type="BAR"></div>
         <div id="main" data-item-type="SECTION" role="main">
-<div class="main-content" data-page-type="member" id="content" pageids="kap-stream::kap/Progress/quiet/#/PointingToDeclaration//-1339099042">
-  <div class="breadcrumbs"><a href="../../index.html">kap-stream</a><span class="delimiter">/</span><a href="../index.html">kap</a><span class="delimiter">/</span><a href="index.html">Progress</a><span class="delimiter">/</span><span class="current">quiet</span></div>
+<div class="main-content" data-page-type="classlike" id="content" pageids="kap-stream::kap/ProgressState///PointingToDeclaration//-1339099042">
+  <div class="breadcrumbs"><a href="../../index.html">kap-stream</a><span class="delimiter">/</span><a href="../index.html">kap</a><span class="delimiter">/</span><span class="current">ProgressState</span></div>
   <div class="cover ">
-    <h1 class="cover"><span><span>quiet</span></span></h1>
+    <h1 class="cover"><span>Progress</span><wbr><span><span>State</span></span></h1>
+    <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kap-stream/commonMain"><div class="symbol monospace"><span class="token keyword">sealed </span><span class="token keyword">interface </span><a href="index.html">ProgressState</a></div><p class="paragraph">Whether the source came back with work or quiet.</p><h4 class="tableheader">Inheritors</h4><div class="table"><div class="table-row table-row_content" data-filterable-current=":kap-stream/commonMain" data-filterable-set=":kap-stream/commonMain"><div class="main-subrow keyValue "><div class=""><span class="inline-flex"><div><a href="-working/index.html">Working</a></div></span></div><div></div></div></div><div class="table-row table-row_content" data-filterable-current=":kap-stream/commonMain" data-filterable-set=":kap-stream/commonMain"><div class="main-subrow keyValue "><div class=""><span class="inline-flex"><div><a href="-quiet/index.html">Quiet</a></div></span></div><div></div></div></div></div></div></div>
   </div>
-  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kap-stream/commonMain"><div class="symbol monospace"><span class="token keyword">val </span><a href="quiet.html">quiet</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a></div></div></div>
+  <div class="tabbedcontent">
+    <div class="tabs-section" tabs-section="tabs-section"><button class="section-tab" data-active="" data-togglable="CONSTRUCTOR,TYPE,PROPERTY,FUNCTION">Members</button></div>
+    <div class="tabs-section-body">
+      <div data-togglable="TYPE">
+        <h2 class="tableheader">Types</h2>
+        <div class="table"><a data-name="469355932%2FClasslikes%2F-1339099042" anchor-label="Quiet" id="469355932%2FClasslikes%2F-1339099042" data-filterable-set=":kap-stream/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":kap-stream/commonMain" data-filterable-set=":kap-stream/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-quiet/index.html"><span><span>Quiet</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="469355932%2FClasslikes%2F-1339099042"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kap-stream/commonMain"><div class="symbol monospace"><span class="token keyword">data </span><span class="token keyword">object </span><a href="-quiet/index.html">Quiet</a> : <a href="index.html">ProgressState</a></div><div class="brief "><p class="paragraph">This poll found nothing left to drain.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1914559617%2FClasslikes%2F-1339099042" anchor-label="Working" id="-1914559617%2FClasslikes%2F-1339099042" data-filterable-set=":kap-stream/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":kap-stream/commonMain" data-filterable-set=":kap-stream/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-working/index.html"><span><span>Working</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1914559617%2FClasslikes%2F-1339099042"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kap-stream/commonMain"><div class="symbol monospace"><span class="token keyword">data </span><span class="token keyword">object </span><a href="-working/index.html">Working</a> : <a href="index.html">ProgressState</a></div><div class="brief "><p class="paragraph">This poll handed work over.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
     <div class="footer">
         <div class="footer--container">

@@ -93,24 +93,24 @@
   <div class="breadcrumbs"><a href="../../index.html">kap-stream</a><span class="delimiter">/</span><a href="../index.html">kap</a><span class="delimiter">/</span><span class="current">Progress</span></div>
   <div class="cover ">
     <h1 class="cover"><span><span>Progress</span></span></h1>
-    <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kap-stream/commonMain"><div class="symbol monospace"><span class="token keyword">data </span><span class="token keyword">class </span><a href="index.html">Progress</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter "><span class="token keyword">val </span>total<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a><span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>quiet<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a><span class="token operator"> = </span><span class="token boolean">false</span></span></span><span class="token punctuation">)</span></div><p class="paragraph">The report of one drain poll: how much work <strong>this poll</strong> handed over, and whether the source came back quiet.</p><p class="paragraph">A drain is a loop that asks a source for work until the source has none left. The loop needs two answers per poll, and <a href="index.html">Progress</a> carries both: <a href="total.html">total</a> is what to account for (a <code class="lang-kotlin">pollUntilQuiet</code> emits exactly the reports that handed work over) and <a href="quiet.html">quiet</a> is what to decide on (a <code class="lang-kotlin">Schedule.debounce</code> window counts the consecutive quiet reports and ends the drain when the window fills).</p><div class="sample-container"><pre><code class="block lang-kotlin" theme="idea">val report = Progress(total = drained, quiet = drained == 0)</code></pre><span class="copy-tooltip"><div class="copy-popup-wrapper popup-to-left"><span class="copy-popup-icon"></span><span>Content copied to clipboard</span></div><span class="copy-icon"></span></span></div></div></div>
+    <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kap-stream/commonMain"><div class="symbol monospace"><span class="token keyword">data </span><span class="token keyword">class </span><a href="index.html">Progress</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter "><span class="token keyword">val </span>total<span class="token operator">: </span><a href="../-total-items/index.html">TotalItems</a><span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>state<span class="token operator">: </span><a href="../-progress-state/index.html">ProgressState</a><span class="token operator"> = </span>ProgressState.Working</span></span><span class="token punctuation">)</span></div><p class="paragraph">The report of one drain poll: how much work <strong>this poll</strong> handed over, and whether the source came back quiet.</p><p class="paragraph">A drain is a loop that asks a source for work until the source has none left. The loop needs two answers per poll, and <a href="index.html">Progress</a> carries both: <a href="total.html">total</a> is what to account for (a <code class="lang-kotlin">pollUntilQuiet</code> emits exactly the reports that handed work over) and <a href="state.html">state</a> is what to decide on (a <code class="lang-kotlin">Schedule.debounce</code> window counts the consecutive quiet reports and ends the drain when the window fills).</p><div class="sample-container"><pre><code class="block lang-kotlin" theme="idea">val report = Progress(TotalItems(drained), ProgressState.Working)<br>val quiet = Progress(TotalItems(0), ProgressState.Quiet)</code></pre><span class="copy-tooltip"><div class="copy-popup-wrapper popup-to-left"><span class="copy-popup-icon"></span><span>Content copied to clipboard</span></div><span class="copy-icon"></span></span></div></div></div>
   </div>
   <div class="tabbedcontent">
     <div class="tabs-section" tabs-section="tabs-section"><button class="section-tab" data-active="" data-togglable="CONSTRUCTOR,TYPE,PROPERTY,FUNCTION">Members</button></div>
     <div class="tabs-section-body">
       <div data-togglable="CONSTRUCTOR">
         <h2 class="tableheader">Constructors</h2>
-        <div class="table"><a data-name="-1194024605%2FConstructors%2F-1339099042" anchor-label="Progress" id="-1194024605%2FConstructors%2F-1339099042" data-filterable-set=":kap-stream/commonMain"></a>
+        <div class="table"><a data-name="-332813690%2FConstructors%2F-1339099042" anchor-label="Progress" id="-332813690%2FConstructors%2F-1339099042" data-filterable-set=":kap-stream/commonMain"></a>
           <div class="table-row table-row_content" data-togglable="CONSTRUCTOR" data-filterable-current=":kap-stream/commonMain" data-filterable-set=":kap-stream/commonMain">
             <div class="main-subrow keyValue ">
               <div class=""><span class="inline-flex">
                   <div><a href="-progress.html"><span><span>Progress</span></span></a></div>
-<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1194024605%2FConstructors%2F-1339099042"></span>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-332813690%2FConstructors%2F-1339099042"></span>
                     <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
                   </span></span></div>
               <div>
                 <div class="title">
-                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kap-stream/commonMain"><div class="symbol monospace"><span class="token keyword">constructor</span><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">total<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a><span class="token punctuation">, </span></span><span class="parameter ">quiet<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a><span class="token operator"> = </span><span class="token boolean">false</span></span></span><span class="token punctuation">)</span></div></div></div>
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kap-stream/commonMain"><div class="symbol monospace"><span class="token keyword">constructor</span><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">total<span class="token operator">: </span><a href="../-total-items/index.html">TotalItems</a><span class="token punctuation">, </span></span><span class="parameter ">state<span class="token operator">: </span><a href="../-progress-state/index.html">ProgressState</a><span class="token operator"> = </span>ProgressState.Working</span></span><span class="token punctuation">)</span></div></div></div>
                 </div>
               </div>
             </div>
@@ -138,17 +138,17 @@
       </div>
       <div data-togglable="PROPERTY">
         <h2 class="tableheader">Properties</h2>
-        <div class="table"><a data-name="-709580586%2FProperties%2F-1339099042" anchor-label="quiet" id="-709580586%2FProperties%2F-1339099042" data-filterable-set=":kap-stream/commonMain"></a>
+        <div class="table"><a data-name="1731853593%2FProperties%2F-1339099042" anchor-label="state" id="1731853593%2FProperties%2F-1339099042" data-filterable-set=":kap-stream/commonMain"></a>
           <div class="table-row table-row_content" data-filterable-current=":kap-stream/commonMain" data-filterable-set=":kap-stream/commonMain">
             <div class="main-subrow keyValue ">
               <div class=""><span class="inline-flex">
-                  <div><a href="quiet.html"><span><span>quiet</span></span></a></div>
-<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-709580586%2FProperties%2F-1339099042"></span>
+                  <div><a href="state.html"><span><span>state</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1731853593%2FProperties%2F-1339099042"></span>
                     <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
                   </span></span></div>
               <div>
                 <div class="title">
-                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kap-stream/commonMain"><div class="symbol monospace"><span class="token keyword">val </span><a href="quiet.html">quiet</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a></div><div class="brief "><p class="paragraph">whether the source reported nothing left to drain. A quiet report is never emitted by <code class="lang-kotlin">KapStream.pollUntilQuiet</code>: it carries nothing to emit.</p></div></div></div>
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kap-stream/commonMain"><div class="symbol monospace"><span class="token keyword">val </span><a href="state.html">state</a><span class="token operator">: </span><a href="../-progress-state/index.html">ProgressState</a></div><div class="brief "><p class="paragraph">whether the source reported nothing left to drain. A quiet report is never emitted by <code class="lang-kotlin">KapStream.pollUntilQuiet</code>: it carries nothing to emit.</p></div></div></div>
                 </div>
               </div>
             </div>
@@ -163,7 +163,7 @@
                   </span></span></div>
               <div>
                 <div class="title">
-                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kap-stream/commonMain"><div class="symbol monospace"><span class="token keyword">val </span><a href="total.html">total</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a></div><div class="brief "><p class="paragraph">the number of items <strong>this poll</strong> handed over, non-negative. The drain's grand total is the sum of the emitted reports' <code class="lang-kotlin">total</code>, not a running figure carried in the report.</p></div></div></div>
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kap-stream/commonMain"><div class="symbol monospace"><span class="token keyword">val </span><a href="total.html">total</a><span class="token operator">: </span><a href="../-total-items/index.html">TotalItems</a></div><div class="brief "><p class="paragraph">the number of items <strong>this poll</strong> handed over, non-negative. The drain's grand total is the sum of the emitted reports' <code class="lang-kotlin">total</code>, not a running figure carried in the report.</p></div></div></div>
                 </div>
               </div>
             </div>

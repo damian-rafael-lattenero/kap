@@ -1350,10 +1350,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#bounded-concurrency-semaphore-traverseconcurrency" class="md-nav__link">
+  <a href="#bounded-concurrency-semaphore-traverseconcurrencyn" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Bounded concurrency: Semaphore → traverse(concurrency)
+        Bounded concurrency: Semaphore → traverse(Concurrency(n))
       
     </span>
   </a>
@@ -1513,10 +1513,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#bounded-concurrency-semaphore-traverseconcurrency" class="md-nav__link">
+  <a href="#bounded-concurrency-semaphore-traverseconcurrencyn" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Bounded concurrency: Semaphore → traverse(concurrency)
+        Bounded concurrency: Semaphore → traverse(Concurrency(n))
       
     </span>
   </a>
@@ -1688,7 +1688,7 @@
 </div>
 </div>
 </div>
-<h2 id="bounded-concurrency-semaphore-traverseconcurrency">Bounded concurrency: <code>Semaphore</code> → <code>traverse(concurrency)</code><a class="headerlink" href="#bounded-concurrency-semaphore-traverseconcurrency" title="Permanent link">&para;</a></h2>
+<h2 id="bounded-concurrency-semaphore-traverseconcurrencyn">Bounded concurrency: <code>Semaphore</code> → <code>traverse(Concurrency(n))</code><a class="headerlink" href="#bounded-concurrency-semaphore-traverseconcurrencyn" title="Permanent link">&para;</a></h2>
 <div class="tabbed-set tabbed-alternate" data-tabs="3:2"><input checked="checked" id="__tabbed_3_1" name="__tabbed_3" type="radio" /><input id="__tabbed_3_2" name="__tabbed_3" type="radio" /><div class="tabbed-labels"><label for="__tabbed_3_1">Raw Coroutines</label><label for="__tabbed_3_2">KAP</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
@@ -1703,7 +1703,7 @@
 </span></code></pre></div>
 </div>
 <div class="tabbed-block">
-<div class="language-kotlin highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kd">val</span><span class="w"> </span><span class="nv">results</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">userIds</span><span class="p">.</span><span class="na">traverse</span><span class="p">(</span><span class="n">concurrency</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">10</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">-&gt;</span>
+<div class="language-kotlin highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kd">val</span><span class="w"> </span><span class="nv">results</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">userIds</span><span class="p">.</span><span class="na">traverse</span><span class="p">(</span><span class="n">concurrency</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Concurrency</span><span class="p">(</span><span class="m">10</span><span class="p">))</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">-&gt;</span>
 </span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">    </span><span class="n">Kap</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">fetchUser</span><span class="p">(</span><span class="n">id</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
 </span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="p">}.</span><span class="na">evalGraph</span><span class="p">()</span>
 </span></code></pre></div>
