@@ -8,7 +8,7 @@ implementation("io.github.damian-rafael-lattenero:kap-resilience:4.2.0")
 
 **Depends on:** `kap-core`.
 **Platforms:** JVM, JS (IR), WASM (JS), Linux X64, macOS (x64/ARM64), iOS (x64/ARM64/Simulator).
-**Tests:** 318 tests across 26 test classes (JVM + native), including Schedule semiring laws, Process, Supervisor and Signal laws and CircuitBreaker concurrency tests.
+**Tests:** 325 tests across 27 test classes (JVM + native), including Schedule semiring laws, Process, Supervisor and Signal laws and CircuitBreaker concurrency tests.
 
 ---
 
@@ -377,11 +377,14 @@ A `Process` is a long-lived supervised computation (SPEC-5.0, milestone 4.2): th
 val poller = Kap { pollOnce() }
     .repeat(Schedule.spaced(Delay(500.milliseconds)))
     .process(
-        name = "tg-poller",
-        restart = RestartPolicy.exponential(base = 1.seconds, maxRestarts = 5),
-        heartbeatEvery = 5.seconds,
+        name = ProcessName("tg-poller"),
+        restart = RestartPolicy.exponential(
+            base = RestartDelay(1.seconds),
+            maxRestarts = MaxRestarts(5),
+        ),
+        heartbeatEvery = HeartbeatInterval(5.seconds),
         onHeartbeat = { touchHbFile() },          // external supervisors read the file
-        onRestart = { n, err, delay -> log("restart #$n after $err in $delay") },
+        onRestart = { attempt, err, delay -> log("restart #${attempt.value} after $err in ${delay.value}") },
     )
 
 coroutineScope {
@@ -395,13 +398,13 @@ The laws (`LAWS.md` — Process laws):
 
 | Law | Guarantee |
 |---|---|
-| **Convergence** | Every restart waits a strictly positive delay and the count is capped — an instantly-failing body can never hot-loop. The private `RestartPolicy` constructor makes an unlawful policy inexpressible. |
+| **Convergence** | Every restart waits a strictly positive delay and the count is capped — an instantly-failing body can never hot-loop. The role types reject an unlawful value (`RestartDelay(ZERO)` throws, `MaxRestarts(-1)` throws) and the private `RestartPolicy` constructor keeps schedule and cap together. |
 | **Terminal success** | A body that returns finishes the process; no restart, heartbeat stops. |
 | **Stop/cancel ≠ failure** | `stop()` and scope death never trigger a restart or exhaustion; `await()` reports `ProcessStoppedException` / the cancellation. |
 | **Heartbeat independence** | Beats arrive at the period while the body is mid-cycle or mid-backoff, and stop with the process. |
 | **Transparent observation** | `onRestart`/`onHeartbeat` throwing cannot change the lifecycle. |
 
-`handle.restarts` is a `StateFlow<Int>` (collect it for live supervision surfaces), `handle.isAlive` covers both running and waiting-out-a-restart, `handle.heartbeatAge()` gives the staleness of the alive signal (`Duration.INFINITE` when the heartbeat is disabled with `heartbeatEvery = Duration.ZERO`), and `handle.beats` is the same heartbeat as events — await a beat instead of polling the age.
+`handle.restarts` is a `StateFlow<RestartCount>` (collect it for live supervision surfaces), `handle.isAlive` covers both running and waiting-out-a-restart, `handle.heartbeatAge()` gives the staleness of the alive signal (`Duration.INFINITE` when the heartbeat is disabled with `heartbeatEvery = HeartbeatInterval(ZERO)`), and `handle.beats` is the same heartbeat as events — await a beat instead of polling the age.
 
 ---
 
@@ -412,17 +415,20 @@ A `Supervisor` groups named `Kap` bodies and supervises them together. A failure
 ```kotlin
 val group = Supervisor(
     children = listOf(
-        Supervisor.child("bus-tailer") { bus.tail() },
-        Supervisor.child("memory-worker") { memory.work() },
-        Supervisor.child("bridge") { bridge.relay() },
+        Supervisor.child(ChildName("bus-tailer")) { bus.tail() },
+        Supervisor.child(ChildName("memory-worker")) { memory.work() },
+        Supervisor.child(ChildName("bridge")) { bridge.relay() },
     ),
     strategy = SupervisionStrategy.OneForOne,
-    restartPolicy = RestartPolicy.exponential(base = 1.seconds, maxRestarts = 5),
+    restartPolicy = RestartPolicy.exponential(
+        base = RestartDelay(1.seconds),
+        maxRestarts = MaxRestarts(5),
+    ),
 )
 
 coroutineScope {
     val handle = group.startIn(this)       // children of THIS scope
-    handle.restarts.getValue("bridge").collect { println("bridge restarts: $it") }
+    handle.restarts.getValue(ChildName("bridge")).collect { println("bridge restarts: ${it.value}") }
     awaitShutdownSignal()
     handle.stop()                          // idempotent; never a failure
 }
@@ -439,7 +445,7 @@ The laws (`LAWS.md` — Supervisor laws):
 | **Honest exhaustion** | Exactly `maxRestarts` restarts, then `SupervisorExhaustedException` with the child name, the count and the last cause. |
 | **Honest liveness** | `isAlive` is true exactly while the group exists (including backoff); counters advance when a restart runs. |
 
-`handle.restarts` is a `Map<String, StateFlow<Int>>` keyed by child name — the honest, live record of what the supervisor did.
+`handle.restarts` is a `Map<ChildName, StateFlow<RestartCount>>` keyed by child name — the honest, live record of what the supervisor did.
 
 ---
 

@@ -45,10 +45,10 @@ class SupervisorLawsTest {
         checkAll(Arb.int(1..3), Arb.int(1..3)) { siblings, restarts ->
             var flakyRuns = 0
             var siblingRuns = 0
-            val policy = RestartPolicy.constant(100.milliseconds, maxRestarts = 20)
+            val policy = RestartPolicy.constant(RestartDelay(100.milliseconds), maxRestarts = MaxRestarts(20))
             val children = buildList {
                 add(
-                    Supervisor.child<Unit>("flaky") {
+                    Supervisor.child<Unit>(ChildName("flaky")) {
                         flakyRuns += 1
                         delay(1.milliseconds)
                         throw IllegalStateException("boom-$flakyRuns")
@@ -56,7 +56,7 @@ class SupervisorLawsTest {
                 )
                 repeat(siblings) { index ->
                     add(
-                        Supervisor.child("steady-$index") {
+                        Supervisor.child(ChildName("steady-$index")) {
                             siblingRuns += 1
                             awaitCancellation()
                         },
@@ -69,9 +69,13 @@ class SupervisorLawsTest {
             advanceTimeBy((restarts * 101).milliseconds)
             runCurrent()
 
-            assertEquals(restarts, handle.restarts.getValue("flaky").value)
+            assertEquals(restarts, handle.restarts.getValue(ChildName("flaky")).value.value)
             children.drop(1).forEach { child ->
-                assertEquals(0, handle.restarts.getValue(child.name).value, "sibling ${child.name} restarted")
+                assertEquals(
+                    0,
+                    handle.restarts.getValue(child.name).value.value,
+                    "sibling ${child.name.value} restarted",
+                )
             }
             assertEquals(siblings, siblingRuns, "each sibling body ran exactly once")
             assertEquals(restarts + 1, flakyRuns)
@@ -89,7 +93,7 @@ class SupervisorLawsTest {
             var groupRuns = 0
             val bodyRuns = IntArray(size)
             val children = List(size) { index ->
-                Supervisor.child<Unit>("c$index") {
+                Supervisor.child<Unit>(ChildName("c$index")) {
                     bodyRuns[index] += 1
                     if (index == 0 && bodyRuns[index] == 1) {
                         delay(10.milliseconds)
@@ -102,14 +106,14 @@ class SupervisorLawsTest {
             val handle = Supervisor(
                 children,
                 SupervisionStrategy.AllForOne,
-                RestartPolicy.constant(40.milliseconds, maxRestarts = 5),
+                RestartPolicy.constant(RestartDelay(40.milliseconds), maxRestarts = MaxRestarts(5)),
             ).startIn(this@runTest)
 
             advanceTimeBy(150.milliseconds)
             runCurrent()
 
             children.forEach { child ->
-                assertEquals(1, handle.restarts.getValue(child.name).value, "${child.name} restarted")
+                assertEquals(1, handle.restarts.getValue(child.name).value.value, "${child.name.value} restarted")
             }
             bodyRuns.forEachIndexed { index, runs ->
                 assertEquals(2, runs, "child c$index re-ran after the group restart")
@@ -131,13 +135,13 @@ class SupervisorLawsTest {
             var runs = 0
             val handle = Supervisor(
                 listOf(
-                    Supervisor.child<Unit>("flaky") {
+                    Supervisor.child<Unit>(ChildName("flaky")) {
                         runs += 1
                         throw IllegalStateException("x")
                     },
                 ),
                 strategy,
-                RestartPolicy.constant(1.seconds, maxRestarts = maxRestarts),
+                RestartPolicy.constant(RestartDelay(1.seconds), maxRestarts = MaxRestarts(maxRestarts)),
             ).startIn(this@runTest)
 
             delay(1.milliseconds)   // the failure happened; the group is inside its backoff
@@ -146,7 +150,7 @@ class SupervisorLawsTest {
             delay(5.seconds)         // nothing may restart now
 
             assertEquals(1, runs)
-            assertEquals(0, handle.restarts.getValue("flaky").value)
+            assertEquals(0, handle.restarts.getValue(ChildName("flaky")).value.value)
             assertFalse(handle.isAlive)
             assertFailsWith<SupervisorStoppedException> { handle.await() }
         }
@@ -162,13 +166,13 @@ class SupervisorLawsTest {
             val groupScope = CoroutineScope(coroutineContext + scopeJob)
             val handle = Supervisor(
                 listOf(
-                    Supervisor.child<Unit>("flaky") {
+                    Supervisor.child<Unit>(ChildName("flaky")) {
                         runs += 1
                         throw IllegalStateException("x")
                     },
                 ),
                 strategy,
-                RestartPolicy.constant(1.seconds, maxRestarts = 5),
+                RestartPolicy.constant(RestartDelay(1.seconds), maxRestarts = MaxRestarts(5)),
             ).startIn(groupScope)
 
             delay(1.milliseconds)
@@ -176,7 +180,7 @@ class SupervisorLawsTest {
             delay(5.seconds)
 
             assertEquals(1, runs)
-            assertEquals(0, handle.restarts.getValue("flaky").value)
+            assertEquals(0, handle.restarts.getValue(ChildName("flaky")).value.value)
             assertFailsWith<CancellationException> { handle.await() }
         }
     }
@@ -189,21 +193,21 @@ class SupervisorLawsTest {
             var runs = 0
             val handle = Supervisor(
                 listOf(
-                    Supervisor.child<Unit>("always-fails") {
+                    Supervisor.child<Unit>(ChildName("always-fails")) {
                         runs += 1
                         throw IllegalStateException("boom-$runs")
                     },
                 ),
                 SupervisionStrategy.OneForOne,
-                RestartPolicy.constant(10.milliseconds, maxRestarts = maxRestarts),
+                RestartPolicy.constant(RestartDelay(10.milliseconds), maxRestarts = MaxRestarts(maxRestarts)),
             ).startIn(this@runTest)
 
             val exhausted = assertFailsWith<SupervisorExhaustedException> { handle.await() }
 
             assertEquals(maxRestarts + 1, runs)
-            assertEquals(maxRestarts, handle.restarts.getValue("always-fails").value)
-            assertEquals("always-fails", exhausted.child)
-            assertEquals(maxRestarts, exhausted.restarts)
+            assertEquals(maxRestarts, handle.restarts.getValue(ChildName("always-fails")).value.value)
+            assertEquals(ChildName("always-fails"), exhausted.child)
+            assertEquals(RestartCount(maxRestarts), exhausted.restarts)
             assertEquals("boom-${maxRestarts + 1}", exhausted.cause?.message)
         }
     }
@@ -216,19 +220,19 @@ class SupervisorLawsTest {
             var runs = 0
             val handle = Supervisor(
                 listOf(
-                    Supervisor.child<Unit>("flaky") {
+                    Supervisor.child<Unit>(ChildName("flaky")) {
                         runs += 1
                         delay(1.milliseconds)
                         throw IllegalStateException("x")
                     },
                 ),
                 SupervisionStrategy.OneForOne,
-                RestartPolicy.constant(100.milliseconds, maxRestarts = maxRestarts),
+                RestartPolicy.constant(RestartDelay(100.milliseconds), maxRestarts = MaxRestarts(maxRestarts)),
             ).startIn(this@runTest)
 
             delay(50.milliseconds)   // failed at 1 ms, backoff until 101 ms
             assertTrue(handle.isAlive, "the group exists while it waits to restart")
-            assertEquals(0, handle.restarts.getValue("flaky").value, "no restart has run yet")
+            assertEquals(0, handle.restarts.getValue(ChildName("flaky")).value.value, "no restart has run yet")
 
             assertFailsWith<SupervisorExhaustedException> { handle.await() }
             assertFalse(handle.isAlive)

@@ -143,7 +143,7 @@ class KapProcessTest {
                 if (item == "bad") throw IllegalStateException("boom")
                 received += item
             },
-            restart = RestartPolicy.constant(10.milliseconds),
+            restart = RestartPolicy.constant(RestartDelay(10.milliseconds)),
             heartbeatEvery = ZERO,
         ).startIn(this)
 
@@ -153,7 +153,7 @@ class KapProcessTest {
 
         assertEquals(Unit, handle.await())
         assertEquals(listOf("good"), received)
-        assertEquals(0, handle.restarts.value, "an item failure must not restart the drain")
+        assertEquals(0, handle.restarts.value.value, "an item failure must not restart the drain")
         val failed = events.filterIsInstance<MailboxEvent.Failed<String>>().single()
         assertEquals("bad", failed.item)
         assertEquals("boom", failed.error.message)
@@ -165,7 +165,7 @@ class KapProcessTest {
         var beats = 0
         val handle = process.asProcess(
             handler = { delay(3.5.seconds) },
-            restart = RestartPolicy.constant(1.seconds),
+            restart = RestartPolicy.constant(RestartDelay(1.seconds)),
             heartbeatEvery = 1.seconds,
             onHeartbeat = { beats += 1 },
         ).startIn(this)
@@ -193,7 +193,7 @@ class KapProcessTest {
 
         assertEquals(Unit, handle.await())
         assertEquals(listOf(0, 1, 2), received)
-        assertEquals(0, handle.restarts.value)
+        assertEquals(0, handle.restarts.value.value)
         assertFalse(handle.isAlive)
     }
 
@@ -209,7 +209,7 @@ class KapProcessTest {
                     finallyRan = true
                 }
             },
-            restart = RestartPolicy.constant(1.seconds),
+            restart = RestartPolicy.constant(RestartDelay(1.seconds)),
             heartbeatEvery = ZERO,
         ).startIn(this)
 
@@ -220,7 +220,7 @@ class KapProcessTest {
 
         assertFailsWith<ProcessStoppedException> { handle.await() }
         assertTrue(finallyRan, "the in-flight handler must be cancelled, not abandoned")
-        assertEquals(0, handle.restarts.value)
+        assertEquals(0, handle.restarts.value.value)
         assertFalse(handle.isAlive)
     }
 
@@ -230,7 +230,7 @@ class KapProcessTest {
         val process = KapProcess<Int>("ce", observe = { events += it })
         val handle = process.asProcess(
             handler = { throw CancellationException("handler says stop") },
-            restart = RestartPolicy.constant(1.seconds),
+            restart = RestartPolicy.constant(RestartDelay(1.seconds)),
             heartbeatEvery = ZERO,
         ).startIn(this)
 
@@ -238,7 +238,7 @@ class KapProcessTest {
 
         assertFailsWith<CancellationException> { handle.await() }
         assertTrue(events.none { it is MailboxEvent.Failed<*> }, "cancellation is never an item failure")
-        assertEquals(0, handle.restarts.value)
+        assertEquals(0, handle.restarts.value.value)
     }
 
     @Test
@@ -252,7 +252,7 @@ class KapProcessTest {
                 if (calls == 1) throw AssertionError("fatal")
                 received += item
             },
-            restart = RestartPolicy.constant(10.milliseconds, maxRestarts = 2),
+            restart = RestartPolicy.constant(RestartDelay(10.milliseconds), maxRestarts = MaxRestarts(2)),
             heartbeatEvery = ZERO,
         ).startIn(this)
 
@@ -262,7 +262,7 @@ class KapProcessTest {
 
         assertEquals(Unit, handle.await())
         assertEquals(listOf(2), received)
-        assertEquals(1, handle.restarts.value)
+        assertEquals(1, handle.restarts.value.value)
     }
 
     @Test

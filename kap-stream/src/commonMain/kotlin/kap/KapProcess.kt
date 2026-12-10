@@ -246,10 +246,10 @@ class KapProcess<A>(
         onHeartbeat: () -> Unit = {},
         timeSource: TimeSource = TimeSource.Monotonic,
     ): Process<Unit> = Kap { consume(handler) }.process(
-        name = name,
+        name = ProcessName(name),
         restart = restart,
-        heartbeatEvery = heartbeatEvery,
-        onRestart = onRestart,
+        heartbeatEvery = HeartbeatInterval(heartbeatEvery),
+        onRestart = { attempt, error, delay -> onRestart(attempt.value, error, delay.value) },
         onHeartbeat = onHeartbeat,
         timeSource = timeSource,
     )

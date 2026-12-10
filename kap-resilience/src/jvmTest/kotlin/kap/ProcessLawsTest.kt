@@ -27,8 +27,11 @@ class ProcessLawsTest {
     @Test
     fun `convergence - every restart waits a strictly positive delay`() = runTest {
         checkAll(Arb.int(1..10_000), Arb.int(0..50)) { baseMs, maxRestarts ->
-            val policy = RestartPolicy.exponential(baseMs.milliseconds, maxRestarts = maxRestarts)
-            (0 until policy.maxRestarts).forEach { n ->
+            val policy = RestartPolicy.exponential(
+                base = RestartDelay(baseMs.milliseconds),
+                maxRestarts = MaxRestarts(maxRestarts),
+            )
+            (0 until policy.maxRestarts.value).forEach { n ->
                 val d = policy.schedule.decide(AttemptIndex(n), failure)
                 assertTrue(
                     d is Schedule.Decision.Continue && d.delay.value > ZERO,
@@ -37,8 +40,11 @@ class ProcessLawsTest {
             }
         }
         checkAll(Arb.int(1..10_000), Arb.int(0..50)) { ms, maxRestarts ->
-            val policy = RestartPolicy.constant(ms.milliseconds, maxRestarts = maxRestarts)
-            (0 until policy.maxRestarts).forEach { n ->
+            val policy = RestartPolicy.constant(
+                delay = RestartDelay(ms.milliseconds),
+                maxRestarts = MaxRestarts(maxRestarts),
+            )
+            (0 until policy.maxRestarts.value).forEach { n ->
                 val d = policy.schedule.decide(AttemptIndex(n), failure)
                 assertTrue(
                     d is Schedule.Decision.Continue && d.delay.value > ZERO,
@@ -50,17 +56,20 @@ class ProcessLawsTest {
 
     @Test
     fun `convergence - unlawful policies cannot be expressed`() {
-        assertFailsWith<IllegalArgumentException> { RestartPolicy.constant(ZERO) }
-        assertFailsWith<IllegalArgumentException> { RestartPolicy.exponential(ZERO) }
-        assertFailsWith<IllegalArgumentException> { RestartPolicy.constant(1.milliseconds, maxRestarts = -1) }
+        assertFailsWith<IllegalArgumentException> { RestartDelay(ZERO) }
+        assertFailsWith<IllegalArgumentException> { RestartDelay((-1).milliseconds) }
+        assertFailsWith<IllegalArgumentException> { MaxRestarts(-1) }
     }
 
     @Test
     fun `exponential backoff is non-decreasing for factor of at least 1`() = runTest {
         checkAll(Arb.int(1..5_000), Arb.int(0..30)) { baseMs, maxRestarts ->
-            val policy = RestartPolicy.exponential(baseMs.milliseconds, maxRestarts = maxRestarts)
+            val policy = RestartPolicy.exponential(
+                base = RestartDelay(baseMs.milliseconds),
+                maxRestarts = MaxRestarts(maxRestarts),
+            )
             var previous = ZERO
-            (0 until policy.maxRestarts).forEach { n ->
+            (0 until policy.maxRestarts.value).forEach { n ->
                 val d = policy.schedule.decide(AttemptIndex(n), failure) as Schedule.Decision.Continue
                 assertTrue(d.delay.value >= previous, "exponential delay must not decrease (n=$n)")
                 previous = d.delay.value
@@ -71,7 +80,11 @@ class ProcessLawsTest {
     @Test
     fun `exponential backoff respects its max cap`() = runTest {
         checkAll(Arb.int(1..1_000), Arb.int(0..40)) { baseMs, n ->
-            val policy = RestartPolicy.exponential(baseMs.milliseconds, max = 1.seconds, maxRestarts = 100)
+            val policy = RestartPolicy.exponential(
+                base = RestartDelay(baseMs.milliseconds),
+                max = MaxDelay(1.seconds),
+                maxRestarts = MaxRestarts(100),
+            )
             val d = policy.schedule.decide(AttemptIndex(n), failure) as Schedule.Decision.Continue
             assertTrue(d.delay.value <= 1.seconds, "delay must respect the cap (n=$n)")
         }
@@ -80,7 +93,10 @@ class ProcessLawsTest {
     @Test
     fun `constant policy waits the same delay every restart`() = runTest {
         checkAll(Arb.int(1..5_000), Arb.int(0..40)) { ms, n ->
-            val policy = RestartPolicy.constant(ms.milliseconds, maxRestarts = n + 1)
+            val policy = RestartPolicy.constant(
+                delay = RestartDelay(ms.milliseconds),
+                maxRestarts = MaxRestarts(n + 1),
+            )
             val d = policy.schedule.decide(AttemptIndex(n), failure) as Schedule.Decision.Continue
             assertEquals(ms.milliseconds, d.delay.value)
         }
@@ -92,14 +108,17 @@ class ProcessLawsTest {
             var runs = 0
             val handle = Kap { runs += 1; throw failure }
                 .process(
-                    "bounded-$cap",
-                    restart = RestartPolicy.constant(1.milliseconds, maxRestarts = cap),
-                    heartbeatEvery = ZERO,
+                    name = ProcessName("bounded-$cap"),
+                    restart = RestartPolicy.constant(
+                        delay = RestartDelay(1.milliseconds),
+                        maxRestarts = MaxRestarts(cap),
+                    ),
+                    heartbeatEvery = HeartbeatInterval(ZERO),
                 )
                 .startIn(this)
             assertFailsWith<ProcessExhaustedException> { handle.await() }
             assertEquals(cap + 1, runs, "executions must equal cap+1 (cap=$cap)")
-            assertEquals(cap, handle.restarts.value, "restarts must equal the cap (cap=$cap)")
+            assertEquals(cap, handle.restarts.value.value, "restarts must equal the cap (cap=$cap)")
         }
     }
 }

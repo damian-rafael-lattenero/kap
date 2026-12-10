@@ -20,6 +20,42 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 
+// ── Process roles: the lifecycle's own types ─────────────────────────────
+//
+// Each role denotes exactly what the lifecycle may mean: a non-blank identity,
+// a bounded restart budget, a convergence-obeying delay, a finite cadence and
+// a non-negative count. The meaning is the sentence above each type; the
+// `require` is that sentence, executable.
+
+/** A supervised process's identity. Non-blank. */
+inline value class ProcessName(val value: String) {
+    init { require(value.isNotBlank()) { "process name must not be blank" } }
+}
+
+/** Restarts allowed before exhaustion. Zero means no restarts. */
+inline value class MaxRestarts(val value: Int) {
+    init { require(value >= 0) { "maxRestarts must be >= 0, was $value" } }
+}
+
+/** The wait before a restart. Strictly positive (the convergence law). */
+inline value class RestartDelay(val value: Duration) {
+    init { require(value > Duration.ZERO) { "restart delay must be strictly positive, was $value" } }
+}
+
+/** Heartbeat cadence. Zero disables the heartbeat; INFINITE is not a cadence. */
+inline value class HeartbeatInterval(val value: Duration) {
+    init {
+        require(value >= Duration.ZERO && value.isFinite()) {
+            "heartbeat interval must be finite and >= 0, was $value"
+        }
+    }
+}
+
+/** Restarts performed so far. Non-negative. */
+inline value class RestartCount(val value: Int) {
+    init { require(value >= 0) { "restart count must be >= 0, was $value" } }
+}
+
 // ── RestartPolicy: the convergence law as a value ────────────────────────
 
 /**
@@ -28,28 +64,23 @@ import kotlin.time.TimeSource
  *
  * **Convergence law.** Every restart waits a strictly positive delay and the
  * restart count is finite: a body that fails instantly can never hot-loop.
- * The factories enforce this — [constant] requires `delay > 0`, [exponential]
- * requires `base > 0`, and both take a bounded `maxRestarts`. There is no
- * public constructor precisely so an unlawful policy (zero delays, or no
- * cap) cannot be expressed.
+ * The role types carry the law — [RestartDelay] cannot be zero, [MaxRestarts]
+ * cannot be negative — and the private constructor keeps schedule and cap
+ * together, so an unlawful policy cannot be expressed.
  *
  * ```
- * val policy = RestartPolicy.exponential(base = 500.milliseconds, maxRestarts = 4)
+ * val policy = RestartPolicy.exponential(base = RestartDelay(500.milliseconds), maxRestarts = MaxRestarts(4))
  * // A failing body restarts at +0.5s, +1.5s, +3.5s, then the 4th failure exhausts.
  * ```
  */
 class RestartPolicy private constructor(
     internal val schedule: Schedule<Throwable>,
     /** Maximum restarts before the process is declared exhausted. */
-    val maxRestarts: Int,
+    val maxRestarts: MaxRestarts,
 ) {
-    init {
-        require(maxRestarts >= 0) { "maxRestarts must be >= 0, was $maxRestarts" }
-    }
-
     companion object {
         /** Default cap: eight restarts under exponential backoff is minutes of trying. */
-        const val DEFAULT_MAX_RESTARTS: Int = 8
+        val DEFAULT_MAX_RESTARTS: MaxRestarts = MaxRestarts(8)
 
         /**
          * Restarts with a fixed [delay] between attempts. [delay] must be positive.
@@ -59,39 +90,29 @@ class RestartPolicy private constructor(
          * @return a policy restarting after exactly [delay] every time.
          */
         fun constant(
-            delay: Duration,
-            maxRestarts: Int = DEFAULT_MAX_RESTARTS,
-        ): RestartPolicy {
-            require(delay > ZERO) {
-                "constant restart delay must be strictly positive (convergence law), was $delay"
-            }
-            return RestartPolicy(Schedule.spaced(Delay(delay)), maxRestarts)
-        }
+            delay: RestartDelay,
+            maxRestarts: MaxRestarts = DEFAULT_MAX_RESTARTS,
+        ): RestartPolicy = RestartPolicy(Schedule.spaced(Delay(delay.value)), maxRestarts)
 
         /**
          * Restarts with exponential backoff starting from [base], multiplied by
          * [factor] each restart, capped at [max]. [base] must be positive.
          *
          * @param base the wait before the first restart; strictly positive (convergence law).
-         * @param factor the multiplier applied per restart; `2.0` doubles each wait.
+         * @param factor the multiplier applied per restart; `BackoffFactor(2.0)` doubles each wait.
          * @param max the cap on a single wait; defaults to no cap.
          * @param maxRestarts the cap on restarts before exhaustion.
          * @return a policy restarting under exponential backoff.
          */
         fun exponential(
-            base: Duration = 100.milliseconds,
-            factor: Double = 2.0,
-            max: Duration = Duration.INFINITE,
-            maxRestarts: Int = DEFAULT_MAX_RESTARTS,
-        ): RestartPolicy {
-            require(base > ZERO) {
-                "exponential base must be strictly positive (convergence law), was $base"
-            }
-            return RestartPolicy(
-                Schedule.exponential(Delay(base), BackoffFactor(factor), MaxDelay(max)),
-                maxRestarts,
-            )
-        }
+            base: RestartDelay = RestartDelay(100.milliseconds),
+            factor: BackoffFactor = BackoffFactor(2.0),
+            max: MaxDelay = MaxDelay(Duration.INFINITE),
+            maxRestarts: MaxRestarts = DEFAULT_MAX_RESTARTS,
+        ): RestartPolicy = RestartPolicy(
+            Schedule.exponential(Delay(base.value), factor, max),
+            maxRestarts,
+        )
     }
 }
 
@@ -117,9 +138,12 @@ class RestartPolicy private constructor(
  * val poller = Kap { pollOnce() }
  *     .repeat(Schedule.spaced(Delay(500.milliseconds)))
  *     .process(
- *         name = "tg-poller",
- *         restart = RestartPolicy.exponential(base = 1.seconds, maxRestarts = 5),
- *         heartbeatEvery = 5.seconds,
+ *         name = ProcessName("tg-poller"),
+ *         restart = RestartPolicy.exponential(
+ *             base = RestartDelay(1.seconds),
+ *             maxRestarts = MaxRestarts(5),
+ *         ),
+ *         heartbeatEvery = HeartbeatInterval(5.seconds),
  *         onHeartbeat = { touchHbFile() },
  *     )
  *
@@ -134,19 +158,14 @@ class RestartPolicy private constructor(
 @Suppress("LongParameterList")
 class Process<A> internal constructor(
     /** The process name, surfaced by the [ProcessHandle] and every terminal exception. */
-    val name: String,
+    val name: ProcessName,
     private val body: Kap<A>,
     private val restart: RestartPolicy,
-    private val heartbeatEvery: Duration,
-    private val onRestart: (attempt: Int, error: Throwable, nextDelay: Duration) -> Unit,
+    private val heartbeatEvery: HeartbeatInterval,
+    private val onRestart: (attempt: AttemptIndex, error: Throwable, nextDelay: Delay) -> Unit,
     private val onHeartbeat: () -> Unit,
     private val timeSource: TimeSource,
 ) {
-    init {
-        require(heartbeatEvery >= ZERO) {
-            "heartbeatEvery must be >= ZERO (ZERO disables the heartbeat), was $heartbeatEvery"
-        }
-    }
 
     /**
      * Starts the process as a child of [scope] and returns its handle
@@ -156,7 +175,7 @@ class Process<A> internal constructor(
      *
      * The heartbeat beats at [Process.heartbeatEvery] (immediately at start,
      * then every period) while the process is alive, including during the
-     * body's execution and during restart delays. `heartbeatEvery == ZERO`
+     * body's execution and during restart delays. `HeartbeatInterval(ZERO)`
      * disables it and [ProcessHandle.heartbeatAge] reports
      * [Duration.INFINITE].
      *
@@ -165,7 +184,7 @@ class Process<A> internal constructor(
      */
     fun startIn(scope: CoroutineScope): ProcessHandle<A> {
         val outcome = CompletableDeferred<Result<A>>()
-        val restarts = MutableStateFlow(0)
+        val restarts = MutableStateFlow(RestartCount(0))
         val lastBeat = MutableStateFlow<TimeMark?>(null)
         val stopRequested = MutableStateFlow(false)
 
@@ -187,22 +206,22 @@ class Process<A> internal constructor(
             if (!outcome.isCompleted) {
                 outcome.complete(
                     Result.failure(
-                        reason ?: CancellationException("process '$name' ended with its scope"),
+                        reason ?: CancellationException("process '${name.value}' ended with its scope"),
                     ),
                 )
             }
         }
-        return RunningProcess(name, job, outcome, restarts, lastBeat, stopRequested, heartbeatEvery > ZERO)
+        return RunningProcess(name, job, outcome, restarts, lastBeat, stopRequested, heartbeatEvery.value > ZERO)
     }
 
     private fun CoroutineScope.startHeartbeat(lastBeat: MutableStateFlow<TimeMark?>): Job? =
-        if (heartbeatEvery > ZERO) {
+        if (heartbeatEvery.value > ZERO) {
             launch {
                 converge(Unit) {
                     ensureActive()
                     lastBeat.value = timeSource.markNow()
                     tryBeat()
-                    delay(heartbeatEvery)
+                    delay(heartbeatEvery.value)
                     Convergence.Next(Unit)
                 }
             }
@@ -216,7 +235,7 @@ class Process<A> internal constructor(
     @Suppress("TooGenericExceptionCaught", "RedundantSuspendModifier")
     private suspend fun CoroutineScope.supervise(
         outcome: CompletableDeferred<Result<A>>,
-        restarts: MutableStateFlow<Int>,
+        restarts: MutableStateFlow<RestartCount>,
     ) = superviseFrom(0, outcome, restarts)
 
     /**
@@ -228,7 +247,7 @@ class Process<A> internal constructor(
     private suspend fun CoroutineScope.superviseFrom(
         attempt: Int,
         outcome: CompletableDeferred<Result<A>>,
-        restarts: MutableStateFlow<Int>,
+        restarts: MutableStateFlow<RestartCount>,
     ) {
         try {
             val value = with(body.isolated()) { execute() }
@@ -242,10 +261,12 @@ class Process<A> internal constructor(
                 outcome.complete(Result.failure(terminal))
                 return
             }
-            val nextDelay = (decision as Schedule.Decision.Continue).delay.value
-            notifyRestart(attempt + 1, e, nextDelay)
-            if (nextDelay > ZERO) delay(nextDelay)
-            restarts.value = attempt + 1   // counted when the restart runs, not when scheduled
+            if (decision is Schedule.Decision.Continue) {
+                notifyRestart(AttemptIndex(attempt + 1), e, decision.delay)
+                if (decision.delay.value > ZERO) delay(decision.delay.value)
+            }
+            // counted when the restart runs, not when scheduled
+            restarts.value = RestartCount(restarts.value.value + 1)
             superviseFrom(attempt + 1, outcome, restarts)
         }
     }
@@ -253,7 +274,7 @@ class Process<A> internal constructor(
     /** Exhaustion or a Done schedule ends the process; null means "restart after the delay". */
     private fun terminalOf(attempt: Int, decision: Schedule.Decision, e: Throwable): Throwable? =
         when {
-            attempt >= restart.maxRestarts -> ProcessExhaustedException(name, restart.maxRestarts, e)
+            attempt >= restart.maxRestarts.value -> ProcessExhaustedException(name, RestartCount(attempt), e)
             decision is Schedule.Decision.Done -> e
             else -> null
         }
@@ -273,7 +294,7 @@ class Process<A> internal constructor(
         }
     }
 
-    private fun notifyRestart(attempt: Int, error: Throwable, nextDelay: Duration) {
+    private fun notifyRestart(attempt: AttemptIndex, error: Throwable, nextDelay: Delay) {
         try {
             onRestart(attempt, error, nextDelay)
         } catch (e: CancellationException) {
@@ -291,10 +312,10 @@ class Process<A> internal constructor(
  */
 interface ProcessHandle<out A> {
     /** The process name. */
-    val name: String
+    val name: ProcessName
 
     /** Restarts performed so far; collect the flow for live updates. */
-    val restarts: StateFlow<Int>
+    val restarts: StateFlow<RestartCount>
 
     /** True while the process exists (running the body or waiting out a restart delay). */
     val isAlive: Boolean
@@ -333,10 +354,10 @@ interface ProcessHandle<out A> {
 }
 
 private class RunningProcess<out A>(
-    override val name: String,
+    override val name: ProcessName,
     private val job: Job,
     private val outcome: CompletableDeferred<Result<A>>,
-    override val restarts: StateFlow<Int>,
+    override val restarts: StateFlow<RestartCount>,
     private val lastBeat: StateFlow<TimeMark?>,
     private val stopRequested: MutableStateFlow<Boolean>,
     private val heartbeatEnabled: Boolean,
@@ -346,7 +367,7 @@ private class RunningProcess<out A>(
 
     override fun stop() {
         stopRequested.value = true
-        job.cancel(CancellationException("process '$name' stopped"))
+        job.cancel(CancellationException("process '${name.value}' stopped"))
     }
 
     override suspend fun await(): A =
@@ -369,15 +390,18 @@ private class RunningProcess<out A>(
  * [RestartPolicy] allowed no further restart. [cause] is the last failure.
  */
 class ProcessExhaustedException(
-    name: String,
-    val restarts: Int,
+    name: ProcessName,
+    val restarts: RestartCount,
     cause: Throwable,
-) : RuntimeException("process '$name' exhausted its restart policy after $restarts restarts", cause)
+) : RuntimeException(
+    "process '${name.value}' exhausted its restart policy after ${restarts.value} restarts",
+    cause,
+)
 
 /** Thrown by [ProcessHandle.await] after [ProcessHandle.stop]. */
 class ProcessStoppedException(
-    name: String,
-) : RuntimeException("process '$name' stopped")
+    name: ProcessName,
+) : RuntimeException("process '${name.value}' stopped")
 
 // ── Builder ──────────────────────────────────────────────────────────────
 
@@ -394,13 +418,14 @@ class ProcessStoppedException(
  * - `stop()` and scope cancellation are never failures (no restart, no
  *   exhaustion);
  * - the heartbeat beats at [heartbeatEvery] independent of body progress
- *   (`ZERO` disables it);
+ *   (`HeartbeatInterval(ZERO)` disables it);
  * - [onRestart]/[onHeartbeat] are transparent observers.
  *
  * @param name process name, surfaced in the handle and terminal exceptions.
- * @param restart delays between restarts and the restart cap; the factories
- *   enforce the convergence law (positive delays, finite cap).
- * @param heartbeatEvery beat period while the process is alive; `ZERO` disables.
+ * @param restart delays between restarts and the restart cap; the role types
+ *   enforce the convergence law (positive delays, non-negative cap).
+ * @param heartbeatEvery beat period while the process is alive;
+ *   `HeartbeatInterval(ZERO)` disables.
  * @param onRestart observer invoked before each restart delay (attempt
  *   number, the failure, the delay about to be waited).
  * @param onHeartbeat observer invoked on every beat.
@@ -409,10 +434,10 @@ class ProcessStoppedException(
 // The parameter list IS the API (SPEC-5.0 names every one of them); no config object.
 @Suppress("LongParameterList")
 fun <A> Kap<A>.process(
-    name: String,
+    name: ProcessName,
     restart: RestartPolicy = RestartPolicy.exponential(),
-    heartbeatEvery: Duration = 1.seconds,
-    onRestart: (attempt: Int, error: Throwable, nextDelay: Duration) -> Unit = { _, _, _ -> },
+    heartbeatEvery: HeartbeatInterval = HeartbeatInterval(1.seconds),
+    onRestart: (attempt: AttemptIndex, error: Throwable, nextDelay: Delay) -> Unit = { _, _, _ -> },
     onHeartbeat: () -> Unit = {},
     timeSource: TimeSource = TimeSource.Monotonic,
 ): Process<A> = Process(name, this, restart, heartbeatEvery, onRestart, onHeartbeat, timeSource)

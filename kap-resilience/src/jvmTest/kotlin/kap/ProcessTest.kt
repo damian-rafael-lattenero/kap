@@ -29,11 +29,11 @@ class ProcessTest {
     fun `normal completion finishes the process without restarts`() = runTest {
         var runs = 0
         val handle = Kap { runs += 1; "done" }
-            .process("once", heartbeatEvery = ZERO)
+            .process(name = ProcessName("once"), heartbeatEvery = HeartbeatInterval(ZERO))
             .startIn(this)
         assertEquals("done", handle.await())
         assertEquals(1, runs)
-        assertEquals(0, handle.restarts.value)
+        assertEquals(0, handle.restarts.value.value)
         assertFalse(handle.isAlive)
     }
 
@@ -43,14 +43,17 @@ class ProcessTest {
         val start = currentTime
         val handle = Kap { runs += 1; throw IllegalStateException("boom-$runs") }
             .process(
-                "flaky",
-                restart = RestartPolicy.exponential(base = 100.milliseconds, maxRestarts = 2),
-                heartbeatEvery = ZERO,
+                name = ProcessName("flaky"),
+                restart = RestartPolicy.exponential(
+                    base = RestartDelay(100.milliseconds),
+                    maxRestarts = MaxRestarts(2),
+                ),
+                heartbeatEvery = HeartbeatInterval(ZERO),
             )
             .startIn(this)
         val exhausted = assertFailsWith<ProcessExhaustedException> { handle.await() }
         assertEquals(3, runs)                    // initial run + 2 restarts
-        assertEquals(2, handle.restarts.value)
+        assertEquals(2, handle.restarts.value.value)
         assertEquals(300, currentTime - start)   // delays: 100 ms + 200 ms
         assertEquals("boom-3", exhausted.cause?.message)
     }
@@ -59,11 +62,15 @@ class ProcessTest {
     fun `a recovering body restarts and completes with the value`() = runTest {
         var runs = 0
         val handle = Kap { runs += 1; if (runs == 1) throw IllegalStateException("first") else "recovered" }
-            .process("recovery", restart = RestartPolicy.constant(50.milliseconds), heartbeatEvery = ZERO)
+            .process(
+                name = ProcessName("recovery"),
+                restart = RestartPolicy.constant(RestartDelay(50.milliseconds)),
+                heartbeatEvery = HeartbeatInterval(ZERO),
+            )
             .startIn(this)
         assertEquals("recovered", handle.await())
         assertEquals(2, runs)
-        assertEquals(1, handle.restarts.value)
+        assertEquals(1, handle.restarts.value.value)
     }
 
     @Test
@@ -79,9 +86,9 @@ class ProcessTest {
             }
             "never"
         }.process(
-            "stopped",
-            restart = RestartPolicy.constant(1.seconds),
-            heartbeatEvery = ZERO,
+            name = ProcessName("stopped"),
+            restart = RestartPolicy.constant(RestartDelay(1.seconds)),
+            heartbeatEvery = HeartbeatInterval(ZERO),
         ).startIn(this)
 
         delay(1.seconds)   // the body is mid-run
@@ -89,7 +96,7 @@ class ProcessTest {
         handle.stop()      // idempotent
         assertFailsWith<ProcessStoppedException> { handle.await() }
         assertEquals(1, runs)
-        assertEquals(0, handle.restarts.value)   // stopping never restarts
+        assertEquals(0, handle.restarts.value.value)   // stopping never restarts
         assertEquals(1, bodyFinallyRan)          // the body was cancelled, not abandoned
         assertFalse(handle.isAlive)
     }
@@ -99,9 +106,9 @@ class ProcessTest {
         var runs = 0
         val handle = Kap { runs += 1; throw IllegalStateException("x") }
             .process(
-                "mid-delay",
-                restart = RestartPolicy.constant(1.seconds, maxRestarts = 10),
-                heartbeatEvery = ZERO,
+                name = ProcessName("mid-delay"),
+                restart = RestartPolicy.constant(RestartDelay(1.seconds), maxRestarts = MaxRestarts(10)),
+                heartbeatEvery = HeartbeatInterval(ZERO),
             )
             .startIn(this)
 
@@ -109,7 +116,7 @@ class ProcessTest {
         handle.stop()
         delay(5.seconds)          // nothing may restart now
         assertEquals(1, runs)
-        assertEquals(0, handle.restarts.value)
+        assertEquals(0, handle.restarts.value.value)
         assertFailsWith<ProcessStoppedException> { handle.await() }
     }
 
@@ -119,7 +126,11 @@ class ProcessTest {
         val scopeJob = Job()
         val processScope = CoroutineScope(coroutineContext + scopeJob)
         val handle = Kap { runs += 1; throw IllegalStateException("x") }
-            .process("scoped", restart = RestartPolicy.constant(1.seconds), heartbeatEvery = ZERO)
+            .process(
+                name = ProcessName("scoped"),
+                restart = RestartPolicy.constant(RestartDelay(1.seconds)),
+                heartbeatEvery = HeartbeatInterval(ZERO),
+            )
             .startIn(processScope)
 
         delay(100.milliseconds)   // run 0 failed; inside the restart delay
@@ -134,9 +145,9 @@ class ProcessTest {
         var beats = 0
         val handle = Kap { delay(3.5.seconds); "slow" }
             .process(
-                "slow-beat",
-                restart = RestartPolicy.constant(1.seconds),
-                heartbeatEvery = 1.seconds,
+                name = ProcessName("slow-beat"),
+                restart = RestartPolicy.constant(RestartDelay(1.seconds)),
+                heartbeatEvery = HeartbeatInterval(1.seconds),
                 onHeartbeat = { beats += 1 },
             )
             .startIn(this)
@@ -151,7 +162,11 @@ class ProcessTest {
     fun `a disabled heartbeat reports INFINITE age`() = runTest {
         var beats = 0
         val handle = Kap { "quick" }
-            .process("no-hb", heartbeatEvery = ZERO, onHeartbeat = { beats += 1 })
+            .process(
+                name = ProcessName("no-hb"),
+                heartbeatEvery = HeartbeatInterval(ZERO),
+                onHeartbeat = { beats += 1 },
+            )
             .startIn(this)
         assertEquals("quick", handle.await())
         assertEquals(0, beats)
@@ -161,7 +176,11 @@ class ProcessTest {
     @Test
     fun `heartbeatAge reflects the last beat`() = runTest {
         val handle = Kap { delay(3.seconds); "x" }
-            .process("aged", heartbeatEvery = 1.seconds, timeSource = testScheduler.timeSource)
+            .process(
+                name = ProcessName("aged"),
+                heartbeatEvery = HeartbeatInterval(1.seconds),
+                timeSource = testScheduler.timeSource,
+            )
             .startIn(this)
         delay(2_500.milliseconds)
         assertEquals(500.milliseconds, handle.heartbeatAge())   // beat at t=2 s, now t=2.5 s
@@ -171,7 +190,11 @@ class ProcessTest {
     @Test
     fun `beats emits one event per heartbeat`() = runTest {
         val handle = Kap { delay(3.5.seconds); "slow" }
-            .process("beat-events", restart = RestartPolicy.constant(1.seconds), heartbeatEvery = 1.seconds)
+            .process(
+                name = ProcessName("beat-events"),
+                restart = RestartPolicy.constant(RestartDelay(1.seconds)),
+                heartbeatEvery = HeartbeatInterval(1.seconds),
+            )
             .startIn(this)
         val events = mutableListOf<Unit>()
         val collector = launch { handle.beats.take(3).toList(events) }
@@ -184,7 +207,9 @@ class ProcessTest {
 
     @Test
     fun `a disabled heartbeat has no beat events`() = runTest {
-        val handle = Kap { "quick" }.process("no-beat-events", heartbeatEvery = ZERO).startIn(this)
+        val handle = Kap { "quick" }
+            .process(name = ProcessName("no-beat-events"), heartbeatEvery = HeartbeatInterval(ZERO))
+            .startIn(this)
         assertTrue(handle.beats.toList().isEmpty())
         assertEquals("quick", handle.await())
     }
@@ -195,8 +220,8 @@ class ProcessTest {
         var beats = 0
         val handle = Kap { runs += 1; if (runs == 1) throw IllegalStateException("first") else "ok" }
             .process(
-                "transparent",
-                restart = RestartPolicy.constant(10.milliseconds),
+                name = ProcessName("transparent"),
+                restart = RestartPolicy.constant(RestartDelay(10.milliseconds)),
                 onRestart = { _, _, _ -> throw IllegalStateException("restart observer must not matter") },
                 onHeartbeat = { beats += 1; throw IllegalStateException("beat observer must not matter") },
             )

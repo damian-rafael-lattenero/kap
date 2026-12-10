@@ -14,6 +14,19 @@ import kotlinx.coroutines.launch
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.ZERO
 
+// ── Roles: the supervisor's own types ────────────────────────────────────
+
+/**
+ * A supervised child's unique name within its group. Non-blank.
+ *
+ * The meaning is the sentence above; the `require` is that sentence,
+ * executable. Duplicate detection and the restart-counter map are keyed by
+ * this type, so a child is named once and the name travels typed.
+ */
+inline value class ChildName(val value: String) {
+    init { require(value.isNotBlank()) { "supervised child name must not be blank" } }
+}
+
 // ── Strategy: which children a failure restarts ──────────────────────────
 
 /**
@@ -56,14 +69,11 @@ enum class SupervisionStrategy {
  */
 class SupervisorChild internal constructor(
     /** Unique name of the child within its group. */
-    val name: String,
+    val name: ChildName,
     internal val body: Kap<Any?>,
 ) {
     internal companion object {
-        fun <A> of(name: String, body: Kap<A>): SupervisorChild {
-            require(name.isNotBlank()) { "supervised child name must not be blank" }
-            return SupervisorChild(name, body)
-        }
+        fun <A> of(name: ChildName, body: Kap<A>): SupervisorChild = SupervisorChild(name, body)
     }
 }
 
@@ -92,11 +102,14 @@ class SupervisorChild internal constructor(
  * ```
  * val group = Supervisor(
  *     children = listOf(
- *         Supervisor.child("bus-tailer") { bus.tail() },
- *         Supervisor.child("memory-worker") { memory.work() },
+ *         Supervisor.child(ChildName("bus-tailer")) { bus.tail() },
+ *         Supervisor.child(ChildName("memory-worker")) { memory.work() },
  *     ),
  *     strategy = SupervisionStrategy.OneForOne,
- *     restartPolicy = RestartPolicy.exponential(base = 1.seconds, maxRestarts = 5),
+ *     restartPolicy = RestartPolicy.exponential(
+ *         base = RestartDelay(1.seconds),
+ *         maxRestarts = MaxRestarts(5),
+ *     ),
  * )
  *
  * coroutineScope {
@@ -121,7 +134,11 @@ class Supervisor(
 
     init {
         require(this.children.isNotEmpty()) { "a Supervisor needs at least one child" }
-        val duplicates = this.children.groupBy { it.name }.filterValues { it.size > 1 }.keys
+        val duplicates = this.children
+            .groupBy { it.name }
+            .filterValues { it.size > 1 }
+            .keys
+            .map { it.value }
         require(duplicates.isEmpty()) { "supervised child names must be unique, duplicated: $duplicates" }
     }
 
@@ -134,12 +151,12 @@ class Supervisor(
          * @param body the supervised computation.
          * @return the named child, ready to be listed in [Supervisor.children].
          */
-        fun <A> child(name: String, body: Kap<A>): SupervisorChild = SupervisorChild.of(name, body)
+        fun <A> child(name: ChildName, body: Kap<A>): SupervisorChild = SupervisorChild.of(name, body)
 
         /**
          * Names a suspend block as a supervised child:
          * ```
-         * Supervisor.child("poller") { pollOnce() }
+         * Supervisor.child(ChildName("poller")) { pollOnce() }
          * ```
          *
          * @param name unique name within the group; surfaces in
@@ -147,7 +164,7 @@ class Supervisor(
          * @param block the supervised computation, run in its own coroutine.
          * @return the named child, ready to be listed in [Supervisor.children].
          */
-        fun <A> child(name: String, block: suspend CoroutineScope.() -> A): SupervisorChild =
+        fun <A> child(name: ChildName, block: suspend CoroutineScope.() -> A): SupervisorChild =
             SupervisorChild.of(name, Kap(block))
     }
 
@@ -210,15 +227,23 @@ class Supervisor(
                     }
                     is Event.Failed -> {
                         val decision = restartPolicy.schedule.decide(AttemptIndex(state.attempt), event.cause)
-                        if (state.attempt >= restartPolicy.maxRestarts || decision is Schedule.Decision.Done) {
+                        val exhausted =
+                            state.attempt >= restartPolicy.maxRestarts.value || decision is Schedule.Decision.Done
+                        if (exhausted) {
                             outcome.complete(
                                 Result.failure(
-                                    SupervisorExhaustedException(state.child.name, state.attempt, event.cause),
+                                    SupervisorExhaustedException(
+                                        state.child.name,
+                                        RestartCount(state.attempt),
+                                        event.cause,
+                                    ),
                                 ),
                             )
                             return
                         }
-                        restart(cohortOf(states, state), (decision as Schedule.Decision.Continue).delay.value, events)
+                        if (decision is Schedule.Decision.Continue) {
+                            restart(cohortOf(states, state), decision.delay.value, events)
+                        }
                     }
                 }
             }
@@ -250,7 +275,8 @@ class Supervisor(
         if (wait > ZERO) delay(wait)
         cohort.forEach {
             it.attempt += 1
-            it.restarts.value = it.attempt   // counted when the restart runs, not when scheduled
+            // counted when the restart runs, not when scheduled
+            it.restarts.value = RestartCount(it.restarts.value.value + 1)
         }
         cohort.forEach { launchChild(it, events) }
     }
@@ -275,15 +301,15 @@ class Supervisor(
 // ── Events and child state (private to the supervisor) ───────────────────
 
 private sealed interface Event {
-    val child: String
+    val child: ChildName
     val generation: Int
 
-    data class Failed(override val child: String, override val generation: Int, val cause: Throwable) : Event
-    data class Completed(override val child: String, override val generation: Int) : Event
+    data class Failed(override val child: ChildName, override val generation: Int, val cause: Throwable) : Event
+    data class Completed(override val child: ChildName, override val generation: Int) : Event
 }
 
 private class SupervisedChildState(val child: SupervisorChild) {
-    val restarts = MutableStateFlow(0)
+    val restarts = MutableStateFlow(RestartCount(0))
     var attempt = 0
     var generation = 0
     var completed = false
@@ -303,7 +329,7 @@ interface SupervisorHandle {
      * never restarted stays at zero; under [SupervisionStrategy.AllForOne]
      * every restarted child's counter advances together.
      */
-    val restarts: Map<String, StateFlow<Int>>
+    val restarts: Map<ChildName, StateFlow<RestartCount>>
 
     /** True while the group exists (children running or waiting out a restart delay). */
     val isAlive: Boolean
@@ -328,7 +354,7 @@ private class RunningSupervisor(
     private val job: Job,
     private val outcome: CompletableDeferred<Result<Unit>>,
     private val stopRequested: MutableStateFlow<Boolean>,
-    override val restarts: Map<String, StateFlow<Int>>,
+    override val restarts: Map<ChildName, StateFlow<RestartCount>>,
 ) : SupervisorHandle {
 
     override val isAlive: Boolean get() = job.isActive
@@ -355,12 +381,12 @@ private class RunningSupervisor(
  */
 class SupervisorExhaustedException(
     /** Name of the child whose restart budget ran out. */
-    val child: String,
+    val child: ChildName,
     /** Restarts performed for that child before giving up. */
-    val restarts: Int,
+    val restarts: RestartCount,
     cause: Throwable,
 ) : RuntimeException(
-    "supervised child '$child' exhausted its restart policy after $restarts restarts",
+    "supervised child '${child.value}' exhausted its restart policy after ${restarts.value} restarts",
     cause,
 )
 
