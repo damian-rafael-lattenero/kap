@@ -1177,6 +1177,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#nodowncast" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        NoDowncast
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#enabling-in-a-consumer" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1695,6 +1706,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#nodowncast" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        NoDowncast
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#enabling-in-a-consumer" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1807,6 +1829,14 @@ edge (a non-suspend <code>main</code>); there, the bridge is expected and not fl
 converter. Prefer <code>timeoutAsFailure(Timeout(...))</code> (failure as a value) or
 <code>timeout(duration, fallback)</code>. A test asserting the timeout type, or an edge
 that must distinguish a timeout from an external cancel, keeps its catch.</p>
+<h2 id="nodowncast">NoDowncast<a class="headerlink" href="#nodowncast" title="Permanent link">&para;</a></h2>
+<p>Flags every <code>as</code> / <code>as?</code> cast. A cast is a runtime assertion the compiler
+cannot check: <code>as</code> fails with a context-free <code>ClassCastException</code>, <code>as?</code>
+answers null and the caller's null-handling was never the domain question.
+Replace it with an <code>is</code> check plus a smart cast (<code>when (v) { is T -&gt; v.field }</code>,
+an early <code>if (v !is T) return</code>), or parse once at the boundary into the domain
+type. Upcasts need no syntax in Kotlin — every <code>as</code> is a downcast or an
+unchecked assertion — so the rule costs nothing.</p>
 <h2 id="enabling-in-a-consumer">Enabling in a consumer<a class="headerlink" href="#enabling-in-a-consumer" title="Permanent link">&para;</a></h2>
 <div class="language-yaml highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nt">kap</span><span class="p">:</span>
 </span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span><span class="nt">active</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
@@ -1826,6 +1856,8 @@ that must distinguish a timeout from an external cancel, keeps its catch.</p>
 </span><span id="__span-4-16"><a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a><span class="w">    </span><span class="nt">active</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
 </span><span id="__span-4-17"><a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a><span class="w">  </span><span class="nt">RunBlockingInSuspend</span><span class="p">:</span>
 </span><span id="__span-4-18"><a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a><span class="w">    </span><span class="nt">active</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+</span><span id="__span-4-19"><a id="__codelineno-4-19" name="__codelineno-4-19" href="#__codelineno-4-19"></a><span class="w">  </span><span class="nt">NoDowncast</span><span class="p">:</span>
+</span><span id="__span-4-20"><a id="__codelineno-4-20" name="__codelineno-4-20" href="#__codelineno-4-20"></a><span class="w">    </span><span class="nt">active</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
 </span></code></pre></div>
 
 
