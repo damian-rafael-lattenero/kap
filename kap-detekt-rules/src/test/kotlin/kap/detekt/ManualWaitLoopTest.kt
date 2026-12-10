@@ -194,6 +194,7 @@ class ManualWaitLoopTest {
                 "BlockingIoInSuspend",
                 "HandRolledAtomicWrite",
                 "HandRolledTimeout",
+                "RunBlockingInSuspend",
             ),
             provider.instance().rules.keys.map { it.value }.toSet(),
         )

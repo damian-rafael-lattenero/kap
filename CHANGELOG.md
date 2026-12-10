@@ -95,14 +95,16 @@ KapHttp.cioClient(requestTimeout = 2.seconds) -> KapHttp.cioClient(requestTimeou
   `settled().evalGraph()`: runs the graph HERE and answers its outcome as a
   `Result`; cancellation still propagates. The execution edge stays visible in
   the name. Laws in `CatchingResultTest.kt`.
-- **Three new detekt rules** (kap-detekt-rules): `BlockingIoInSuspend`
+- **Four new detekt rules** (kap-detekt-rules): `BlockingIoInSuspend`
   (`DriverManager`/`RandomAccessFile`/file streams inside suspend code →
   `Kap.blocking`), `HandRolledAtomicWrite` (`ATOMIC_MOVE`/`fd.sync` outside
   `kap.fs` → `AtomicFile`), `HandRolledTimeout` (`withTimeout` + a
-  `TimeoutCancellationException` catch → `timeoutAsFailure`/`timeout`). With
-  `RunCatchingInSuspend` (5.6.0) they make the audit's traps mechanical.
-  Tests: `BlockingIoInSuspendTest`, `HandRolledAtomicWriteTest`,
-  `HandRolledTimeoutTest`; docs in `docs/detekt-rules.md`.
+  `TimeoutCancellationException` catch → `timeoutAsFailure`/`timeout`), and
+  `RunBlockingInSuspend` (`runBlocking` inside a suspend function → move the
+  bridge to the process edge). With `RunCatchingInSuspend` (5.6.0) they make
+  the audit's traps mechanical. Tests: `BlockingIoInSuspendTest`,
+  `HandRolledAtomicWriteTest`, `HandRolledTimeoutTest`,
+  `RunBlockingInSuspendTest`; docs in `docs/detekt-rules.md`.
 - **`kap.fs.Store<T>` — the durable cell** (kap-fs). One value at a path:
   `read()` answers the last whole generation or null, `update(f)` runs the
   read-modify-write under `Flock` and writes via `AtomicFile` (fsync + atomic

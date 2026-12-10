@@ -94,6 +94,13 @@ pid-tmp + fsync + atomic-replace dance belongs to `kap.fs.AtomicFile`, which
 has the laws (tear-free, pid-suffixed tmp, concurrent-writer safe). The
 implementation itself is skipped.
 
+## RunBlockingInSuspend
+
+Flags `runBlocking` inside a `suspend` function: it starts an event loop on
+the caller's thread — a dispatcher worker inside a coroutine — and can
+deadlock against the dispatcher it blocks. The one lawful home is the process
+edge (a non-suspend `main`); there, the bridge is expected and not flagged.
+
 ## HandRolledTimeout
 
 Flags `catch (e: TimeoutCancellationException)` in a file that calls
@@ -120,5 +127,7 @@ kap:
   HandRolledAtomicWrite:
     active: true
   HandRolledTimeout:
+    active: true
+  RunBlockingInSuspend:
     active: true
 ```

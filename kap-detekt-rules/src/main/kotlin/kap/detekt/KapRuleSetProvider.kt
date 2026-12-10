@@ -25,6 +25,7 @@ class KapRuleSetProvider : RuleSetProvider {
                 ::BlockingIoInSuspend,
                 ::HandRolledAtomicWrite,
                 ::HandRolledTimeout,
+                ::RunBlockingInSuspend,
             ),
         )
 }
