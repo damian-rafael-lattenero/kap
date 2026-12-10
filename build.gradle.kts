@@ -70,6 +70,29 @@ tasks.register("publishJvmToMavenLocal") {
     })
 }
 
+// ── npm transitive pins (Dependabot: kotlin-js-store/yarn.lock) ─────────────
+// The Kotlin/JS yarn.lock is generated, never hand-edited: Yarn resolutions
+// are the supported lever (YarnRootExtension.resolution), and the Kotlin/JS
+// docs regenerate the root package.json from them. Every entry below pins the
+// first patched version of a Dependabot advisory; the packages are transitive
+// deps of the karma/webpack/engine.io toolchain, not direct dependencies.
+rootProject.plugins.withType<org.jetbrains.kotlin.gradle.targets.js.yarn.YarnPlugin> {
+    rootProject.the<org.jetbrains.kotlin.gradle.targets.js.yarn.YarnRootExtension>().apply {
+        resolution("body-parser", "1.20.9")
+        resolution("cross-spawn", "7.1.1")
+        resolution("diff", "8.0.3")
+        resolution("engine.io", "6.6.13")
+        resolution("fast-uri", "3.1.9")
+        resolution("follow-redirects", "1.16.2")
+        resolution("glob", "14.0.6")
+        resolution("minimatch", "11.0.8")
+        resolution("qs", "6.16.1")
+        resolution("serialize-javascript", "7.1.3")
+        resolution("terser", "5.51.3")
+        resolution("ws", "8.23.0")
+    }
+}
+
 // ── Built with the newest LTS, runs on 21+ ──────────────────────────────────
 // Every module declares jvmToolchain(25) (the compiler JDK — and, since the
 // detekt 2.0 upgrade, the Gradle daemon's JDK too: there is a single JVM in
