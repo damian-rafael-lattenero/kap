@@ -64,6 +64,6 @@ class MicrometerMeter(private val registry: MeterRegistry) : Meter {
 
 private val NO_TAGS: Array<Tag> = emptyArray()
 
-/** One fresh array per tagged sample — the registry's own lookup key; untagged samples share [NO_TAGS]. */
+/** The registry's own lookup key; untagged samples share [NO_TAGS]. */
 private fun Tags.toMicrometerTags(): Array<Tag> =
     if (isEmpty) NO_TAGS else asMap().map { (key, value) -> Tag.of(key.value, value.value) }.toTypedArray()
