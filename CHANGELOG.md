@@ -4,6 +4,28 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [6.1.0] - 2026-12-11 — local Maven only (not published to Maven Central)
+
+The enforcement-and-proof release: the doctrine gains a cast rule, the durable
+cell gains its read-and-replace, and the docs stop being prose that can drift.
+
+- **`NoDowncast` detekt rule** (`kap-detekt-rules`) — flags every `as` / `as?`
+  cast, main and test: a cast is a runtime assertion the compiler cannot check.
+  The safe shapes are ADT dispatch, a typed parse at the boundary, and a typed
+  accessor for a foreign hierarchy; upcasts need no syntax in Kotlin, so the
+  rule costs nothing.
+- **`Store.swap` — the atomic read-and-replace** (`kap-fs`): the queue-drain
+  shape (read the box, leave it empty, answer what was taken) with one lock
+  acquisition and no read/clear window; `update` keeps its "null = don't write"
+  law.
+- **Executable docs** — `docs/guide/executable-snippets.md`: every verified
+  block is a compiled snippet, and `ExecutableDocsTest` refuses a doc that
+  drifts from the code or from its pinned output (the `timeout`, `race`,
+  `traverse` and `zip` operators, first slice).
+
+The artifacts are installed to Maven Local for the fleet only; Maven Central
+publication stays blocked until the monthly size limit resets (2027-01-01).
+
 ## [6.0.0] - unreleased, local Maven only (not published to Maven Central)
 
 The type sweep: every scalar role in the public API is now a nominal value
