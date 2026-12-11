@@ -110,3 +110,50 @@ fun main() = runBlocking {
 3
 ```
 <!-- /verify ZipSnippet -->
+
+## Threw or answered, one value: `settled`
+
+`settled()` runs the graph and hands back a `Result`: failures become values
+the caller inspects, while cancellation stays structural and is rethrown.
+
+<!-- verify SettledSnippet -->
+```kotlin
+/**
+ * settled() turns "threw or answered" into one value: a Result the caller
+ * inspects — cancellation still propagates.
+ */
+fun main() = runBlocking {
+    val failed = Kap { throw IllegalStateException("boom") }.settled().evalGraph()
+    println(failed.isFailure)
+    println(Kap { 5 }.settled().evalGraph().getOrNull())
+}
+```
+
+```text
+true
+5
+```
+<!-- /verify SettledSnippet -->
+
+## Same list, bounded concurrency: `traverse(concurrency)`
+
+The traversal's policy is an argument: the same list and function, two in
+flight at a time.
+
+<!-- verify ConcurrentTraverseSnippet -->
+```kotlin
+/**
+ * The same traverse, with a bound: the policy is the argument, not the code.
+ */
+fun main() = runBlocking {
+    val doubled = listOf(1, 2, 3)
+        .traverse(Concurrency(2)) { n -> Kap { n * 2 } }
+        .evalGraph()
+    println(doubled.joinToString())
+}
+```
+
+```text
+2, 4, 6
+```
+<!-- /verify ConcurrentTraverseSnippet -->

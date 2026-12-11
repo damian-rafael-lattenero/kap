@@ -1,6 +1,8 @@
 package kap.docs
 
+import kap.docs.snippets.concurrency.main as concurrencyMain
 import kap.docs.snippets.race.main as raceMain
+import kap.docs.snippets.settled.main as settledMain
 import kap.docs.snippets.timeout.main as timeoutMain
 import kap.docs.snippets.traverse.main as traverseMain
 import kap.docs.snippets.zip.main as zipMain
@@ -32,6 +34,8 @@ class ExecutableDocsTest {
         Snippet("RaceSnippet") { raceMain() },
         Snippet("TraverseSnippet") { traverseMain() },
         Snippet("ZipSnippet") { zipMain() },
+        Snippet("SettledSnippet") { settledMain() },
+        Snippet("ConcurrentTraverseSnippet") { concurrencyMain() },
     )
 
     @Test
