@@ -20,8 +20,8 @@ cell gains its read-and-replace, and the docs stop being prose that can drift.
   law.
 - **Executable docs** — `docs/guide/executable-snippets.md`: every verified
   block is a compiled snippet, and `ExecutableDocsTest` refuses a doc that
-  drifts from the code or from its pinned output (the `timeout`, `race`,
-  `traverse` and `zip` operators, first slice).
+  drifts from the code or from its pinned output (`timeout`, `race`,
+  `traverse`, `zip`, `settled`, `traverse(concurrency)`, first slice).
 
 The artifacts are installed to Maven Local for the fleet only; Maven Central
 publication stays blocked until the monthly size limit resets (2027-01-01).
