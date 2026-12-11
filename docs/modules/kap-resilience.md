@@ -3,7 +3,7 @@
 Retry, resource safety, and protection patterns. All composable in the KAP chain.
 
 ```kotlin
-implementation("io.github.damian-rafael-lattenero:kap-resilience:4.2.0")
+implementation("io.github.damian-rafael-lattenero:kap-resilience:6.1.0")
 ```
 
 **Depends on:** `kap-core`.

@@ -16,9 +16,9 @@ Or add the dependency manually:
     }
 
     dependencies {
-        implementation("io.github.damian-rafael-lattenero:kap-core:4.1.0")
-        implementation("io.github.damian-rafael-lattenero:kap-ksp-annotations:4.1.0")
-        ksp("io.github.damian-rafael-lattenero:kap-ksp:4.1.0")
+        implementation("io.github.damian-rafael-lattenero:kap-core:6.1.0")
+        implementation("io.github.damian-rafael-lattenero:kap-ksp-annotations:6.1.0")
+        ksp("io.github.damian-rafael-lattenero:kap-ksp:6.1.0")
     }
     ```
 
@@ -30,9 +30,9 @@ Or add the dependency manually:
     }
 
     dependencies {
-        implementation 'io.github.damian-rafael-lattenero:kap-core:4.1.0'
-        implementation 'io.github.damian-rafael-lattenero:kap-ksp-annotations:4.1.0'
-        ksp 'io.github.damian-rafael-lattenero:kap-ksp:4.1.0'
+        implementation 'io.github.damian-rafael-lattenero:kap-core:6.1.0'
+        implementation 'io.github.damian-rafael-lattenero:kap-ksp-annotations:6.1.0'
+        ksp 'io.github.damian-rafael-lattenero:kap-ksp:6.1.0'
     }
     ```
 

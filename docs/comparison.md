@@ -310,8 +310,8 @@ KAP doesn't compete with Arrow — the `kap-arrow` module **uses** Arrow's types
 
 ```kotlin
 dependencies {
-    implementation("io.github.damian-rafael-lattenero:kap-core:4.1.0")
-    implementation("io.github.damian-rafael-lattenero:kap-arrow:4.1.0")
+    implementation("io.github.damian-rafael-lattenero:kap-core:6.1.0")
+    implementation("io.github.damian-rafael-lattenero:kap-arrow:6.1.0")
 }
 ```
 

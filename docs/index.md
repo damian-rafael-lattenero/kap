@@ -502,7 +502,7 @@ KAP is modular. Start with core, add as you grow:
 | [`kap-ktor`](modules/kap-ktor.md) | Ktor plugin, circuit breaker registry, tracers, `respondAsync` | `kap-core` + Ktor |
 | [`kap-kotest`](modules/kap-kotest.md) | `shouldSucceedWith`, `shouldFailWith`, timing & lifecycle matchers | `kap-core` (test) |
 
-6.0.0 artifacts are installed to Maven Local for the fleet (`./gradlew publishToMavenLocal`, add `mavenLocal()`); earlier artifacts are on Maven Central (group `io.github.damian-rafael-lattenero`). Built with Kotlin 2.5.0 and kotlinx-coroutines 1.11.0.
+6.1.0 artifacts are installed to Maven Local for the fleet (`./gradlew publishToMavenLocal`, add `mavenLocal()`); earlier artifacts are on Maven Central (group `io.github.damian-rafael-lattenero`). Built with Kotlin 2.5.0 and kotlinx-coroutines 1.11.0.
 
 [API Reference (KDocs)](api/index.html){ .md-button }
 
@@ -516,17 +516,17 @@ plugins {
 }
 
 dependencies {
-    implementation("io.github.damian-rafael-lattenero:kap-core:6.0.0")
+    implementation("io.github.damian-rafael-lattenero:kap-core:6.1.0")
 
     // KSP — named builder generation (@KapTypeSafe)
-    implementation("io.github.damian-rafael-lattenero:kap-ksp-annotations:6.0.0")
-    ksp("io.github.damian-rafael-lattenero:kap-ksp:6.0.0")
+    implementation("io.github.damian-rafael-lattenero:kap-ksp-annotations:6.1.0")
+    ksp("io.github.damian-rafael-lattenero:kap-ksp:6.1.0")
 
     // Optional
-    implementation("io.github.damian-rafael-lattenero:kap-resilience:6.0.0")
-    implementation("io.github.damian-rafael-lattenero:kap-arrow:6.0.0")
-    implementation("io.github.damian-rafael-lattenero:kap-ktor:6.0.0")
-    testImplementation("io.github.damian-rafael-lattenero:kap-kotest:6.0.0")
+    implementation("io.github.damian-rafael-lattenero:kap-resilience:6.1.0")
+    implementation("io.github.damian-rafael-lattenero:kap-arrow:6.1.0")
+    implementation("io.github.damian-rafael-lattenero:kap-ktor:6.1.0")
+    testImplementation("io.github.damian-rafael-lattenero:kap-kotest:6.1.0")
 }
 ```
 

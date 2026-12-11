@@ -6,7 +6,7 @@ Test matchers and utilities for testing KAP computations.
     Available on Maven Central since 4.0.0 (see CHANGELOG).
 
 ```kotlin
-testImplementation("io.github.damian-rafael-lattenero:kap-kotest:4.1.0")
+testImplementation("io.github.damian-rafael-lattenero:kap-kotest:6.1.0")
 ```
 
 **Depends on:** `kap-core`, `kap-resilience`, `kap-stream` (the backpressure law
