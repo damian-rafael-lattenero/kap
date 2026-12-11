@@ -806,6 +806,28 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#threw-or-answered-one-value-settled" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Threw or answered, one value: settled
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#same-list-bounded-concurrency-traverseconcurrency" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Same list, bounded concurrency: traverse(concurrency)
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1629,6 +1651,28 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#threw-or-answered-one-value-settled" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Threw or answered, one value: settled
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#same-list-bounded-concurrency-traverseconcurrency" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Same list, bounded concurrency: traverse(concurrency)
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1738,6 +1782,43 @@ the applicative shape that keeps the pieces independent until the last step.</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>3
 </span></code></pre></div>
 <!-- /verify ZipSnippet -->
+
+<h2 id="threw-or-answered-one-value-settled">Threw or answered, one value: <code>settled</code><a class="headerlink" href="#threw-or-answered-one-value-settled" title="Permanent link">&para;</a></h2>
+<p><code>settled()</code> runs the graph and hands back a <code>Result</code>: failures become values
+the caller inspects, while cancellation stays structural and is rethrown.</p>
+<!-- verify SettledSnippet -->
+<div class="language-kotlin highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="cm">/**</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="cm"> * settled() turns &quot;threw or answered&quot; into one value: a Result the caller</span>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="cm"> * inspects — cancellation still propagates.</span>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="cm"> */</span>
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="kd">fun</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">runBlocking</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">failed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Kap</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="n">IllegalStateException</span><span class="p">(</span><span class="s">&quot;boom&quot;</span><span class="p">)</span><span class="w"> </span><span class="p">}.</span><span class="na">settled</span><span class="p">().</span><span class="na">evalGraph</span><span class="p">()</span>
+</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="w">    </span><span class="n">println</span><span class="p">(</span><span class="n">failed</span><span class="p">.</span><span class="na">isFailure</span><span class="p">)</span>
+</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="w">    </span><span class="n">println</span><span class="p">(</span><span class="n">Kap</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="m">5</span><span class="w"> </span><span class="p">}.</span><span class="na">settled</span><span class="p">().</span><span class="na">evalGraph</span><span class="p">().</span><span class="na">getOrNull</span><span class="p">())</span>
+</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a><span class="p">}</span>
+</span></code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>true
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>5
+</span></code></pre></div>
+<!-- /verify SettledSnippet -->
+
+<h2 id="same-list-bounded-concurrency-traverseconcurrency">Same list, bounded concurrency: <code>traverse(concurrency)</code><a class="headerlink" href="#same-list-bounded-concurrency-traverseconcurrency" title="Permanent link">&para;</a></h2>
+<p>The traversal's policy is an argument: the same list and function, two in
+flight at a time.</p>
+<!-- verify ConcurrentTraverseSnippet -->
+<div class="language-kotlin highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="cm">/**</span>
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="cm"> * The same traverse, with a bound: the policy is the argument, not the code.</span>
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="cm"> */</span>
+</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="kd">fun</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">runBlocking</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">doubled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">listOf</span><span class="p">(</span><span class="m">1</span><span class="p">,</span><span class="w"> </span><span class="m">2</span><span class="p">,</span><span class="w"> </span><span class="m">3</span><span class="p">)</span>
+</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="w">        </span><span class="p">.</span><span class="na">traverse</span><span class="p">(</span><span class="n">Concurrency</span><span class="p">(</span><span class="m">2</span><span class="p">))</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">Kap</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="m">2</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
+</span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a><span class="w">        </span><span class="p">.</span><span class="na">evalGraph</span><span class="p">()</span>
+</span><span id="__span-10-8"><a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a><span class="w">    </span><span class="n">println</span><span class="p">(</span><span class="n">doubled</span><span class="p">.</span><span class="na">joinToString</span><span class="p">())</span>
+</span><span id="__span-10-9"><a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a><span class="p">}</span>
+</span></code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>2, 4, 6
+</span></code></pre></div>
+<!-- /verify ConcurrentTraverseSnippet -->
 
 
 
