@@ -1,7 +1,10 @@
 package kap
 
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlin.time.Duration
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
@@ -197,7 +200,12 @@ class CircuitBreaker(
         mutex.withLock { if (!shouldAttempt()) throw openException() }
         return try {
             block().also { onSuccess() }
-        } catch (e: kotlinx.coroutines.CancellationException) {
+        } catch (e: CancellationException) {
+            // A cancelled probe is not evidence about the provider: release the
+            // HalfOpen admission (a cancelled probe would otherwise wedge
+            // probeInFlight=true and reject every later caller). NonCancellable
+            // because the lock and the mutation must land in a cancelled coroutine.
+            withContext(NonCancellable) { mutex.withLock { recordCancelled() } }
             throw e
         } catch (e: Throwable) {
             onFailure()
@@ -253,6 +261,19 @@ class CircuitBreaker(
         if (failureCount >= maxFailures.value) {
             transitionTo(State.Open)
             openedAt = timeSource.markNow()
+        }
+    }
+
+    /**
+     * A HalfOpen probe cancelled before it reported an outcome: not evidence
+     * about the provider. Releases the admission so the next caller can probe,
+     * and drops the probe streak so a cancelled probe cannot count towards
+     * closing the circuit. Idempotent; only HalfOpen has an admission to free.
+     */
+    internal fun recordCancelled() {
+        if (state == State.HalfOpen) {
+            probeInFlight = false
+            successCount = 0
         }
     }
 
@@ -371,7 +392,11 @@ fun <A> Kap<A>.withCircuitBreaker(breaker: CircuitBreaker): Kap<A> {
             val result = with(self.isolated()) { execute() }
             breaker.mutex.withLock { breaker.recordSuccess() }
             result
-        } catch (e: kotlinx.coroutines.CancellationException) {
+        } catch (e: CancellationException) {
+            // A cancelled probe is not evidence about the provider: release the
+            // HalfOpen admission so the next caller can probe (measured 15/12:
+            // one cancelled probe wedged the breaker for the JVM's lifetime).
+            withContext(NonCancellable) { breaker.mutex.withLock { breaker.recordCancelled() } }
             throw e
         } catch (e: Throwable) {
             breaker.mutex.withLock { breaker.recordFailure() }
