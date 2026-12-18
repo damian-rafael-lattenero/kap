@@ -55,7 +55,7 @@ jobs:
       # Same single JDK as ci.yml: daemon, toolchain and detekt 2.0 on 25.
       # The test JVMs come from the 25 toolchain either way — a 21 daemon here
       # bought nothing and kept the dual-JVM era alive.
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@v6
         with:
           distribution: corretto
           java-version: 25
@@ -89,7 +89,7 @@ jobs:
       - uses: actions/checkout@v7
       # Single JDK for everything: Gradle daemon, compile toolchain (jvmToolchain(25))
       # and detekt 2.0's isolated workers all run on Corretto 25.
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@v6
         with:
           distribution: corretto
           java-version: 25
