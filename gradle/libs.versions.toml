@@ -2,7 +2,7 @@
 kotlin = "2.5.0"
 coroutines = "1.11.0"
 arrow = "2.3.0"
-ktor = "3.6.0"
+ktor = "3.6.3"
 serialization = "1.12.0"
 kotest = "6.2.6"
 dokka = "2.3.1"
